@@ -1,0 +1,106 @@
+import { AnalysisResult, SampleScanItem, ScanType } from '../types';
+
+export interface AnalyzePayload {
+  type: ScanType;
+  content?: string;
+  imageBase64?: string;
+  imageMimeType?: string;
+  metadata?: Record<string, string>;
+}
+
+export interface HealthStatus {
+  status: string;
+  timestamp: number;
+  service: string;
+  geminiConfigured: boolean;
+  model: string;
+  info: string;
+}
+
+export class ApiService {
+  private baseUrl = '/api';
+
+  public async checkHealth(): Promise<HealthStatus> {
+    try {
+      const res = await fetch(`${this.baseUrl}/health`);
+      if (!res.ok) {
+        throw new Error(`Health check returned status ${res.status}`);
+      }
+      return await res.json();
+    } catch (err: any) {
+      return {
+        status: 'error',
+        timestamp: Date.now(),
+        service: 'ScamShield AI Analysis Engine',
+        geminiConfigured: false,
+        model: 'unknown',
+        info: err?.message || 'Server is not reachable',
+      };
+    }
+  }
+
+  public async getSamples(): Promise<SampleScanItem[]> {
+    try {
+      const res = await fetch(`${this.baseUrl}/samples`);
+      if (!res.ok) {
+        throw new Error(`Failed to fetch samples: ${res.statusText}`);
+      }
+      const data = await res.json();
+      return data.samples || [];
+    } catch (err) {
+      console.warn('Using local fallback samples due to network:', err);
+      return [];
+    }
+  }
+
+  public async analyze(payload: AnalyzePayload): Promise<AnalysisResult> {
+    if (!navigator.onLine) {
+      throw new Error('You are currently offline. AI scam risk analysis requires an active internet connection.');
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 45000);
+
+    try {
+      const res = await fetch(`${this.baseUrl}/analyze`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+
+      clearTimeout(timeoutId);
+
+      const data = await res.json().catch(() => ({}));
+
+      if (!res.ok) {
+        if (res.status === 503 && data.configured === false) {
+          throw new Error(
+            data.message ||
+              'Gemini API key is not configured on the server. Please add your GEMINI_API_KEY to web/.env to run live AI scans.'
+          );
+        }
+        if (res.status === 429) {
+          throw new Error('AI rate limit reached. Please wait a moment and try again.');
+        }
+        throw new Error(data.message || data.error || `Server returned error (${res.status})`);
+      }
+
+      if (!data.success || !data.result) {
+        throw new Error('Invalid analysis response received from server.');
+      }
+
+      return data.result as AnalysisResult;
+    } catch (err: any) {
+      clearTimeout(timeoutId);
+      if (err.name === 'AbortError') {
+        throw new Error('Analysis timed out. The server took longer than 45 seconds to respond. Please retry.');
+      }
+      throw err;
+    }
+  }
+}
+
+export const apiService = new ApiService();

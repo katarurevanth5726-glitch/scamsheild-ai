@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Security Shield Outer Glow / Border -->
+    <path
+        android:fillColor="#1A00F0FF"
+        android:strokeColor="#00F0FF"
+        android:strokeWidth="2.5"
+        android:pathData="M54,22 L78,31 C78,57 66,74 54,84 C42,74 30,57 30,31 Z" />
+    <!-- Security Shield Inner Core -->
+    <path
+        android:fillColor="#330052CC"
+        android:strokeColor="#38BDF8"
+        android:strokeWidth="1.5"
+        android:pathData="M54,28 L72,35 C72,55 62,69 54,77 C46,69 36,55 36,35 Z" />
+    <!-- AI Cyber Node / Checkmark / Lock Center -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,39 C50.7,39 48,41.7 48,45 L48,48 L46,48 C44.9,48 44,48.9 44,50 L44,63 C44,64.1 44.9,65 46,65 L62,65 C63.1,65 64,64.1 64,63 L64,50 C64,48.9 63.1,48 62,48 L60,48 L60,45 C60,41.7 57.3,39 54,39 Z M54,42 C55.7,42 57,43.3 57,45 L57,48 L51,48 L51,45 C51,43.3 52.3,42 54,42 Z" />
+    <!-- Digital Scan Pulse Line -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#00F0FF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M40,56 L47,56 L51,52 L54,60 L58,54 L61,56 L68,56" />
+</vector>

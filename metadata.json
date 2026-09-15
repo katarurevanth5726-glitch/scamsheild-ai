@@ -1,0 +1,6 @@
+{
+  "name": "ScamShield AI",
+  "description": "AI-Powered Digital Scam Detection & Risk Analysis for URLs, messages, screenshots, QR codes, and payment requests.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2f8bff" />
+      <stop offset="50%" stop-color="#1054e3" />
+      <stop offset="100%" stop-color="#0c2358" />
+    </linearGradient>
+    <linearGradient id="glowGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#58adff" stop-opacity="0.8" />
+      <stop offset="100%" stop-color="#1054e3" stop-opacity="0.2" />
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.4"/>
+    </filter>
+  </defs>
+  <!-- Background Disc -->
+  <rect width="512" height="512" rx="128" fill="#0a0f1d" />
+  
+  <!-- Outer Shield Outline with Glow -->
+  <path d="M 256 64 C 360 64 416 112 416 232 C 416 348 312 416 256 448 C 200 416 96 348 96 232 C 96 112 152 64 256 64 Z" 
+        fill="url(#shieldGrad)" 
+        stroke="url(#glowGrad)" 
+        stroke-width="8" 
+        filter="url(#shadow)" />
+
+  <!-- Inner Circuit Grid Accent -->
+  <path d="M 256 120 L 256 220 M 180 200 L 256 220 L 332 200 M 200 290 L 256 340 L 312 290" 
+        stroke="#8ecaff" 
+        stroke-width="6" 
+        stroke-linecap="round" 
+        stroke-linejoin="round" 
+        opacity="0.4" />
+
+  <!-- Center AI Node / Radar Emblem -->
+  <circle cx="256" cy="220" r="44" fill="#153c90" stroke="#58adff" stroke-width="6" />
+  <circle cx="256" cy="220" r="22" fill="#8ecaff" />
+  
+  <!-- Check / Spark AI Symbol -->
+  <path d="M 236 220 L 250 234 L 278 206" 
+        stroke="#ffffff" 
+        stroke-width="6" 
+        stroke-linecap="round" 
+        stroke-linejoin="round" />
+</svg>
