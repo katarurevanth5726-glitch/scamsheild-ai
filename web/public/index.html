@@ -1,0 +1,1074 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050A12">
+  <meta name="description" content="Check messages, links, screenshots, QR codes and payment requests for scam indicators.">
+  <title>ScamShield AI • Detect. Understand. Stay Safe.</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app-container">
+
+    <!-- Demo Mode Active Notice Banner -->
+    <div id="demo-banner" class="demo-banner" hidden>
+      <div class="demo-banner-content">
+        <svg class="icon-inline" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        <span><strong>Demo Mode Active:</strong> Using isolated sample data.</span>
+      </div>
+      <button type="button" id="btn-exit-demo" class="btn-demo-exit">Exit Demo</button>
+    </div>
+
+    <!-- 1. WELCOME SCREEN -->
+    <section id="welcome" class="page welcome-page" hidden>
+      <div class="welcome-hero">
+        <div class="welcome-shield-ring">
+          <svg class="welcome-shield-icon" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="M9 12l2 2 4-4" stroke="#60A5FA" stroke-width="2"/>
+          </svg>
+        </div>
+        <div class="welcome-badge">SCAMSHIELD AI</div>
+        <h1 class="welcome-title">Detect. Understand.<br><span>Stay Safe.</span></h1>
+        <p class="welcome-intro">Check suspicious links, messages, screenshots, QR codes and payment requests before you act.</p>
+      </div>
+
+      <div class="card welcome-features-card">
+        <div class="welcome-feature-row">
+          <div class="feature-icon-box blue">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+          </div>
+          <div class="feature-text">
+            <h3>Deep Multi-Signal Detection</h3>
+            <p>Analyze URLs, message urgency, payee IDs, and suspicious handles for deceptive scam patterns.</p>
+          </div>
+        </div>
+
+        <div class="welcome-feature-row">
+          <div class="feature-icon-box purple">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+          </div>
+          <div class="feature-text">
+            <h3>Explainable AI Risk Engine</h3>
+            <p>Get clear, human-readable explanations of specific threat signals instead of mysterious binary scores.</p>
+          </div>
+        </div>
+
+        <div class="welcome-feature-row">
+          <div class="feature-icon-box green">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 11 12 14 22 4"/></svg>
+          </div>
+          <div class="feature-text">
+            <h3>Actionable Safety Advice</h3>
+            <p>Practical verification steps and official fallback channels to confirm requests safely without risk.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="welcome-actions">
+        <button type="button" id="btn-welcome-start" class="btn-primary full-width">Get Started</button>
+        <button type="button" id="btn-welcome-demo" class="btn-secondary full-width">Try Demo Mode</button>
+      </div>
+
+      <p class="welcome-disclaimer">Heuristic risk scores and AI assessments are informational guides, not guarantees or fraud verifications.</p>
+    </section>
+
+    <!-- MAIN APP SHELL (Header + Pages) -->
+    <div id="app-shell">
+
+      <!-- Top Header -->
+      <header class="app-header">
+        <a class="brand" href="#home">
+          <div class="brand-icon-wrap">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="M9 12l2 2 4-4" stroke="#60A5FA"/>
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-title">ScamShield</span>
+            <span class="brand-sub">YOUR DIGITAL SAFETY COMPANION</span>
+          </div>
+        </a>
+
+        <div class="header-right">
+          <span id="ai-status" class="status-pill status-ready">Checking…</span>
+          <button type="button" id="btn-header-profile" class="header-icon-btn" aria-label="Open profile and settings" title="Profile & Preferences">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- 2. HOME PAGE -->
+      <section id="home" class="page">
+        <!-- Hero Card -->
+        <div class="card hero-card">
+          <div class="hero-content">
+            <span class="hero-badge">FRAUD PREVENTION ASSISTANT</span>
+            <h1 class="hero-title">Stay Safe, Stay Protected</h1>
+            <p class="hero-text">Verify suspicious links, messages, payments and QR codes in seconds before sharing data or money.</p>
+            <button type="button" id="btn-hero-scan" class="btn-primary">
+              <span>Scan Something Suspicious</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Analyzers Section -->
+        <div class="section-block">
+          <div class="section-head">
+            <h2>Quick Analyzers</h2>
+            <span class="section-sub">Choose a scan mode</span>
+          </div>
+
+          <div class="quick-grid row-2">
+            <button type="button" class="quick-card blue" data-target-type="URL">
+              <div class="quick-icon-wrap blue">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              </div>
+              <div class="quick-details">
+                <h3>URL & Links</h3>
+                <p>Website links & domains</p>
+              </div>
+            </button>
+
+            <button type="button" class="quick-card purple" data-target-type="MESSAGE">
+              <div class="quick-icon-wrap purple">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <div class="quick-details">
+                <h3>SMS & Messages</h3>
+                <p>Urgent texts & OTP threats</p>
+              </div>
+            </button>
+          </div>
+
+          <div class="quick-grid row-3">
+            <button type="button" class="quick-card cyan" data-target-type="IMAGE">
+              <div class="quick-icon-wrap cyan">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              </div>
+              <div class="quick-details">
+                <h3>Screenshots</h3>
+                <p>Photos & receipts</p>
+              </div>
+            </button>
+
+            <button type="button" class="quick-card indigo" data-target-type="QR_CODE">
+              <div class="quick-icon-wrap indigo">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M7 7h.01M17 7h.01M7 17h.01M17 17h.01"/></svg>
+              </div>
+              <div class="quick-details">
+                <h3>QR Codes</h3>
+                <p>Pay & site codes</p>
+              </div>
+            </button>
+
+            <button type="button" class="quick-card orange" data-target-type="PAYMENT">
+              <div class="quick-icon-wrap orange">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+              </div>
+              <div class="quick-details">
+                <h3>UPI & Pay</h3>
+                <p>Payee handles</p>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Real Statistics Cards -->
+        <div class="section-block">
+          <div class="section-head">
+            <h2>Your Scan Statistics</h2>
+            <span class="section-sub">Device history summaries</span>
+          </div>
+
+          <div class="stats-grid">
+            <div class="stat-card">
+              <span class="stat-number" id="stat-total">0</span>
+              <span class="stat-label">Total Checks</span>
+            </div>
+            <div class="stat-card green">
+              <span class="stat-number" id="stat-low">0</span>
+              <span class="stat-label">Low Risk</span>
+            </div>
+            <div class="stat-card amber">
+              <span class="stat-number" id="stat-suspicious">0</span>
+              <span class="stat-label">Suspicious</span>
+            </div>
+            <div class="stat-card red">
+              <span class="stat-number" id="stat-high">0</span>
+              <span class="stat-label">High Risk</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Safety Insight Card -->
+        <div class="card insight-card">
+          <div class="insight-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4M12 16h.01"/></svg>
+          </div>
+          <div class="insight-text">
+            <h3>Golden Security Rule</h3>
+            <p>UPI PIN is strictly for <strong>sending money</strong>. You never need to enter your PIN or scan a QR code to receive a refund or payment.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. SCAN CENTER PAGE -->
+      <section id="scan" class="page" hidden>
+
+        <!-- SCAN SELECTOR VIEW: shown by default; hidden when a scanner sub-route is active -->
+        <div id="scan-selector-view">
+          <div class="page-head">
+            <span class="eyebrow">SCAN CENTER</span>
+            <h1>Security Scan Center</h1>
+            <p class="intro">Select an analyzer below to examine signals, verify destinations or review scam indicators.</p>
+          </div>
+
+          <!-- 5 Stacked Scanner Selector Cards -->
+          <div class="scanner-selectors" role="list" aria-label="Select analyzer type" id="types">
+            <button type="button" class="scanner-card blue" data-type="URL" role="listitem" id="scanner-card-URL">
+            <div class="scanner-card-left">
+              <div class="scanner-icon-box blue">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              </div>
+              <div class="scanner-info">
+                <h3>URL & Link Analyzer</h3>
+                <p>Examine lookalike domains, IP hosts & login destinations</p>
+                <span class="capability-badge blue">Domain & IP Analysis</span>
+              </div>
+            </div>
+            <div class="scanner-chevron">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+          </button>
+
+            <button type="button" class="scanner-card purple" data-type="MESSAGE" role="listitem" id="scanner-card-MESSAGE">
+            <div class="scanner-card-left">
+              <div class="scanner-icon-box purple">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </div>
+              <div class="scanner-info">
+                <h3>SMS & Message Analyzer</h3>
+                <p>Detect time pressure, OTP demands, prize claims & coercion</p>
+                <span class="capability-badge purple">Text Analysis</span>
+              </div>
+            </div>
+            <div class="scanner-chevron">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+          </button>
+
+            <button type="button" class="scanner-card cyan" data-type="IMAGE" role="listitem" id="scanner-card-IMAGE">
+            <div class="scanner-card-left">
+              <div class="scanner-icon-box cyan">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              </div>
+              <div class="scanner-info">
+                <h3>Screenshot & Image Analyzer</h3>
+                <p>Take or upload photos of payment bills, chats & receipts</p>
+                <span class="capability-badge cyan">Gemini AI Review</span>
+              </div>
+            </div>
+            <div class="scanner-chevron">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+          </button>
+
+            <button type="button" class="scanner-card indigo" data-type="QR_CODE" role="listitem" id="scanner-card-QR_CODE">
+            <div class="scanner-card-left">
+              <div class="scanner-icon-box indigo">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M7 7h.01M17 7h.01M7 17h.01M17 17h.01"/></svg>
+              </div>
+              <div class="scanner-info">
+                <h3>QR Code Scanner</h3>
+                <p>Check decoded link contents or upload QR photo for AI review</p>
+                <span class="capability-badge indigo">AI & Pay Link Review</span>
+              </div>
+            </div>
+            <div class="scanner-chevron">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+          </button>
+
+            <button type="button" class="scanner-card orange" data-type="PAYMENT" role="listitem" id="scanner-card-PAYMENT">
+            <div class="scanner-card-left">
+              <div class="scanner-icon-box orange">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+              </div>
+              <div class="scanner-info">
+                <h3>UPI & Payment Checker</h3>
+                <p>Verify payment handles, fake refund IDs & UPI links</p>
+                <span class="capability-badge orange">UPI Format & Handle Analysis</span>
+              </div>
+            </div>
+            <div class="scanner-chevron">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </div>
+          </button>
+          </div>
+        </div><!-- /#scan-selector-view -->
+
+        <!-- SCAN DETAIL VIEW: shown when a specific scanner is selected via URL hash or card click -->
+        <div id="scan-detail-view" hidden>
+
+          <!-- Back navigation and scanner heading -->
+          <div class="scanner-detail-header">
+            <button type="button" id="btn-back-to-scan" class="btn-back-to-scan" aria-label="Back to Scan Center">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+              <span>Back to Scan Center</span>
+            </button>
+            <h2 id="scanner-detail-title" tabindex="-1" class="scanner-detail-title">URL &amp; Link Analyzer</h2>
+          </div>
+
+          <!-- Scanner Form Container -->
+          <div class="card scan-input-card">
+          <form id="scanform">
+            <div class="form-header">
+              <label for="content" id="input-label">Enter a website URL</label>
+              <div class="form-header-actions">
+                <button type="button" id="sample" class="btn-text">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                  <span>Sample</span>
+                </button>
+                <button type="button" id="voice" class="btn-text">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                  <span>Dictate</span>
+                </button>
+              </div>
+            </div>
+
+            <textarea id="content" maxlength="15000" rows="4" placeholder="https://example.com"></textarea>
+
+            <div class="input-meta-bar">
+              <span id="chars">0 / 15,000</span>
+            </div>
+
+            <!-- Image / Photo Upload Area -->
+            <div id="upload-area" hidden>
+              <div class="upload-label-group">
+                <span class="upload-label-title">Photo or screenshot</span>
+                <span class="upload-label-sub">PNG, JPEG or WebP · up to 5 MB</span>
+              </div>
+
+              <div id="image-source-options" class="image-source-options">
+                <button type="button" id="btn-take-photo" class="source-btn" aria-label="Take photo with camera">
+                  <div class="source-icon-wrap blue">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                  </div>
+                  <div class="source-text">
+                    <strong>Take photo</strong>
+                    <small>Live camera viewfinder</small>
+                  </div>
+                </button>
+
+                <button type="button" id="btn-open-gallery" class="source-btn" aria-label="Upload photo from gallery">
+                  <div class="source-icon-wrap purple">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                  </div>
+                  <div class="source-text">
+                    <strong>Upload from gallery</strong>
+                    <small>Browse image files</small>
+                  </div>
+                </button>
+
+                <input id="image" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+                <input id="gallery-input" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+                <input id="camera-fallback-input" type="file" accept="image/png,image/jpeg,image/webp" capture="environment" hidden>
+              </div>
+
+              <!-- Camera Alert Notice -->
+              <div id="camera-alert" class="camera-alert" hidden role="alert">
+                <svg class="alert-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                <div class="camera-alert-body">
+                  <span id="camera-alert-msg"></span>
+                  <div><button type="button" id="camera-alert-fallback" class="camera-alert-btn" hidden>Open phone camera picker</button></div>
+                </div>
+              </div>
+
+              <!-- Live Camera Viewfinder -->
+              <div id="camera-view" class="camera-view" hidden>
+                <div class="camera-viewport">
+                  <video id="camera-video" playsinline autoplay muted aria-label="Live camera viewfinder"></video>
+                  <div class="camera-badge"><span class="live-dot" aria-hidden="true"></span> LIVE CAMERA</div>
+                  <div class="viewfinder-frame" aria-hidden="true">
+                    <div class="corner tl"></div>
+                    <div class="corner tr"></div>
+                    <div class="corner bl"></div>
+                    <div class="corner br"></div>
+                  </div>
+                </div>
+                <div class="camera-controls" role="toolbar" aria-label="Camera controls">
+                  <button type="button" id="btn-camera-switch" class="camera-ctrl-btn switch-btn" title="Switch camera" aria-label="Switch camera" hidden>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 16l4-4-4-4"/><path d="M4 8l-4 4 4 4"/><path d="M20 12H4"/></svg>
+                    <span>Switch</span>
+                  </button>
+                  <button type="button" id="btn-camera-capture" class="camera-ctrl-btn capture-btn" aria-label="Capture photo">
+                    <span class="shutter-circle"></span>
+                    <span>Capture photo</span>
+                  </button>
+                  <button type="button" id="btn-camera-cancel" class="camera-ctrl-btn cancel-btn" aria-label="Cancel camera">
+                    <span>✕ Cancel</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Photo Preview Container -->
+              <div id="preview-container" class="preview-container" hidden>
+                <div class="preview-wrapper">
+                  <img id="preview" alt="Selected photo preview">
+                  <span id="preview-tag" class="preview-tag">Photo ready</span>
+                </div>
+                <div class="preview-actions">
+                  <button type="button" id="btn-retake" class="btn-preview-action retake">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+                    <span>↺ Retake</span>
+                  </button>
+                  <button type="button" id="remove-image" class="btn-preview-action remove">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                    <span>✕ Remove</span>
+                  </button>
+                </div>
+              </div>
+
+              <p id="qr-note" class="muted qr-note-text" hidden>Paste the decoded QR contents above, or upload a QR photo for AI review.</p>
+            </div>
+
+            <!-- Gemini AI Consent Toggle -->
+            <div class="consent-block">
+              <label class="consent-label">
+                <input type="checkbox" id="ai" checked>
+                <span class="consent-text">
+                  <strong>Enable Gemini AI Analysis</strong>
+                  <small>Multimodal deep reasoning for deception signals.</small>
+                </span>
+              </label>
+            </div>
+
+            <button type="submit" id="analyze" class="btn-primary full-width submit-scan-btn">
+              <span>Check for scam indicators</span>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+
+            <p id="error" class="form-error-msg" role="alert"></p>
+          </form>
+        </div>
+
+          <!-- Scan Result Article -->
+          <article id="result" class="card result-card" hidden aria-live="polite" tabindex="-1"></article>
+        </div><!-- /#scan-detail-view -->
+      </section>
+
+      <!-- 4. SAFETY HUB PAGE -->
+      <section id="safety" class="page" hidden>
+        <div class="page-head">
+          <div class="head-icon-row">
+            <div class="icon-bubble green">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                <polyline points="9 11 12 14 22 4"/>
+              </svg>
+            </div>
+            <div>
+              <span class="eyebrow">SAFETY DEFENSE GUIDE</span>
+              <h1>Safety Hub</h1>
+            </div>
+          </div>
+          <p class="intro">Essential defense habits and fraud patterns to stay protected before you click or pay.</p>
+        </div>
+
+        <!-- 4 Golden Defense Rules Card -->
+        <div class="card rules-card">
+          <div class="rules-card-head">
+            <span class="rules-badge">CORE DEFENSE</span>
+            <h2>The 4 Golden Defense Rules</h2>
+            <p>Non-negotiable principles to keep your money and identity safe.</p>
+          </div>
+
+          <div class="rules-list">
+            <div class="rule-item">
+              <div class="rule-number">1</div>
+              <div class="rule-content">
+                <h3>Never Share OTPs, Passwords or PINs</h3>
+                <p>No legitimate bank employee, police officer or official will ever ask for your OTP or password over phone, SMS or WhatsApp. Sharing an OTP gives the caller direct control over your money.</p>
+              </div>
+            </div>
+
+            <div class="rule-item">
+              <div class="rule-number">2</div>
+              <div class="rule-content">
+                <h3>UPI PIN Is Strictly For Sending Money</h3>
+                <p>Entering your UPI PIN or scanning a QR code <strong>always sends money out</strong> of your account. You NEVER need to enter a PIN or approve a request to receive money or refunds.</p>
+              </div>
+            </div>
+
+            <div class="rule-item">
+              <div class="rule-number">3</div>
+              <div class="rule-content">
+                <h3>Resist Fake Urgency & Fear</h3>
+                <p>Scammers invent imminent deadlines (power cuts in 1 hour, bank account frozen today, customs arrest) to make you panic. Pause and verify before taking any action.</p>
+              </div>
+            </div>
+
+            <div class="rule-item">
+              <div class="rule-number">4</div>
+              <div class="rule-content">
+                <h3>Verify Via Known Official Channels</h3>
+                <p>Never call numbers or visit links sent in unsolicited messages. Look up the official website or customer care number independently from trusted records.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Common Fraud Archetypes (Expandable Accordions) -->
+        <div class="section-block">
+          <div class="section-head">
+            <h2>Common Fraud Archetypes</h2>
+            <span class="section-sub">Understand deceptive tactics</span>
+          </div>
+
+          <div class="archetypes-list">
+            <details class="card archetype-card" open>
+              <summary class="archetype-summary">
+                <div class="archetype-icon red">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                </div>
+                <div class="archetype-title-wrap">
+                  <h3>Electricity Bill Disconnection Scam</h3>
+                  <span class="archetype-preview">“Power will be cut tonight at 9:30 PM due to unpaid bill…”</span>
+                </div>
+                <svg class="chevron-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <div class="archetype-body">
+                <div class="body-row">
+                  <strong>The Scam:</strong>
+                  <p>Sends SMS from an unknown personal mobile number claiming power will be shut off tonight. Asks you to call a fake "officer" or download a remote-access app (AnyDesk/TeamViewer) or pay ₹10 on a malicious link.</p>
+                </div>
+                <div class="body-row">
+                  <strong>The Reality:</strong>
+                  <p>Utility providers never send disconnection notices via personal 10-digit mobile numbers or demand remote app downloads.</p>
+                </div>
+                <div class="body-row safe">
+                  <strong>Safe Action:</strong>
+                  <p>Check your bill status exclusively on your state power utility's official website or consumer portal. Never download APKs or remote control apps.</p>
+                </div>
+              </div>
+            </details>
+
+            <details class="card archetype-card">
+              <summary class="archetype-summary">
+                <div class="archetype-icon amber">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </div>
+                <div class="archetype-title-wrap">
+                  <h3>Bank Account Freeze & KYC Expiry Scam</h3>
+                  <span class="archetype-preview">“Your bank account/SIM is blocked. Update PAN/KYC…”</span>
+                </div>
+                <svg class="chevron-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <div class="archetype-body">
+                <div class="body-row">
+                  <strong>The Scam:</strong>
+                  <p>Threatens that your account or SIM card will be deactivated immediately unless you update your KYC by clicking an unverified link or downloading an APK file. The fake page captures your netbanking credentials and OTP.</p>
+                </div>
+                <div class="body-row">
+                  <strong>The Reality:</strong>
+                  <p>Banks and telecom operators never send links asking you to enter login passwords, debit card PINs, or install apps via SMS.</p>
+                </div>
+                <div class="body-row safe">
+                  <strong>Safe Action:</strong>
+                  <p>Open your official bank mobile app or visit your local branch in person. Never install apps from links sent via SMS.</p>
+                </div>
+              </div>
+            </details>
+
+            <details class="card archetype-card">
+              <summary class="archetype-summary">
+                <div class="archetype-icon purple">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                </div>
+                <div class="archetype-title-wrap">
+                  <h3>Part-Time 'Like & Earn' Task Scam</h3>
+                  <span class="archetype-preview">“Earn ₹3,000–₹8,000/day for liking YouTube videos…”</span>
+                </div>
+                <svg class="chevron-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <div class="archetype-body">
+                <div class="body-row">
+                  <strong>The Scam:</strong>
+                  <p>Recruits victims on WhatsApp/Telegram with simple tasks (liking YouTube videos, reviewing Google Maps places). Pays small sums (₹150–₹500) initially to build trust. Then demands "prepaid investment tasks" of ₹5,000–₹50,000 to unlock higher earnings, refusing all withdrawals.</p>
+                </div>
+                <div class="body-row">
+                  <strong>The Reality:</strong>
+                  <p>Legitimate companies do not pay high daily wages for trivial tasks, and legitimate employers NEVER ask you to deposit money to receive your salary.</p>
+                </div>
+                <div class="body-row safe">
+                  <strong>Safe Action:</strong>
+                  <p>Stop communication immediately. Never send money to 'unlock' earnings or crypto task accounts.</p>
+                </div>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+
+      <!-- 5. HISTORY PAGE (Fifth Screenshot) -->
+      <section id="history" class="page" hidden>
+        <div class="page-head">
+          <div class="head-icon-row">
+            <div class="icon-bubble blue">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+              </svg>
+            </div>
+            <div class="head-title-flex">
+              <div>
+                <span class="eyebrow">YOUR RECORD</span>
+                <h1>Scan History</h1>
+              </div>
+              <span id="history-count-badge" class="history-count-badge">0 reports</span>
+            </div>
+          </div>
+          <p class="intro">Saved on this device only. Full messages and screenshots are never retained in history.</p>
+        </div>
+
+        <!-- Search & Actions Bar -->
+        <div class="history-top-controls">
+          <div class="search-input-wrap">
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input id="history-search" type="search" placeholder="Search by content, domain, signals..." autocomplete="off">
+            <button type="button" id="btn-clear-search" class="btn-clear-search" hidden aria-label="Clear search">✕</button>
+          </div>
+
+          <div class="history-actions-row">
+            <button type="button" id="export" class="btn-secondary small">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Export JSON</span>
+            </button>
+            <button type="button" id="clear" class="btn-secondary small danger">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              <span>Clear</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Horizontally Scrollable Scan-Type Filter Chips -->
+        <div class="filter-scroll-row" id="history-type-chips" role="group" aria-label="Filter by scan type">
+          <button type="button" class="filter-chip active" data-filter-type="ALL">All Types</button>
+          <button type="button" class="filter-chip" data-filter-type="URL">URL & Links</button>
+          <button type="button" class="filter-chip" data-filter-type="MESSAGE">Messages</button>
+          <button type="button" class="filter-chip" data-filter-type="IMAGE">Screenshots</button>
+          <button type="button" class="filter-chip" data-filter-type="QR_CODE">QR Codes</button>
+          <button type="button" class="filter-chip" data-filter-type="PAYMENT">UPI & Pay</button>
+        </div>
+
+        <!-- Horizontally Scrollable Risk-Level Filter Chips -->
+        <div class="filter-scroll-row risk-filters" id="history-risk-chips" role="group" aria-label="Filter by risk level">
+          <button type="button" class="filter-chip active" data-filter-risk="ALL">All Risks</button>
+          <button type="button" class="filter-chip chip-high" data-filter-risk="HIGH_RISK">High Risk</button>
+          <button type="button" class="filter-chip chip-suspicious" data-filter-risk="SUSPICIOUS">Suspicious</button>
+          <button type="button" class="filter-chip chip-low" data-filter-risk="LOW">Low Risk</button>
+          <button type="button" class="filter-chip chip-unable" data-filter-risk="UNABLE">Unable</button>
+        </div>
+
+        <!-- Filtered History List Container -->
+        <div id="history-list" class="history-list-container"></div>
+      </section>
+
+      <!-- 6. PROFILE & SETTINGS PAGE (Sixth, Seventh & Eighth Screenshots) -->
+      <section id="profile" class="page" hidden>
+        <!-- Header -->
+        <div class="page-head">
+          <div class="head-icon-row">
+            <div class="icon-bubble purple">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+              </svg>
+            </div>
+            <div>
+              <span class="eyebrow">SETTINGS & PREFERENCES</span>
+              <h1>Profile & Settings</h1>
+            </div>
+          </div>
+          <p class="intro">Manage your local device profile, security preferences, and AI configurations.</p>
+        </div>
+
+        <!-- 1. Profile User Card (Sixth Screenshot) -->
+        <div class="card profile-user-card">
+          <div class="profile-card-main">
+            <div class="profile-avatar-box">
+              <span id="profile-avatar-initials">U</span>
+            </div>
+            <div class="profile-user-info">
+              <h2 id="profile-display-name">Local User</h2>
+              <span id="profile-email-badge" class="profile-local-tag">Device-Local Profile</span>
+            </div>
+          </div>
+          <button type="button" id="btn-open-edit-profile" class="btn-secondary small">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+            <span>Edit Profile</span>
+          </button>
+        </div>
+
+        <!-- 2. System Status Card (Sixth Screenshot) -->
+        <div class="card system-status-card">
+          <div class="status-card-header">
+            <h3>Scanning Tools & Engine Status</h3>
+            <span id="system-status-indicator" class="status-indicator-pill">Online</span>
+          </div>
+          <div class="tool-status-grid">
+            <div class="tool-status-row">
+              <span class="tool-name">Local Heuristics Engine</span>
+              <span class="tool-state active">● Active (Offline)</span>
+            </div>
+            <div class="tool-status-row">
+              <span class="tool-name">Google Gemini AI</span>
+              <span id="tool-gemini-status" class="tool-state">Checking…</span>
+            </div>
+            <div class="tool-status-row">
+              <span class="tool-name">Camera & Gallery Upload</span>
+              <span class="tool-state active">● Supported</span>
+            </div>
+            <div class="tool-status-row">
+              <span class="tool-name">Voice Dictation & Read-Aloud</span>
+              <span id="tool-voice-status" class="tool-state">● Ready</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Two-by-Two Activity Cards (Sixth Screenshot) -->
+        <div class="section-block">
+          <div class="section-head">
+            <h2>Activity Overview</h2>
+            <span class="section-sub">Scans on this browser</span>
+          </div>
+          <div class="profile-activity-grid">
+            <div class="activity-box">
+              <span class="activity-val" id="profile-stat-total">0</span>
+              <span class="activity-lbl">Total Scans</span>
+            </div>
+            <div class="activity-box green">
+              <span class="activity-val" id="profile-stat-low">0</span>
+              <span class="activity-lbl">Low Risk</span>
+            </div>
+            <div class="activity-box amber">
+              <span class="activity-val" id="profile-stat-suspicious">0</span>
+              <span class="activity-lbl">Suspicious</span>
+            </div>
+            <div class="activity-box red">
+              <span class="activity-val" id="profile-stat-high">0</span>
+              <span class="activity-lbl">High Risk</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Recent Activity List (Sixth Screenshot) -->
+        <div class="section-block">
+          <div class="section-head">
+            <h2>Recent Activity</h2>
+            <button type="button" id="btn-goto-history" class="btn-text">View All ↗</button>
+          </div>
+          <div id="profile-recent-list" class="recent-activity-list"></div>
+        </div>
+
+        <!-- 5. Security Summary Card (Seventh Screenshot) -->
+        <div class="card security-summary-card">
+          <div class="summary-head">
+            <div class="summary-icon blue">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 11 12 14 22 4"/></svg>
+            </div>
+            <div>
+              <h3>Security Summary</h3>
+              <p>Aggregated metrics across device scans</p>
+            </div>
+          </div>
+          <div class="summary-metrics-grid">
+            <div class="metric-item">
+              <span class="metric-title">Total Scans</span>
+              <span class="metric-value" id="sec-total-scans">0</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-title">Average Risk Score</span>
+              <span class="metric-value" id="sec-avg-score">—</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-title">High-Risk Threats</span>
+              <span class="metric-value red-text" id="sec-high-scans">0</span>
+            </div>
+            <div class="metric-item">
+              <span class="metric-title">Last Scan Date</span>
+              <span class="metric-value small-date" id="sec-last-date">No scans yet</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 6. Account & Settings Rows (Seventh Screenshot) -->
+        <div class="section-block">
+          <div class="section-head">
+            <h2>Account & Settings</h2>
+            <span class="section-sub">Configure preferences</span>
+          </div>
+
+          <div class="settings-grouped-card">
+            <!-- Edit Profile -->
+            <button type="button" class="settings-nav-row" data-settings-target="edit-profile">
+              <div class="settings-row-left">
+                <div class="settings-row-icon blue">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                </div>
+                <div class="settings-row-text">
+                  <strong>Edit Profile</strong>
+                  <small>Display name and local contact label</small>
+                </div>
+              </div>
+              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+
+            <!-- Language -->
+            <button type="button" class="settings-nav-row" data-settings-target="language">
+              <div class="settings-row-left">
+                <div class="settings-row-icon purple">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                </div>
+                <div class="settings-row-text">
+                  <strong>AI Result Language</strong>
+                  <small id="current-language-label">English (20 languages supported)</small>
+                </div>
+              </div>
+              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+
+            <!-- Privacy & Security -->
+            <button type="button" class="settings-nav-row" data-settings-target="privacy">
+              <div class="settings-row-left">
+                <div class="settings-row-icon green">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </div>
+                <div class="settings-row-text">
+                  <strong>Privacy & Security</strong>
+                  <small>AI data sharing, history storage & clear cache</small>
+                </div>
+              </div>
+              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+
+            <!-- Appearance -->
+            <button type="button" class="settings-nav-row" data-settings-target="appearance">
+              <div class="settings-row-left">
+                <div class="settings-row-icon amber">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                </div>
+                <div class="settings-row-text">
+                  <strong>Appearance & Theme</strong>
+                  <small id="current-theme-label">Dark Theme (Default)</small>
+                </div>
+              </div>
+              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+
+            <!-- Notifications -->
+            <button type="button" class="settings-nav-row" data-settings-target="notifications">
+              <div class="settings-row-left">
+                <div class="settings-row-icon cyan">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                </div>
+                <div class="settings-row-text">
+                  <strong>Browser Notifications</strong>
+                  <small>Scan complete alerts & safety reminders</small>
+                </div>
+              </div>
+              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+
+            <!-- Hardware Permissions -->
+            <button type="button" class="settings-nav-row" data-settings-target="permissions">
+              <div class="settings-row-left">
+                <div class="settings-row-icon orange">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                </div>
+                <div class="settings-row-text">
+                  <strong>Hardware & Permissions</strong>
+                  <small>Camera, microphone & secure context info</small>
+                </div>
+              </div>
+              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+
+            <!-- Voice Assistant -->
+            <button type="button" class="settings-nav-row" data-settings-target="voice">
+              <div class="settings-row-left">
+                <div class="settings-row-icon indigo">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                </div>
+                <div class="settings-row-text">
+                  <strong>Voice & Speech Tools</strong>
+                  <small>Speech dictation & report read-aloud voice</small>
+                </div>
+              </div>
+              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+
+            <!-- Reset / Exit Local Profile -->
+            <button type="button" class="settings-nav-row danger" data-settings-target="reset-profile">
+              <div class="settings-row-left">
+                <div class="settings-row-icon red">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+                </div>
+                <div class="settings-row-text">
+                  <strong>Reset Local Profile</strong>
+                  <small>Reset device preferences and clear cache</small>
+                </div>
+              </div>
+              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 7. About Section (Eighth Screenshot) -->
+        <div class="section-block">
+          <div class="section-head">
+            <h2>About & Resources</h2>
+            <span class="section-sub">Security guidelines & app details</span>
+          </div>
+
+          <div class="about-accordions">
+            <details class="card about-accordion-card">
+              <summary class="about-summary">
+                <div class="about-icon blue">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                </div>
+                <span>About ScamShield AI</span>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <div class="about-content">
+                <p>ScamShield AI is an intelligent digital safety companion engineered to give you a clear, second look before you click links, send money, or share credentials. It blends instant client-side heuristic rules with optional Google Gemini multimodal reasoning.</p>
+              </div>
+            </details>
+
+            <details class="card about-accordion-card">
+              <summary class="about-summary">
+                <div class="about-icon green">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                </div>
+                <span>Help & Official Support Resources</span>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <div class="about-content">
+                <p>If you have been targeted by cyber fraud, report it immediately to official government portals:</p>
+                <ul class="help-links-list">
+                  <li><strong>National Cyber Crime Portal (India):</strong> <a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a></li>
+                  <li><strong>National Cyber Helpline:</strong> Call <strong>1930</strong> (Immediate financial fraud reporting)</li>
+                  <li><strong>Chakshu Portal:</strong> <a href="https://sancharsaathi.gov.in" target="_blank" rel="noopener">sancharsaathi.gov.in</a> (Report suspected fraud communications)</li>
+                </ul>
+              </div>
+            </details>
+
+            <details class="card about-accordion-card">
+              <summary class="about-summary">
+                <div class="about-icon purple">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+                <span>Privacy & Data Protection</span>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <div class="about-content">
+                <p>Your privacy is central to ScamShield. Photos and screenshots are processed in-memory for risk evaluation and never permanently stored on servers. Scan history is retained device-locally only if you explicitly choose to enable history.</p>
+              </div>
+            </details>
+
+            <details class="card about-accordion-card">
+              <summary class="about-summary">
+                <div class="about-icon amber">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <span>Heuristic Disclaimer</span>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <div class="about-content">
+                <p>ScamShield risk scores are heuristic indicator summaries designed to highlight common deception patterns. A low score is not a guarantee of safety, and a high score is not an official judicial determination. Always verify independently through trusted contacts.</p>
+              </div>
+            </details>
+          </div>
+        </div>
+
+        <!-- 8. Profile Footer (Eighth Screenshot) -->
+        <footer class="profile-app-footer">
+          <div class="footer-brand">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4" stroke="#60A5FA"/></svg>
+            <strong>ScamShield AI</strong>
+          </div>
+          <p class="footer-tagline">Awareness is your first line of defense.</p>
+          <span class="footer-version">App Version 1.0.0 (Web Edition)</span>
+          <p class="footer-legal">Informational fraud defense guide · Client-side safety companion</p>
+        </footer>
+        <!-- Persistent Bottom Navigation Bar -->
+        <nav class="bottom-nav" aria-label="Main Navigation">
+          <div class="bottom-nav-inner">
+            <button type="button" class="nav-tab active" data-page="home" aria-label="Home">
+              <div class="nav-icon-wrap">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+              </div>
+              <span class="nav-label">Home</span>
+            </button>
+
+            <button type="button" class="nav-tab" data-page="scan" aria-label="Scan">
+              <div class="nav-icon-wrap">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="3"/></svg>
+              </div>
+              <span class="nav-label">Scan</span>
+            </button>
+
+            <button type="button" class="nav-tab" data-page="safety" aria-label="Safety Hub">
+              <div class="nav-icon-wrap">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 11 12 14 22 4"/></svg>
+              </div>
+              <span class="nav-label">Safety Hub</span>
+            </button>
+
+            <button type="button" class="nav-tab" data-page="history" aria-label="History">
+              <div class="nav-icon-wrap">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </div>
+              <span class="nav-label">History</span>
+            </button>
+
+            <button type="button" class="nav-tab" data-page="profile" aria-label="Profile">
+              <div class="nav-icon-wrap">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              </div>
+              <span class="nav-label">Profile</span>
+            </button>
+          </div>
+        </nav>
+      </section>
+
+    </div> <!-- /#app-shell -->
+
+    <!-- Interactive Settings Modal Dialog -->
+    <div id="settings-modal" class="modal-overlay" hidden>
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3 id="modal-title">Settings Panel</h3>
+          <button type="button" id="btn-close-modal" class="modal-close-btn" aria-label="Close dialog">✕</button>
+        </div>
+        <div id="modal-body" class="modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Hidden compatibility controls -->
+    <div hidden>
+      <input id="name" type="hidden">
+      <input id="save-history" type="checkbox" hidden>
+      <select id="language" hidden></select>
+      <button id="save-settings" type="button" hidden></button>
+      <span id="settings-status" hidden></span>
+    </div>
+
+  </div> <!-- /.app-container -->
+</body>
+</html>
