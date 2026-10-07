@@ -55,8 +55,18 @@ export const server = http.createServer(async (req,res) => {
               await sleep(1000+Math.random()*200,undefined,{signal:reqOptions.signal});
               response=await fetch(endpoint,reqOptions);
             }
-          } catch {
-            logGeminiDiagnostic({category:'TIMEOUT_NETWORK_FAILURE',model});
+          } catch (error) {
+            const allowedCodes = new Set([
+              'ENOTFOUND', 'EAI_AGAIN', 'ECONNRESET', 'ECONNREFUSED',
+              'ETIMEDOUT', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_SOCKET'
+            ]);
+            const code = error?.cause?.code;
+            const category = reqOptions.signal.aborted
+              ? 'REQUEST_DEADLINE_EXCEEDED'
+              : allowedCodes.has(code)
+                ? 'NETWORK_' + code
+                : 'TIMEOUT_NETWORK_FAILURE';
+            logGeminiDiagnostic({category,model});
             throw new Error('AI network failure');
           }
           if(!response.ok) {
