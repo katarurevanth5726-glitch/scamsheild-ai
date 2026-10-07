@@ -5,7 +5,7 @@ process.env.NODE_ENV = 'test';
 process.env.GEMINI_API_KEY = 'test-placeholder';
 
 const nativeFetch = globalThis.fetch;
-let mode = 'ok', captured;
+let mode = 'ok', captured, geminiCallCount = 0;
 const loggedDiagnostics = [];
 const originalConsoleError = console.error;
 
@@ -15,8 +15,14 @@ console.error = (...args) => {
 
 globalThis.fetch = async (url, options) => {
   if (String(url).startsWith('https://generativelanguage.googleapis.com/')) {
+    geminiCallCount++;
     captured = JSON.parse(options.body);
-    if (mode === 'failure') return new Response('{"error":{"message":"Resource exhausted"}}', { status: 503 });
+    if (mode === '503_then_success') {
+      if (geminiCallCount === 1) return new Response('{"error":{"message":"Resource exhausted"}}', { status: 503 });
+    }
+    if (mode === 'failure' || mode === 'two_503') return new Response('{"error":{"message":"Resource exhausted"}}', { status: 503 });
+    if (mode === 'http_500') return new Response('{"error":{"message":"Internal server error"}}', { status: 500 });
+    if (mode === 'http_429') return new Response('{"error":{"message":"Rate limited"}}', { status: 429 });
     if (mode === 'timeout') throw new DOMException('The operation was aborted', 'TimeoutError');
     if (mode === 'network_error') throw new TypeError('fetch failed');
     if (mode === 'malformed') return Response.json({ candidates: [{ content: { parts: [{ text: 'not JSON' }] } }] });
@@ -41,7 +47,7 @@ globalThis.fetch = async (url, options) => {
   return nativeFetch(url, options);
 };
 
-const { server, logGeminiDiagnostic } = await import('../server.mjs');
+const { server, logGeminiDiagnostic, buckets } = await import('../server.mjs');
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
 
@@ -52,6 +58,7 @@ test.after(() => {
 });
 
 async function scan(body) {
+  buckets.clear();
   const r = await nativeFetch(base + '/api/analyze', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -203,10 +210,132 @@ test('diagnostic does not leak API keys, headers, bodies, scan content, or image
 });
 
 test('AI consent: no Gemini request or diagnostic when useAI is false', async () => {
+  geminiCallCount = 0;
   loggedDiagnostics.length = 0;
   captured = null;
   const r = await scan({ type: 'MESSAGE', content: 'Check this link', useAI: false });
   assert.equal(r.analysisEngine, 'Local rule assessment');
   assert.equal(captured, null, 'Gemini API must not be called when useAI is false');
+  assert.equal(geminiCallCount, 0, 'geminiCallCount must be 0 when useAI is false');
   assert.equal(loggedDiagnostics.length, 0, 'No diagnostics should be logged when useAI is false');
 });
+
+test('mocked test: 503 followed by success retries once and succeeds', async () => {
+  geminiCallCount = 0;
+  loggedDiagnostics.length = 0;
+  mode = '503_then_success';
+  const r = await scan({ type: 'MESSAGE', content: 'send OTP urgently', useAI: true });
+  assert.equal(geminiCallCount, 2, 'Must make exactly 2 Gemini calls: initial 503 attempt and successful retry');
+  assert.equal(r.analysisEngine, 'Gemini AI');
+  assert.equal(r.riskLevel, 'HIGH_RISK');
+  assert.equal(r.riskScore, 85);
+  assert.equal(r.notice, undefined, 'Notice should not indicate fallback when retry succeeded');
+  assert.equal(loggedDiagnostics.length, 0, 'No failure diagnostics should be logged when retry succeeds');
+});
+
+test('mocked test: two 503 responses make two attempts then fall back for text', async () => {
+  geminiCallCount = 0;
+  loggedDiagnostics.length = 0;
+  mode = 'two_503';
+  const r = await scan({ type: 'MESSAGE', content: 'send OTP urgently', useAI: true });
+  assert.equal(geminiCallCount, 2, 'Must make exactly 2 Gemini calls (initial 503 and 1 retry 503)');
+  assert.equal(r.analysisEngine, 'Local rule assessment');
+  assert.match(r.notice, /unavailable/);
+  const diag = loggedDiagnostics.find(d => d.category === 'PROVIDER_HTTP_ERROR');
+  assert.ok(diag, 'PROVIDER_HTTP_ERROR diagnostic should be logged after retrying');
+  assert.equal(diag.status, 503);
+  assert.equal(diag.model, 'gemini-2.5-flash');
+});
+
+test('mocked test: two 503 responses make two attempts then return UNABLE with riskScore null for image', async () => {
+  geminiCallCount = 0;
+  loggedDiagnostics.length = 0;
+  mode = 'two_503';
+  const r = await scan({
+    type: 'IMAGE',
+    useAI: true,
+    image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j7N8AAAAASUVORK5CYII='
+  });
+  assert.equal(geminiCallCount, 2, 'Must make exactly 2 Gemini calls before image fallback');
+  assert.equal(r.riskScore, null);
+  assert.equal(r.riskLevel, 'UNABLE');
+  assert.equal(r.analysisEngine, 'Unavailable');
+  const diag = loggedDiagnostics.find(d => d.category === 'PROVIDER_HTTP_ERROR');
+  assert.ok(diag);
+  assert.equal(diag.status, 503);
+});
+
+test('mocked test: other errors making only one attempt (HTTP 500, 429, invalid JSON, validation failure)', async () => {
+  // HTTP 500
+  geminiCallCount = 0;
+  loggedDiagnostics.length = 0;
+  mode = 'http_500';
+  const r500 = await scan({ type: 'MESSAGE', content: 'test 500 error', useAI: true });
+  assert.equal(geminiCallCount, 1, 'HTTP 500 must make only 1 attempt');
+  assert.equal(r500.analysisEngine, 'Local rule assessment');
+  assert.match(r500.notice, /unavailable/);
+  const diag500 = loggedDiagnostics.find(d => d.category === 'PROVIDER_HTTP_ERROR');
+  assert.ok(diag500);
+  assert.equal(diag500.status, 500);
+
+  // HTTP 429
+  geminiCallCount = 0;
+  loggedDiagnostics.length = 0;
+  mode = 'http_429';
+  const r429 = await scan({ type: 'MESSAGE', content: 'test 429 error', useAI: true });
+  assert.equal(geminiCallCount, 1, 'HTTP 429 must make only 1 attempt');
+  assert.equal(r429.analysisEngine, 'Local rule assessment');
+  assert.match(r429.notice, /unavailable/);
+  const diag429 = loggedDiagnostics.find(d => d.category === 'PROVIDER_HTTP_ERROR');
+  assert.ok(diag429);
+  assert.equal(diag429.status, 429);
+
+  // Invalid JSON response
+  geminiCallCount = 0;
+  loggedDiagnostics.length = 0;
+  mode = 'malformed';
+  const rMalformed = await scan({ type: 'MESSAGE', content: 'test malformed json', useAI: true });
+  assert.equal(geminiCallCount, 1, 'Invalid JSON must make only 1 attempt');
+  assert.match(rMalformed.notice, /unavailable/);
+  const diagMalformed = loggedDiagnostics.find(d => d.category === 'INVALID_JSON');
+  assert.ok(diagMalformed);
+
+  // Assessment validation failure
+  geminiCallCount = 0;
+  loggedDiagnostics.length = 0;
+  mode = 'invalid_schema';
+  const rSchema = await scan({ type: 'MESSAGE', content: 'test invalid schema', useAI: true });
+  assert.equal(geminiCallCount, 1, 'Validation failure must make only 1 attempt');
+  assert.match(rSchema.notice, /unavailable/);
+  const diagSchema = loggedDiagnostics.find(d => d.category === 'FAILED_ASSESSMENT_VALIDATION');
+  assert.ok(diagSchema);
+});
+
+test('mocked test: AI disabled making zero requests', async () => {
+  // Text scan with useAI: false
+  geminiCallCount = 0;
+  captured = null;
+  loggedDiagnostics.length = 0;
+  const rText = await scan({ type: 'MESSAGE', content: 'Check link', useAI: false });
+  assert.equal(geminiCallCount, 0, 'Gemini API must not be called when useAI is false');
+  assert.equal(captured, null);
+  assert.equal(rText.analysisEngine, 'Local rule assessment');
+  assert.equal(loggedDiagnostics.length, 0, 'Zero diagnostics when useAI is false');
+
+  // Image scan with useAI: false
+  geminiCallCount = 0;
+  captured = null;
+  loggedDiagnostics.length = 0;
+  const rImg = await scan({
+    type: 'IMAGE',
+    useAI: false,
+    image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j7N8AAAAASUVORK5CYII='
+  });
+  assert.equal(geminiCallCount, 0, 'Gemini API must not be called for image when useAI is false');
+  assert.equal(captured, null);
+  assert.equal(rImg.riskScore, null);
+  assert.equal(rImg.riskLevel, 'UNABLE');
+  assert.equal(rImg.analysisEngine, 'Unavailable');
+  assert.equal(loggedDiagnostics.length, 0, 'Zero diagnostics when useAI is false');
+});
+
