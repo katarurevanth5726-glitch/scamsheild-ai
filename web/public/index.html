@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -482,6 +482,19 @@
           <p class="intro">Essential defense habits and fraud patterns to stay protected before you click or pay.</p>
         </div>
 
+        <!-- Official Incident Reporting Card -->
+        <div class="card official-report-card">
+          <div class="official-report-head">
+            <span class="official-report-badge">OFFICIAL REPORTING</span>
+            <h2>Report Suspected Scam</h2>
+            <p>Targeted by cyber fraud, unauthorized debits, or suspicious communications? File an official report directly through Indian government cybercrime portals.</p>
+          </div>
+          <button type="button" id="btn-safety-report" class="report-trigger-btn" aria-label="Open report suspected scam panel">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span>Report suspected scam</span>
+          </button>
+        </div>
+
         <!-- 4 Golden Defense Rules Card -->
         <div class="card rules-card">
           <div class="rules-card-head">
@@ -692,16 +705,17 @@
             </div>
             <div>
               <span class="eyebrow">SETTINGS & PREFERENCES</span>
-              <h1>Profile & Settings</h1>
+              <h1 id="profile-header-title">Profile & Settings</h1>
             </div>
           </div>
-          <p class="intro">Manage your local device profile, security preferences, and AI configurations.</p>
+          <p class="intro" id="profile-header-sub">Manage your local device profile, security preferences, and AI configurations.</p>
         </div>
 
         <!-- 1. Profile User Card (Sixth Screenshot) -->
         <div class="card profile-user-card">
           <div class="profile-card-main">
-            <div class="profile-avatar-box">
+            <div class="profile-avatar-box" id="profile-avatar-box">
+              <img id="profile-avatar-img" class="profile-avatar-img" src="" alt="Avatar" hidden>
               <span id="profile-avatar-initials">U</span>
             </div>
             <div class="profile-user-info">
@@ -709,33 +723,39 @@
               <span id="profile-email-badge" class="profile-local-tag">Device-Local Profile</span>
             </div>
           </div>
-          <button type="button" id="btn-open-edit-profile" class="btn-secondary small">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-            <span>Edit Profile</span>
-          </button>
+          <div class="profile-card-actions">
+            <button type="button" id="btn-open-edit-profile" class="btn-secondary small">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              <span id="lbl-edit-profile-btn">Edit Profile</span>
+            </button>
+            <button type="button" id="btn-profile-settings" class="btn-primary small">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span id="lbl-settings-btn">Settings</span>
+            </button>
+          </div>
         </div>
 
         <!-- 2. System Status Card (Sixth Screenshot) -->
         <div class="card system-status-card">
           <div class="status-card-header">
-            <h3>Scanning Tools & Engine Status</h3>
+            <h3 id="system-status-title">Scanning Tools & Engine Status</h3>
             <span id="system-status-indicator" class="status-indicator-pill">Online</span>
           </div>
           <div class="tool-status-grid">
             <div class="tool-status-row">
-              <span class="tool-name">Local Heuristics Engine</span>
-              <span class="tool-state active">● Active (Offline)</span>
+              <span class="tool-name" id="tool-heuristics-name">Local Heuristics Engine</span>
+              <span class="tool-state active" id="tool-heuristics-state">● Active (Offline)</span>
             </div>
             <div class="tool-status-row">
-              <span class="tool-name">Google Gemini AI</span>
+              <span class="tool-name" id="tool-gemini-name">Google Gemini AI</span>
               <span id="tool-gemini-status" class="tool-state">Checking…</span>
             </div>
             <div class="tool-status-row">
-              <span class="tool-name">Camera & Gallery Upload</span>
-              <span class="tool-state active">● Supported</span>
+              <span class="tool-name" id="tool-camera-name">Camera & Gallery Upload</span>
+              <span class="tool-state active" id="tool-camera-state">● Supported</span>
             </div>
             <div class="tool-status-row">
-              <span class="tool-name">Voice Dictation & Read-Aloud</span>
+              <span class="tool-name" id="tool-voice-name">Voice Dictation & Read-Aloud</span>
               <span id="tool-voice-status" class="tool-state">● Ready</span>
             </div>
           </div>
@@ -744,25 +764,25 @@
         <!-- 3. Two-by-Two Activity Cards (Sixth Screenshot) -->
         <div class="section-block">
           <div class="section-head">
-            <h2>Activity Overview</h2>
-            <span class="section-sub">Scans on this browser</span>
+            <h2 id="activity-overview-title">Activity Overview</h2>
+            <span class="section-sub" id="activity-overview-sub">Scans on this browser</span>
           </div>
           <div class="profile-activity-grid">
             <div class="activity-box">
               <span class="activity-val" id="profile-stat-total">0</span>
-              <span class="activity-lbl">Total Scans</span>
+              <span class="activity-lbl" id="lbl-total-scans">Total Scans</span>
             </div>
             <div class="activity-box green">
               <span class="activity-val" id="profile-stat-low">0</span>
-              <span class="activity-lbl">Low Risk</span>
+              <span class="activity-lbl" id="lbl-low-risk">Low Risk</span>
             </div>
             <div class="activity-box amber">
               <span class="activity-val" id="profile-stat-suspicious">0</span>
-              <span class="activity-lbl">Suspicious</span>
+              <span class="activity-lbl" id="lbl-suspicious">Suspicious</span>
             </div>
             <div class="activity-box red">
               <span class="activity-val" id="profile-stat-high">0</span>
-              <span class="activity-lbl">High Risk</span>
+              <span class="activity-lbl" id="lbl-high-risk">High Risk</span>
             </div>
           </div>
         </div>
@@ -770,7 +790,7 @@
         <!-- 4. Recent Activity List (Sixth Screenshot) -->
         <div class="section-block">
           <div class="section-head">
-            <h2>Recent Activity</h2>
+            <h2 id="recent-activity-title">Recent Activity</h2>
             <button type="button" id="btn-goto-history" class="btn-text">View All ↗</button>
           </div>
           <div id="profile-recent-list" class="recent-activity-list"></div>
@@ -783,35 +803,36 @@
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 11 12 14 22 4"/></svg>
             </div>
             <div>
-              <h3>Security Summary</h3>
-              <p>Aggregated metrics across device scans</p>
+              <h3 id="security-summary-title">Security Summary</h3>
+              <p id="security-summary-sub">Aggregated metrics across device scans</p>
             </div>
           </div>
           <div class="summary-metrics-grid">
             <div class="metric-item">
-              <span class="metric-title">Total Scans</span>
+              <span class="metric-title" id="lbl-total-scans-sec">Total Scans</span>
               <span class="metric-value" id="sec-total-scans">0</span>
             </div>
             <div class="metric-item">
-              <span class="metric-title">Average Risk Score</span>
-              <span class="metric-value" id="sec-avg-score">—</span>
+              <span class="metric-title" id="lbl-score-levels">Score Levels (0–5)</span>
+              <span class="metric-value small-date" id="sec-avg-score">—</span>
+              <span class="metric-subtitle" id="sec-score-breakdown" style="font-size:10px;color:var(--text-muted);display:block;margin-top:3px;"></span>
             </div>
             <div class="metric-item">
-              <span class="metric-title">High-Risk Threats</span>
+              <span class="metric-title" id="lbl-high-threats">High-Risk Threats</span>
               <span class="metric-value red-text" id="sec-high-scans">0</span>
             </div>
             <div class="metric-item">
-              <span class="metric-title">Last Scan Date</span>
+              <span class="metric-title" id="lbl-last-date">Last Scan Date</span>
               <span class="metric-value small-date" id="sec-last-date">No scans yet</span>
             </div>
           </div>
         </div>
 
         <!-- 6. Account & Settings Rows (Seventh Screenshot) -->
-        <div class="section-block">
+        <div class="section-block" id="profile-settings-section">
           <div class="section-head">
-            <h2>Account & Settings</h2>
-            <span class="section-sub">Configure preferences</span>
+            <h2 id="account-settings-title">Account & Settings</h2>
+            <span class="section-sub" id="account-settings-sub">Configure preferences</span>
           </div>
 
           <div class="settings-grouped-card">
@@ -822,8 +843,8 @@
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                 </div>
                 <div class="settings-row-text">
-                  <strong>Edit Profile</strong>
-                  <small>Display name and local contact label</small>
+                  <strong id="lbl-row-edit-profile">Edit Profile</strong>
+                  <small id="desc-row-edit-profile">Display name, avatar and device-local profile details</small>
                 </div>
               </div>
               <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
@@ -836,8 +857,8 @@
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                 </div>
                 <div class="settings-row-text">
-                  <strong>AI Result Language</strong>
-                  <small id="current-language-label">English (20 languages supported)</small>
+                  <strong id="lbl-row-language">Language & Translation</strong>
+                  <small id="current-language-label">English (50+ AI report languages)</small>
                 </div>
               </div>
               <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
@@ -850,8 +871,8 @@
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                 </div>
                 <div class="settings-row-text">
-                  <strong>Privacy & Security</strong>
-                  <small>AI data sharing, history storage & clear cache</small>
+                  <strong id="lbl-row-privacy">Privacy & Security</strong>
+                  <small id="desc-row-privacy">AI consent, history storage toggle & clear cache</small>
                 </div>
               </div>
               <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
@@ -864,22 +885,37 @@
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
                 </div>
                 <div class="settings-row-text">
-                  <strong>Appearance & Theme</strong>
+                  <strong id="lbl-row-appearance">Appearance & Theme</strong>
                   <small id="current-theme-label">Dark Theme (Default)</small>
                 </div>
               </div>
               <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
             </button>
 
-            <!-- Notifications -->
+            <!-- Accessibility -->
+            <button type="button" class="settings-nav-row" data-settings-target="accessibility">
+              <div class="settings-row-left">
+                <div class="settings-row-icon teal">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="4" r="2"/><path d="M5 9h14M12 9v11M9 20l3-5 3 5"/></svg>
+                </div>
+                <div class="settings-row-text">
+                  <strong id="lbl-row-accessibility">Accessibility & Display</strong>
+                  <small id="current-accessibility-label">Normal text · System motion</small>
+                  <span id="desc-row-accessibility" hidden></span>
+                </div>
+              </div>
+              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+
+            <!-- Browser Notifications -->
             <button type="button" class="settings-nav-row" data-settings-target="notifications">
               <div class="settings-row-left">
                 <div class="settings-row-icon cyan">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                 </div>
                 <div class="settings-row-text">
-                  <strong>Browser Notifications</strong>
-                  <small>Scan complete alerts & safety reminders</small>
+                  <strong id="lbl-row-notifications">Browser Notifications</strong>
+                  <small id="desc-row-notifications">Scan complete alerts & safety reminders</small>
                 </div>
               </div>
               <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
@@ -892,8 +928,8 @@
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
                 </div>
                 <div class="settings-row-text">
-                  <strong>Hardware & Permissions</strong>
-                  <small>Camera, microphone & secure context info</small>
+                  <strong id="lbl-row-permissions">Hardware & Permissions</strong>
+                  <small id="desc-row-permissions">Camera, microphone & secure context info</small>
                 </div>
               </div>
               <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
@@ -906,8 +942,21 @@
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
                 </div>
                 <div class="settings-row-text">
-                  <strong>Voice & Speech Tools</strong>
-                  <small>Speech dictation & report read-aloud voice</small>
+                  <strong id="lbl-row-voice">Voice & Speech Tools</strong>
+                  <small id="desc-row-voice">Speech dictation & report read-aloud voice</small>
+                </div>
+              </div>
+              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+
+            <button type="button" class="settings-nav-row" data-settings-target="terms" id="btn-settings-terms">
+              <div class="settings-row-left">
+                <div class="settings-row-icon blue">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                </div>
+                <div class="settings-row-text">
+                  <strong id="lbl-row-terms">Terms of Use & Analysis Disclaimer</strong>
+                  <small id="desc-row-terms">Informational assessments, score meaning & user responsibility</small>
                 </div>
               </div>
               <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
@@ -920,8 +969,8 @@
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
                 </div>
                 <div class="settings-row-text">
-                  <strong>Reset Local Profile</strong>
-                  <small>Reset device preferences and clear cache</small>
+                  <strong id="lbl-row-reset">Reset Local Profile</strong>
+                  <small id="desc-row-reset">Reset device preferences and clear cache</small>
                 </div>
               </div>
               <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
@@ -932,8 +981,8 @@
         <!-- 7. About Section (Eighth Screenshot) -->
         <div class="section-block">
           <div class="section-head">
-            <h2>About & Resources</h2>
-            <span class="section-sub">Security guidelines & app details</span>
+            <h2 id="about-section-title">About & Resources</h2>
+            <span class="section-sub" id="about-section-sub">Security guidelines & app details</span>
           </div>
 
           <div class="about-accordions">
@@ -942,7 +991,7 @@
                 <div class="about-icon blue">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
                 </div>
-                <span>About ScamShield AI</span>
+                <span id="about-app-title">About ScamShield AI</span>
                 <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
               </summary>
               <div class="about-content">
@@ -952,10 +1001,31 @@
 
             <details class="card about-accordion-card">
               <summary class="about-summary">
+                <div class="about-icon amber">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="3"/></svg>
+                </div>
+                <span id="about-rubric-title">ScamShield Threat Scoring Rubric (Levels 0–5)</span>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <div class="about-content">
+                <p>ScamShield evaluates messages, URLs, screenshots, and payment requests against an explainable 6-tier risk rubric:</p>
+                <ul class="rubric-expl-list" style="margin: 8px 0; padding-left: 18px; font-size: 11px; line-height: 1.6;">
+                  <li><strong>Level 0 — Safe / No Indicators:</strong> No configured warning indicators detected. Informational guide; does not independently verify sender authenticity or reputation.</li>
+                  <li><strong>Level 1 — Low Risk / Weak Indicator:</strong> Exactly one weak indicator present (e.g., HTTP without TLS, unverified payment format, generic greetings).</li>
+                  <li><strong>Level 2 — Suspicious / Multiple Weak:</strong> Single meaningful suspicious indicator (e.g. numeric IP host, credential in URL) or multiple distinct weak indicators without critical pressure.</li>
+                  <li><strong>Level 3 — Suspicious with Pressure:</strong> Advance payment demand or a suspicious indicator combined with urgency, threat of loss, or authority impersonation.</li>
+                  <li><strong>Level 4 — High Risk / Critical Request:</strong> Direct request for sensitive credentials (passwords, OTPs, PINs) or remote access software installation.</li>
+                  <li><strong>Level 5 — Critical / Coercive Takeover:</strong> Critical credential or remote access request combined with time urgency, threat of harm, or authority impersonation.</li>
+                </ul>
+              </div>
+            </details>
+
+            <details class="card about-accordion-card">
+              <summary class="about-summary">
                 <div class="about-icon green">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                 </div>
-                <span>Help & Official Support Resources</span>
+                <span id="about-help-title">Help & Official Support Resources</span>
                 <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
               </summary>
               <div class="about-content">
@@ -973,7 +1043,7 @@
                 <div class="about-icon purple">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                 </div>
-                <span>Privacy & Data Protection</span>
+                <span id="about-privacy-title">Privacy & Data Protection</span>
                 <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
               </summary>
               <div class="about-content">
@@ -986,11 +1056,37 @@
                 <div class="about-icon amber">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
                 </div>
-                <span>Heuristic Disclaimer</span>
+                <span id="about-disclaimer-title">Heuristic Disclaimer</span>
                 <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
               </summary>
               <div class="about-content">
                 <p>ScamShield risk scores are heuristic indicator summaries designed to highlight common deception patterns. A low score is not a guarantee of safety, and a high score is not an official judicial determination. Always verify independently through trusted contacts.</p>
+              </div>
+            </details>
+
+            <details class="card about-accordion-card" id="about-terms-accordion">
+              <summary class="about-summary">
+                <div class="about-icon blue">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                </div>
+                <span id="about-terms-title">Terms of Use & Analysis Disclaimer</span>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <div class="about-content terms-about-content">
+                <p class="terms-meta-tag">Version 1.0.0 · Last Updated: October 15, 2026</p>
+                <div class="terms-core-banner">
+                  <strong>Core Disclaimer: </strong>
+                  <span>Automated assessment only. Results may be incorrect or incomplete. Verify independently before acting. A low score does not guarantee safety.</span>
+                </div>
+                <ul class="terms-clause-list">
+                  <li><strong>Automated Informational Assessments:</strong> ScamShield provides automated informational assessments, not confirmed fraud findings or professional advice.</li>
+                  <li><strong>Potential for Errors:</strong> Analysis can miss scams or incorrectly flag legitimate content.</li>
+                  <li><strong>Score Interpretation (0–5 & UNABLE):</strong> Scores 0–5 represent detected warning indicators, not fraud probabilities. 0 does not guarantee safety; 5 does not prove fraud; UNABLE means insufficient assessment.</li>
+                  <li><strong>User Responsibility & Independent Verification:</strong> Users should independently verify information before paying, sharing information, installing software, or accusing anyone. Final decisions remain theirs.</li>
+                  <li><strong>No Guarantee of Prevention or Recovery:</strong> ScamShield cannot guarantee prevention of loss, recovery of funds, or uninterrupted service.</li>
+                  <li><strong>Official External Services:</strong> Reporting links open external official services; ScamShield does not submit complaints.</li>
+                  <li><strong>Statutory Rights Preserved:</strong> Nothing in these terms excludes rights or liabilities that cannot legally be excluded.</li>
+                </ul>
               </div>
             </details>
           </div>
@@ -1002,55 +1098,56 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4" stroke="#60A5FA"/></svg>
             <strong>ScamShield AI</strong>
           </div>
-          <p class="footer-tagline">Awareness is your first line of defense.</p>
-          <span class="footer-version">App Version 1.0.0 (Web Edition)</span>
-          <p class="footer-legal">Informational fraud defense guide · Client-side safety companion</p>
+          <p class="footer-tagline" id="footer-tagline">Awareness is your first line of defense.</p>
+          <span class="footer-version" id="footer-app-version">App Version 1.0.0 (Web Edition)</span>
+          <p class="footer-legal" id="footer-legal">Informational fraud defense guide · Client-side safety companion</p>
         </footer>
-        <!-- Persistent Bottom Navigation Bar -->
-        <nav class="bottom-nav" aria-label="Main Navigation">
-          <div class="bottom-nav-inner">
-            <button type="button" class="nav-tab active" data-page="home" aria-label="Home">
-              <div class="nav-icon-wrap">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-              </div>
-              <span class="nav-label">Home</span>
-            </button>
-
-            <button type="button" class="nav-tab" data-page="scan" aria-label="Scan">
-              <div class="nav-icon-wrap">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="3"/></svg>
-              </div>
-              <span class="nav-label">Scan</span>
-            </button>
-
-            <button type="button" class="nav-tab" data-page="safety" aria-label="Safety Hub">
-              <div class="nav-icon-wrap">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 11 12 14 22 4"/></svg>
-              </div>
-              <span class="nav-label">Safety Hub</span>
-            </button>
-
-            <button type="button" class="nav-tab" data-page="history" aria-label="History">
-              <div class="nav-icon-wrap">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-              </div>
-              <span class="nav-label">History</span>
-            </button>
-
-            <button type="button" class="nav-tab" data-page="profile" aria-label="Profile">
-              <div class="nav-icon-wrap">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-              </div>
-              <span class="nav-label">Profile</span>
-            </button>
-          </div>
-        </nav>
       </section>
+
+      <!-- Persistent Bottom Navigation Bar -->
+      <nav class="bottom-nav" aria-label="Main Navigation">
+        <div class="bottom-nav-inner">
+          <button type="button" class="nav-tab active" data-page="home" aria-label="Home">
+            <div class="nav-icon-wrap">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            </div>
+            <span class="nav-label">Home</span>
+          </button>
+
+          <button type="button" class="nav-tab" data-page="scan" aria-label="Scan">
+            <div class="nav-icon-wrap">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="3"/></svg>
+            </div>
+            <span class="nav-label">Scan</span>
+          </button>
+
+          <button type="button" class="nav-tab" data-page="safety" aria-label="Safety Hub">
+            <div class="nav-icon-wrap">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 11 12 14 22 4"/></svg>
+            </div>
+            <span class="nav-label">Safety Hub</span>
+          </button>
+
+          <button type="button" class="nav-tab" data-page="history" aria-label="History">
+            <div class="nav-icon-wrap">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            </div>
+            <span class="nav-label">History</span>
+          </button>
+
+          <button type="button" class="nav-tab" data-page="profile" aria-label="Profile">
+            <div class="nav-icon-wrap">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </div>
+            <span class="nav-label">Profile</span>
+          </button>
+        </div>
+      </nav>
 
     </div> <!-- /#app-shell -->
 
     <!-- Interactive Settings Modal Dialog -->
-    <div id="settings-modal" class="modal-overlay" hidden>
+    <div id="settings-modal" class="modal-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-card">
         <div class="modal-header">
           <h3 id="modal-title">Settings Panel</h3>
@@ -1067,6 +1164,8 @@
       <select id="language" hidden></select>
       <button id="save-settings" type="button" hidden></button>
       <span id="settings-status" hidden></span>
+      <span id="current-textsize-label" hidden></span>
+      <span id="current-motion-label" hidden></span>
     </div>
 
   </div> <!-- /.app-container -->

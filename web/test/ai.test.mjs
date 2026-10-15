@@ -27,16 +27,21 @@ globalThis.fetch = async (url, options) => {
     if (mode === 'network_error') throw new TypeError('fetch failed');
     if (mode === 'malformed') return Response.json({ candidates: [{ content: { parts: [{ text: 'not JSON' }] } }] });
     if (mode === 'malformed_payload') return new Response('corrupted non-json stream', { status: 200, headers: { 'Content-Type': 'application/json' } });
-    if (mode === 'invalid_schema') return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ assessed: true, riskScore: 'bad-score' }) }] } }] });
+    if (mode === 'invalid_schema') return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ assessed: true, indicators: 'invalid' }) }] } }] });
     return Response.json({
       candidates: [{
         content: {
           parts: [{
             text: JSON.stringify({
               assessed: true,
-              riskScore: 85,
+              indicators: [{
+                code: 'CREDENTIAL_DISCLOSURE_REQUEST',
+                evidence: 'OTP',
+                title: 'OTP request',
+                description: 'Requests a private code.',
+                severity: 'CRITICAL'
+              }],
               explanation: 'Sensitive credential request observed.',
-              signals: [{ title: 'OTP request', description: 'Requests a private code.', severity: 'CRITICAL' }],
               recommendations: ['Verify independently.']
             })
           }]
@@ -228,7 +233,9 @@ test('mocked test: 503 followed by success retries once and succeeds', async () 
   assert.equal(geminiCallCount, 2, 'Must make exactly 2 Gemini calls: initial 503 attempt and successful retry');
   assert.equal(r.analysisEngine, 'Gemini AI');
   assert.equal(r.riskLevel, 'HIGH_RISK');
-  assert.equal(r.riskScore, 85);
+  assert.equal(r.riskScore, 4);
+  assert.equal(r.scoreMax, 5);
+  assert.equal(r.scoringVersion, 'rubric-v1');
   assert.equal(r.notice, undefined, 'Notice should not indicate fallback when retry succeeded');
   assert.equal(loggedDiagnostics.length, 0, 'No failure diagnostics should be logged when retry succeeds');
 });
