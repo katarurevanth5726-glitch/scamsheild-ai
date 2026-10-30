@@ -2,7 +2,7 @@ services:
   - type: web
     name: scamshield-ai
     runtime: node
-    rootDir: web
+    rootDir: .
     plan: free
     region: oregon
     buildCommand: npm install --omit=dev

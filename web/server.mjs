@@ -71,13 +71,14 @@ export const server = http.createServer(async (req,res) => {
             throw new Error('AI network failure');
           }
           if (!response.ok) {
-            const providerError = await response.text();
-
-            console.error('Gemini provider error:', {
-              status: response.status,
-              model,
-              body: providerError.slice(0, 1500)
-            });
+            if (process.env.NODE_ENV !== 'test') {
+              const providerError = await response.text();
+              console.error('Gemini provider error:', {
+                status: response.status,
+                model,
+                body: providerError.slice(0, 1500)
+              });
+            }
 
             logGeminiDiagnostic({
               category: 'PROVIDER_HTTP_ERROR',
@@ -119,4 +120,8 @@ export const server = http.createServer(async (req,res) => {
     res.writeHead(200,{'Content-Type':mime,'Cache-Control':file.endsWith('sw.js')?'no-cache':'no-cache'});res.end(req.method==='HEAD'?undefined:bytes);
   }catch(error){json(res,error.message?.startsWith('Enter ')?400:500,{error:error.message?.startsWith('Enter ')?error.message:'Unable to process this request.'});}
 });
-if(process.env.NODE_ENV!=='test')server.listen(Number(process.env.PORT)||3000,process.env.HOST||'127.0.0.1',()=>console.log(`ScamShield: http://${process.env.HOST||'127.0.0.1'}:${process.env.PORT||3000}`));
+const host = process.env.HOST || '0.0.0.0';
+const port = Number(process.env.PORT) || 3000;
+if (process.env.NODE_ENV !== 'test') {
+  server.listen(port, host, () => console.log(`ScamShield: http://${host}:${port}`));
+}
