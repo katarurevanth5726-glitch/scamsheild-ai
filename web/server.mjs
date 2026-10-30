@@ -70,8 +70,21 @@ export const server = http.createServer(async (req,res) => {
             logGeminiDiagnostic({category,model});
             throw new Error('AI network failure');
           }
-          if(!response.ok) {
-            logGeminiDiagnostic({category:'PROVIDER_HTTP_ERROR',status:response.status,model});
+          if (!response.ok) {
+            const providerError = await response.text();
+
+            console.error('Gemini provider error:', {
+              status: response.status,
+              model,
+              body: providerError.slice(0, 1500)
+            });
+
+            logGeminiDiagnostic({
+              category: 'PROVIDER_HTTP_ERROR',
+              status: response.status,
+              model
+            });
+
             throw new Error('AI HTTP error');
           }
           let payload, parsed;

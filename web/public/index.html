@@ -9,6 +9,7 @@
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/style.css">
+  <script src="/jsqr.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -329,51 +330,31 @@
           <!-- Scanner Form Container -->
           <div class="card scan-input-card">
           <form id="scanform">
-            <div class="form-header">
-              <label for="content" id="input-label">Enter a website URL</label>
-              <div class="form-header-actions">
-                <button type="button" id="sample" class="btn-text">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                  <span>Sample</span>
-                </button>
-                <button type="button" id="voice" class="btn-text">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-                  <span>Dictate</span>
-                </button>
-              </div>
-            </div>
-
-            <textarea id="content" maxlength="15000" rows="4" placeholder="https://example.com"></textarea>
-
-            <div class="input-meta-bar">
-              <span id="chars">0 / 15,000</span>
-            </div>
-
-            <!-- Image / Photo Upload Area -->
+            <!-- Image / Photo / QR Upload Area -->
             <div id="upload-area" hidden>
               <div class="upload-label-group">
-                <span class="upload-label-title">Photo or screenshot</span>
-                <span class="upload-label-sub">PNG, JPEG or WebP · up to 5 MB</span>
+                <span class="upload-label-title" id="upload-label-title">Photo or screenshot</span>
+                <span class="upload-label-sub" id="upload-label-sub">PNG, JPEG or WebP · up to 5 MB</span>
               </div>
 
               <div id="image-source-options" class="image-source-options">
-                <button type="button" id="btn-take-photo" class="source-btn" aria-label="Take photo with camera">
-                  <div class="source-icon-wrap blue">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                  </div>
-                  <div class="source-text">
-                    <strong>Take photo</strong>
-                    <small>Live camera viewfinder</small>
-                  </div>
-                </button>
-
                 <button type="button" id="btn-open-gallery" class="source-btn" aria-label="Upload photo from gallery">
                   <div class="source-icon-wrap purple">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                   </div>
                   <div class="source-text">
-                    <strong>Upload from gallery</strong>
-                    <small>Browse image files</small>
+                    <strong id="btn-open-gallery-title">Upload from gallery</strong>
+                    <small id="btn-open-gallery-sub">Browse image files</small>
+                  </div>
+                </button>
+
+                <button type="button" id="btn-take-photo" class="source-btn" aria-label="Take photo with camera">
+                  <div class="source-icon-wrap blue">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                  </div>
+                  <div class="source-text">
+                    <strong id="btn-take-photo-title">Take photo</strong>
+                    <small id="btn-take-photo-sub">Live camera viewfinder</small>
                   </div>
                 </button>
 
@@ -436,8 +417,61 @@
                 </div>
               </div>
 
-              <p id="qr-note" class="muted qr-note-text" hidden>Paste the decoded QR contents above, or upload a QR photo for AI review.</p>
+              <!-- Decoded QR Content Review Box (Plain Text Only) -->
+              <div id="qr-decoded-box" class="qr-decoded-box" hidden>
+                <div class="qr-decoded-header">
+                  <div class="qr-decoded-badge">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                    <span>Decoded QR Content</span>
+                  </div>
+                  <span class="qr-safe-tag">Plain Text Review · Links Not Opened</span>
+                </div>
+                <div class="qr-decoded-content-wrap">
+                  <pre id="qr-decoded-content" class="qr-decoded-content" tabindex="0"></pre>
+                </div>
+                <div class="qr-decoded-footer">
+                  <span class="qr-decoded-disclaimer">Review plain text above before scanning. Links are not visited and payments are never initiated.</span>
+                  <button type="button" id="btn-copy-qr-text" class="btn-text small" title="Copy decoded plain text">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                    <span id="copy-qr-label">Copy text</span>
+                  </button>
+                </div>
+              </div>
+
+              <p id="qr-note" class="muted qr-note-text" hidden>Upload a QR photo or scan with camera for instant local decoding.</p>
             </div>
+
+            <!-- Collapsible Text Input Area (Collapsed in QR mode, standard open in other modes) -->
+            <details id="qr-paste-section" class="qr-paste-details" open>
+              <summary id="qr-paste-summary" class="qr-paste-summary" hidden>
+                <div class="qr-paste-summary-left">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
+                  <span>Paste QR contents instead</span>
+                </div>
+                <svg class="qr-paste-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
+              </summary>
+              <div class="qr-paste-content">
+                <div class="form-header">
+                  <label for="content" id="input-label">Enter a website URL</label>
+                  <div class="form-header-actions">
+                    <button type="button" id="sample" class="btn-text">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                      <span>Sample</span>
+                    </button>
+                    <button type="button" id="voice" class="btn-text">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                      <span>Dictate</span>
+                    </button>
+                  </div>
+                </div>
+
+                <textarea id="content" maxlength="15000" rows="4" placeholder="https://example.com"></textarea>
+
+                <div class="input-meta-bar">
+                  <span id="chars">0 / 15,000</span>
+                </div>
+              </div>
+            </details>
 
             <!-- Gemini AI Consent Toggle -->
             <div class="consent-block">
