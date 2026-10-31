@@ -202,16 +202,8 @@ app.post('/api/analyze', async (req: Request, res: Response) => {
       });
     }
 
-    // Guard with 45-second execution timeout
-    const timeoutPromise = new Promise((_, reject) =>
-      setTimeout(
-        () => reject(new Error('AI Analysis request timed out after 45 seconds')),
-        45000
-      )
-    );
-
-    const analysisPromise = geminiService.analyze(requestData);
-    const result = await Promise.race([analysisPromise, timeoutPromise]);
+    // geminiService enforces its own unified 18-second timeout
+    const result = await geminiService.analyze(requestData);
 
     return res.json({
       success: true,

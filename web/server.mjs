@@ -73,35 +73,80 @@ export const server = http.createServer(async (req,res) => {
           const parts=[{text:JSON.stringify({content})}];
           if(image)parts.push({inlineData:{mimeType:image.slice(5,image.indexOf(';')),data:image.split(',')[1]}});
           const endpoint=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-          const reqOptions={method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},signal:AbortSignal.timeout(35000),body:JSON.stringify({systemInstruction:{parts:[{text:prompt}]},contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json'}})};
-          try {
-            response=await fetch(endpoint,reqOptions);
-            if(response.status===503){
-              await sleep(1000+Math.random()*200,undefined,{signal:reqOptions.signal});
-              response=await fetch(endpoint,reqOptions);
-            }
-          } catch (error) {
-            const allowedCodes = new Set([
-              'ENOTFOUND', 'EAI_AGAIN', 'ECONNRESET', 'ECONNREFUSED',
-              'ETIMEDOUT', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_SOCKET'
-            ]);
-            const code = error?.cause?.code;
-            const category = reqOptions.signal.aborted
-              ? 'REQUEST_DEADLINE_EXCEEDED'
-              : allowedCodes.has(code)
-                ? 'NETWORK_' + code
-                : 'TIMEOUT_NETWORK_FAILURE';
-            if (process.env.NODE_ENV !== 'test') {
-              console.error('Gemini network failure [cause: network_timeout]:', {
-                category,
-                model,
-                cause: 'network_timeout'
+          const REQUEST_TIMEOUT_MS = Number(process.env.GEMINI_TIMEOUT_MS) || 18000;
+          const MAX_ATTEMPTS = 2;
+          const requestBody = JSON.stringify({
+            systemInstruction:{parts:[{text:prompt}]},
+            contents:[{role:'user',parts}],
+            generationConfig:{responseMimeType:'application/json'}
+          });
+
+          for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+            let attemptError = null;
+            try {
+              response = await fetch(endpoint, {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'x-goog-api-key': key
+                },
+                signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+                body: requestBody
               });
+            } catch (err) {
+              attemptError = err;
             }
-            logGeminiDiagnostic({category,model});
-            throw new Error('AI network failure');
-          }
-          if (!response.ok) {
+
+            if (attemptError) {
+              const allowedCodes = new Set([
+                'ENOTFOUND', 'EAI_AGAIN', 'ECONNRESET', 'ECONNREFUSED',
+                'ETIMEDOUT', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_SOCKET'
+              ]);
+              const code = attemptError?.cause?.code;
+              const isTimeout = attemptError?.name === 'TimeoutError' ||
+                                attemptError?.name === 'AbortError' ||
+                                code === 'ETIMEDOUT' ||
+                                code === 'UND_ERR_CONNECT_TIMEOUT';
+              const isTransient = isTimeout || allowedCodes.has(code) || attemptError instanceof TypeError;
+
+              if (isTransient && attempt < MAX_ATTEMPTS) {
+                const backoffDelay = process.env.NODE_ENV === 'test'
+                  ? (20 * Math.pow(2, attempt - 1) + Math.random() * 10)
+                  : (1000 * Math.pow(2, attempt - 1) + Math.random() * 300);
+                await sleep(backoffDelay);
+                continue;
+              }
+
+              const category = isTimeout
+                ? 'REQUEST_DEADLINE_EXCEEDED'
+                : allowedCodes.has(code)
+                  ? 'NETWORK_' + code
+                  : 'TIMEOUT_NETWORK_FAILURE';
+
+              if (process.env.NODE_ENV !== 'test') {
+                console.error('Gemini network failure [cause: network_timeout]:', {
+                  category,
+                  model,
+                  cause: 'network_timeout'
+                });
+              }
+              logGeminiDiagnostic({category, model});
+              throw new Error('AI network failure');
+            }
+
+            if (response.ok) {
+              break;
+            }
+
+            const isTransientStatus = response.status === 503 || response.status === 429;
+            if (isTransientStatus && attempt < MAX_ATTEMPTS) {
+              const backoffDelay = process.env.NODE_ENV === 'test'
+                ? (20 * Math.pow(2, attempt - 1) + Math.random() * 10)
+                : (1000 * Math.pow(2, attempt - 1) + Math.random() * 300);
+              await sleep(backoffDelay);
+              continue;
+            }
+
             if (process.env.NODE_ENV !== 'test') {
               let providerError = '';
               try { providerError = await response.text(); } catch {}

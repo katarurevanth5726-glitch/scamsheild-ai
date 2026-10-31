@@ -21,14 +21,20 @@ globalThis.fetch = async (url, options) => {
     if (mode === '503_then_success') {
       if (geminiCallCount === 1) return new Response('{"error":{"message":"Resource exhausted"}}', { status: 503 });
     }
+    if (mode === '429_then_success') {
+      if (geminiCallCount === 1) return new Response('{"error":{"message":"Rate limited"}}', { status: 429 });
+    }
+    if (mode === 'timeout_then_success') {
+      if (geminiCallCount === 1) throw new DOMException('The operation was aborted', 'TimeoutError');
+    }
     if (mode === 'failure' || mode === 'two_503') return new Response('{"error":{"message":"Resource exhausted"}}', { status: 503 });
     if (mode === 'http_500') return new Response('{"error":{"message":"Internal server error"}}', { status: 500 });
-    if (mode === 'http_429') return new Response('{"error":{"message":"Rate limited"}}', { status: 429 });
+    if (mode === 'http_429' || mode === 'two_429') return new Response('{"error":{"message":"Rate limited"}}', { status: 429 });
     if (mode === 'http_401') return new Response('{"error":{"message":"API key not valid"}}', { status: 401 });
     if (mode === 'http_403') return new Response('{"error":{"message":"Permission denied"}}', { status: 403 });
     if (mode === 'http_404') return new Response('{"error":{"message":"models/gemini-not-found is not found"}}', { status: 404 });
     if (mode === 'http_400') return new Response('{"error":{"message":"Invalid argument"}}', { status: 400 });
-    if (mode === 'timeout') throw new DOMException('The operation was aborted', 'TimeoutError');
+    if (mode === 'timeout' || mode === 'two_timeouts') throw new DOMException('The operation was aborted', 'TimeoutError');
     if (mode === 'network_error') throw new TypeError('fetch failed');
     if (mode === 'malformed') return Response.json({ candidates: [{ content: { parts: [{ text: 'not JSON' }] } }] });
     if (mode === 'malformed_payload') return new Response('corrupted non-json stream', { status: 200, headers: { 'Content-Type': 'application/json' } });
@@ -168,9 +174,9 @@ test('diagnostic distinguishes timeout and network failure without status', asyn
   assert.equal(rTimeout.analysisEngine, 'Local rule assessment');
   assert.match(rTimeout.notice, /unavailable/);
 
-  const timeoutDiag = loggedDiagnostics.find(d => d.category === 'TIMEOUT_NETWORK_FAILURE');
-  assert.ok(timeoutDiag, 'TIMEOUT_NETWORK_FAILURE diagnostic should be logged for timeout');
-  assert.equal(timeoutDiag.category, 'TIMEOUT_NETWORK_FAILURE');
+  const timeoutDiag = loggedDiagnostics.find(d => d.category === 'REQUEST_DEADLINE_EXCEEDED');
+  assert.ok(timeoutDiag, 'REQUEST_DEADLINE_EXCEEDED diagnostic should be logged for timeout');
+  assert.equal(timeoutDiag.category, 'REQUEST_DEADLINE_EXCEEDED');
   assert.equal(timeoutDiag.status, undefined);
   assert.equal(timeoutDiag.model, 'gemini-3.8-flash');
   assert.deepEqual(Object.keys(timeoutDiag).sort(), ['category', 'model']);
@@ -301,7 +307,78 @@ test('mocked test: two 503 responses make two attempts then return UNABLE with r
   assert.equal(diag.status, 503);
 });
 
-test('mocked test: other errors making only one attempt (HTTP 500, 429, invalid JSON, validation failure)', async () => {
+test('mocked test: 429 rate limit retries once then succeeds', async () => {
+  geminiCallCount = 0;
+  loggedDiagnostics.length = 0;
+  mode = '429_then_success';
+  const r = await scan({ type: 'MESSAGE', content: 'send OTP urgently', useAI: true });
+  assert.equal(geminiCallCount, 2, 'Must make exactly 2 Gemini calls: initial 429 attempt and successful retry');
+  assert.equal(r.analysisEngine, 'Gemini AI');
+  assert.equal(r.riskLevel, 'HIGH_RISK');
+  assert.equal(r.riskScore, 4);
+  assert.equal(r.notice, undefined);
+  assert.equal(loggedDiagnostics.length, 0);
+});
+
+test('mocked test: two 429 responses make two attempts then fall back', async () => {
+  geminiCallCount = 0;
+  loggedDiagnostics.length = 0;
+  mode = 'two_429';
+  const r = await scan({ type: 'MESSAGE', content: 'send OTP urgently', useAI: true });
+  assert.equal(geminiCallCount, 2, 'Must make exactly 2 Gemini calls before 429 fallback');
+  assert.equal(r.analysisEngine, 'Local rule assessment');
+  assert.match(r.notice, /unavailable/);
+  const diag = loggedDiagnostics.find(d => d.category === 'PROVIDER_HTTP_ERROR');
+  assert.ok(diag, 'PROVIDER_HTTP_ERROR diagnostic should be logged after retrying');
+  assert.equal(diag.status, 429);
+  assert.equal(diag.model, 'gemini-3.8-flash');
+});
+
+test('mocked test: transient timeout followed by success retries once and succeeds', async () => {
+  geminiCallCount = 0;
+  loggedDiagnostics.length = 0;
+  mode = 'timeout_then_success';
+  const r = await scan({ type: 'MESSAGE', content: 'send OTP urgently', useAI: true });
+  assert.equal(geminiCallCount, 2, 'Must make exactly 2 Gemini calls: initial timeout and successful retry');
+  assert.equal(r.analysisEngine, 'Gemini AI');
+  assert.equal(r.riskLevel, 'HIGH_RISK');
+  assert.equal(r.riskScore, 4);
+  assert.equal(r.notice, undefined);
+  assert.equal(loggedDiagnostics.length, 0);
+});
+
+test('mocked test: two timeouts make two attempts then fall back for text and image', async () => {
+  // Text timeout fallback
+  geminiCallCount = 0;
+  loggedDiagnostics.length = 0;
+  mode = 'two_timeouts';
+  const rText = await scan({ type: 'MESSAGE', content: 'send OTP urgently', useAI: true });
+  assert.equal(geminiCallCount, 2, 'Must make exactly 2 Gemini calls before timeout fallback');
+  assert.equal(rText.analysisEngine, 'Local rule assessment');
+  assert.match(rText.notice, /unavailable/);
+  const textDiag = loggedDiagnostics.find(d => d.category === 'REQUEST_DEADLINE_EXCEEDED');
+  assert.ok(textDiag);
+  assert.equal(textDiag.model, 'gemini-3.8-flash');
+
+  // Image timeout fallback: must never fabricate a risk score
+  geminiCallCount = 0;
+  loggedDiagnostics.length = 0;
+  mode = 'two_timeouts';
+  const rImage = await scan({
+    type: 'IMAGE',
+    useAI: true,
+    image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j7N8AAAAASUVORK5CYII='
+  });
+  assert.equal(geminiCallCount, 2, 'Must make exactly 2 Gemini calls before image timeout fallback');
+  assert.equal(rImage.riskScore, null, 'Must never fabricate riskScore on timeout');
+  assert.equal(rImage.riskLevel, 'UNABLE', 'Must return UNABLE on timeout');
+  assert.equal(rImage.analysisEngine, 'Unavailable');
+  const imageDiag = loggedDiagnostics.find(d => d.category === 'REQUEST_DEADLINE_EXCEEDED');
+  assert.ok(imageDiag);
+  assert.equal(imageDiag.model, 'gemini-3.8-flash');
+});
+
+test('mocked test: permanent errors make only one attempt (HTTP 500, 400, 401, 403, 404, invalid JSON, validation failure)', async () => {
   // HTTP 500
   geminiCallCount = 0;
   loggedDiagnostics.length = 0;
@@ -314,17 +391,45 @@ test('mocked test: other errors making only one attempt (HTTP 500, 429, invalid 
   assert.ok(diag500);
   assert.equal(diag500.status, 500);
 
-  // HTTP 429
+  // HTTP 400 (Bad request / invalid payload)
   geminiCallCount = 0;
   loggedDiagnostics.length = 0;
-  mode = 'http_429';
-  const r429 = await scan({ type: 'MESSAGE', content: 'test 429 error', useAI: true });
-  assert.equal(geminiCallCount, 1, 'HTTP 429 must make only 1 attempt');
-  assert.equal(r429.analysisEngine, 'Local rule assessment');
-  assert.match(r429.notice, /unavailable/);
-  const diag429 = loggedDiagnostics.find(d => d.category === 'PROVIDER_HTTP_ERROR');
-  assert.ok(diag429);
-  assert.equal(diag429.status, 429);
+  mode = 'http_400';
+  const r400 = await scan({ type: 'MESSAGE', content: 'test 400 error', useAI: true });
+  assert.equal(geminiCallCount, 1, 'HTTP 400 must make only 1 attempt');
+  const diag400 = loggedDiagnostics.find(d => d.category === 'PROVIDER_HTTP_ERROR');
+  assert.ok(diag400);
+  assert.equal(diag400.status, 400);
+
+  // HTTP 401 (Unauthorized / invalid key)
+  geminiCallCount = 0;
+  loggedDiagnostics.length = 0;
+  mode = 'http_401';
+  const r401 = await scan({ type: 'MESSAGE', content: 'test 401 error', useAI: true });
+  assert.equal(geminiCallCount, 1, 'HTTP 401 must make only 1 attempt');
+  const diag401 = loggedDiagnostics.find(d => d.category === 'PROVIDER_HTTP_ERROR');
+  assert.ok(diag401);
+  assert.equal(diag401.status, 401);
+
+  // HTTP 403 (Forbidden)
+  geminiCallCount = 0;
+  loggedDiagnostics.length = 0;
+  mode = 'http_403';
+  const r403 = await scan({ type: 'MESSAGE', content: 'test 403 error', useAI: true });
+  assert.equal(geminiCallCount, 1, 'HTTP 403 must make only 1 attempt');
+  const diag403 = loggedDiagnostics.find(d => d.category === 'PROVIDER_HTTP_ERROR');
+  assert.ok(diag403);
+  assert.equal(diag403.status, 403);
+
+  // HTTP 404 (Model not found)
+  geminiCallCount = 0;
+  loggedDiagnostics.length = 0;
+  mode = 'http_404';
+  const r404 = await scan({ type: 'MESSAGE', content: 'test 404 error', useAI: true });
+  assert.equal(geminiCallCount, 1, 'HTTP 404 must make only 1 attempt');
+  const diag404 = loggedDiagnostics.find(d => d.category === 'PROVIDER_HTTP_ERROR');
+  assert.ok(diag404);
+  assert.equal(diag404.status, 404);
 
   // Invalid JSON response
   geminiCallCount = 0;
@@ -345,6 +450,45 @@ test('mocked test: other errors making only one attempt (HTTP 500, 429, invalid 
   assert.match(rSchema.notice, /unavailable/);
   const diagSchema = loggedDiagnostics.find(d => d.category === 'FAILED_ASSESSMENT_VALIDATION');
   assert.ok(diagSchema);
+});
+
+test('strict retry limit: one user request NEVER triggers more than 2 Gemini requests under any failure scenario', async () => {
+  // 1. Continuous timeouts
+  geminiCallCount = 0;
+  mode = 'two_timeouts';
+  await scan({ type: 'MESSAGE', content: 'timeout test message', useAI: true });
+  assert.equal(geminiCallCount, 2, 'Timeouts must never trigger more than 2 Gemini requests');
+
+  // 2. Continuous 503 service unavailable
+  geminiCallCount = 0;
+  mode = 'two_503';
+  await scan({ type: 'MESSAGE', content: '503 test message', useAI: true });
+  assert.equal(geminiCallCount, 2, '503 status must never trigger more than 2 Gemini requests');
+
+  // 3. Continuous 429 quota exhaustion
+  geminiCallCount = 0;
+  mode = 'two_429';
+  await scan({ type: 'MESSAGE', content: '429 test message', useAI: true });
+  assert.equal(geminiCallCount, 2, '429 status must never trigger more than 2 Gemini requests');
+
+  // 4. Continuous network socket failure
+  geminiCallCount = 0;
+  mode = 'network_error';
+  await scan({ type: 'MESSAGE', content: 'socket drop test message', useAI: true });
+  assert.equal(geminiCallCount, 2, 'Network errors must never trigger more than 2 Gemini requests');
+
+  // 5. Image scan under failure: must never exceed 2 requests and never fabricate score
+  geminiCallCount = 0;
+  mode = 'two_timeouts';
+  const imgRes = await scan({
+    type: 'IMAGE',
+    useAI: true,
+    image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j7N8AAAAASUVORK5CYII='
+  });
+  assert.equal(geminiCallCount, 2, 'Image scan must never trigger more than 2 Gemini requests');
+  assert.equal(imgRes.riskScore, null, 'Never fabricates a risk score on failure');
+  assert.equal(imgRes.riskLevel, 'UNABLE', 'Must return UNABLE for image fallback');
+  assert.equal(imgRes.analysisEngine, 'Unavailable');
 });
 
 test('mocked test: AI disabled making zero requests', async () => {

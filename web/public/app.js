@@ -1120,13 +1120,38 @@ async function handleFileInput(inputEl, sourceName) {
   }
   try {
     const bitmap = await createImageBitmap(file);
+    let dataUrl;
+    const maxDim = 1600;
+    if (bitmap.width > maxDim || bitmap.height > maxDim) {
+      let w = bitmap.width;
+      let h = bitmap.height;
+      if (w > h) {
+        h = Math.round((h * maxDim) / w);
+        w = maxDim;
+      } else {
+        w = Math.round((w * maxDim) / h);
+        h = maxDim;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(bitmap, 0, 0, w, h);
+        dataUrl = canvas.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.90);
+      }
+    }
     bitmap.close();
-    const dataUrl = await new Promise((resolve, reject) => {
-      const r = new FileReader();
-      r.onload = () => resolve(r.result);
-      r.onerror = reject;
-      r.readAsDataURL(file);
-    });
+    if (!dataUrl) {
+      dataUrl = await new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+    }
     if (type === 'QR_CODE') {
       const qrRes = await validateAndDecodeQrFromDataUrl(dataUrl);
       if (qrRes && qrRes.status === 'SUCCESS' && qrRes.data) {
