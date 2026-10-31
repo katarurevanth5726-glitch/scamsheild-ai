@@ -5,7 +5,7 @@ process.env.NODE_ENV = 'test';
 process.env.GEMINI_API_KEY = 'test-placeholder';
 
 const nativeFetch = globalThis.fetch;
-let mode = 'ok', captured, geminiCallCount = 0;
+let mode = 'ok', captured, capturedUrl, geminiCallCount = 0;
 const loggedDiagnostics = [];
 const originalConsoleError = console.error;
 
@@ -16,6 +16,7 @@ console.error = (...args) => {
 globalThis.fetch = async (url, options) => {
   if (String(url).startsWith('https://generativelanguage.googleapis.com/')) {
     geminiCallCount++;
+    capturedUrl = String(url);
     captured = JSON.parse(options.body);
     if (mode === '503_then_success') {
       if (geminiCallCount === 1) return new Response('{"error":{"message":"Resource exhausted"}}', { status: 503 });
@@ -32,6 +33,30 @@ globalThis.fetch = async (url, options) => {
     if (mode === 'malformed') return Response.json({ candidates: [{ content: { parts: [{ text: 'not JSON' }] } }] });
     if (mode === 'malformed_payload') return new Response('corrupted non-json stream', { status: 200, headers: { 'Content-Type': 'application/json' } });
     if (mode === 'invalid_schema') return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ assessed: true, indicators: 'invalid' }) }] } }] });
+    if (mode === 'thought_and_json') {
+      return Response.json({
+        candidates: [{
+          content: {
+            parts: [
+              { thought: true, text: 'Gemini 3.8 internal reasoning traces...' },
+              { text: JSON.stringify({
+                  assessed: true,
+                  indicators: [{
+                    code: 'CREDENTIAL_DISCLOSURE_REQUEST',
+                    evidence: 'OTP',
+                    title: 'OTP request',
+                    description: 'Requests a private code.',
+                    severity: 'CRITICAL'
+                  }],
+                  explanation: 'Sensitive credential request observed after reasoning.',
+                  recommendations: ['Verify independently.']
+                })
+              }
+            ]
+          }
+        }]
+      });
+    }
     return Response.json({
       candidates: [{
         content: {
@@ -132,7 +157,7 @@ test('diagnostic distinguishes provider HTTP errors with status and model', asyn
   assert.ok(diag, 'PROVIDER_HTTP_ERROR diagnostic should be logged');
   assert.equal(diag.category, 'PROVIDER_HTTP_ERROR');
   assert.equal(diag.status, 503);
-  assert.equal(diag.model, 'gemini-2.5-flash');
+  assert.equal(diag.model, 'gemini-3.8-flash');
   assert.deepEqual(Object.keys(diag).sort(), ['category', 'model', 'status']);
 });
 
@@ -147,7 +172,7 @@ test('diagnostic distinguishes timeout and network failure without status', asyn
   assert.ok(timeoutDiag, 'TIMEOUT_NETWORK_FAILURE diagnostic should be logged for timeout');
   assert.equal(timeoutDiag.category, 'TIMEOUT_NETWORK_FAILURE');
   assert.equal(timeoutDiag.status, undefined);
-  assert.equal(timeoutDiag.model, 'gemini-2.5-flash');
+  assert.equal(timeoutDiag.model, 'gemini-3.8-flash');
   assert.deepEqual(Object.keys(timeoutDiag).sort(), ['category', 'model']);
 
   loggedDiagnostics.length = 0;
@@ -158,7 +183,7 @@ test('diagnostic distinguishes timeout and network failure without status', asyn
   const netDiag = loggedDiagnostics.find(d => d.category === 'TIMEOUT_NETWORK_FAILURE');
   assert.ok(netDiag, 'TIMEOUT_NETWORK_FAILURE diagnostic should be logged for network error');
   assert.equal(netDiag.status, undefined);
-  assert.equal(netDiag.model, 'gemini-2.5-flash');
+  assert.equal(netDiag.model, 'gemini-3.8-flash');
 });
 
 test('diagnostic distinguishes invalid JSON', async () => {
@@ -171,7 +196,7 @@ test('diagnostic distinguishes invalid JSON', async () => {
   assert.ok(diag, 'INVALID_JSON diagnostic should be logged for malformed AI response');
   assert.equal(diag.category, 'INVALID_JSON');
   assert.equal(diag.status, 200);
-  assert.equal(diag.model, 'gemini-2.5-flash');
+  assert.equal(diag.model, 'gemini-3.8-flash');
   assert.deepEqual(Object.keys(diag).sort(), ['category', 'model', 'status']);
 
   loggedDiagnostics.length = 0;
@@ -191,7 +216,7 @@ test('diagnostic distinguishes failed assessment validation', async () => {
   assert.ok(diag, 'FAILED_ASSESSMENT_VALIDATION diagnostic should be logged when schema validation fails');
   assert.equal(diag.category, 'FAILED_ASSESSMENT_VALIDATION');
   assert.equal(diag.status, 200);
-  assert.equal(diag.model, 'gemini-2.5-flash');
+  assert.equal(diag.model, 'gemini-3.8-flash');
   assert.deepEqual(Object.keys(diag).sort(), ['category', 'model', 'status']);
 });
 
@@ -255,7 +280,7 @@ test('mocked test: two 503 responses make two attempts then fall back for text',
   const diag = loggedDiagnostics.find(d => d.category === 'PROVIDER_HTTP_ERROR');
   assert.ok(diag, 'PROVIDER_HTTP_ERROR diagnostic should be logged after retrying');
   assert.equal(diag.status, 503);
-  assert.equal(diag.model, 'gemini-2.5-flash');
+  assert.equal(diag.model, 'gemini-3.8-flash');
 });
 
 test('mocked test: two 503 responses make two attempts then return UNABLE with riskScore null for image', async () => {
@@ -370,13 +395,37 @@ test('valid QR-containing image analyzed with Gemini AI', async () => {
   assert.equal(captured.contents[0].parts[1].inlineData.mimeType, 'image/png');
 });
 
-test('model validation: sanitizeModel falls back from gemini-3.8-flash to valid gemini-2.5-flash', () => {
-  assert.equal(sanitizeModel('gemini-3.8-flash'), 'gemini-2.5-flash');
-  assert.equal(sanitizeModel(''), 'gemini-2.5-flash');
-  assert.equal(sanitizeModel(null), 'gemini-2.5-flash');
-  assert.equal(sanitizeModel('invalid-model-name'), 'gemini-2.5-flash');
-  assert.equal(sanitizeModel('gemini-2.5-flash'), 'gemini-2.5-flash');
-  assert.equal(sanitizeModel('gemini-2.5-pro'), 'gemini-2.5-pro');
+test('gemini-3.8-flash model selection: sanitizeModel validates and defaults to gemini-3.8-flash', () => {
+  assert.equal(sanitizeModel('gemini-3.8-flash'), 'gemini-3.8-flash');
+  assert.equal(sanitizeModel(''), 'gemini-3.8-flash');
+  assert.equal(sanitizeModel(null), 'gemini-3.8-flash');
+  assert.equal(sanitizeModel('invalid-model-name'), 'gemini-3.8-flash');
+  assert.equal(sanitizeModel('gemini-2.5-flash'), 'gemini-3.8-flash');
+  assert.equal(sanitizeModel('gemini-3.7-flash'), 'gemini-3.7-flash');
+  assert.equal(sanitizeModel('gemini-3.8-pro'), 'gemini-3.8-pro');
+});
+
+test('endpoint compatibility: request endpoint targets models/gemini-3.8-flash:generateContent', async () => {
+  mode = 'ok';
+  capturedUrl = null;
+  await scan({ type: 'MESSAGE', content: 'test endpoint', useAI: true });
+  assert.ok(capturedUrl?.includes('models/gemini-3.8-flash:generateContent'), 'Must call gemini-3.8-flash endpoint');
+});
+
+test('structured output validation: generationConfig requests application/json and excludes legacy temperature', async () => {
+  mode = 'ok';
+  captured = null;
+  await scan({ type: 'MESSAGE', content: 'check structured output', useAI: true });
+  assert.equal(captured.generationConfig.responseMimeType, 'application/json');
+  assert.equal(captured.generationConfig.temperature, undefined, 'Legacy temperature parameter must be omitted for Gemini 3.8');
+});
+
+test('structured output validation: filters thinking/thought blocks emitted by Gemini 3.8', async () => {
+  mode = 'thought_and_json';
+  const r = await scan({ type: 'MESSAGE', content: 'send OTP', useAI: true });
+  assert.equal(r.analysisEngine, 'Gemini AI');
+  assert.equal(r.riskLevel, 'HIGH_RISK');
+  assert.equal(r.riskScore, 4);
 });
 
 test('provider failure: authentication (HTTP 401/403) classified as authentication', async () => {

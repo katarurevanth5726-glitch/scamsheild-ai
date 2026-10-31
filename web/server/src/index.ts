@@ -129,7 +129,7 @@ app.get('/api/health', (_req: Request, res: Response) => {
     timestamp: Date.now(),
     service: 'ScamShield AI Analysis Engine',
     geminiConfigured: isConfigured,
-    model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+    model: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
     info: isConfigured
       ? 'Gemini Threat Intelligence Engine is configured and ready.'
       : 'GEMINI_API_KEY is not configured in web/.env. Set your key to enable live AI scans.',
@@ -284,7 +284,7 @@ app.listen(PORT, () => {
   console.log(`[ScamShield AI] Backend Server running on http://localhost:${PORT}`);
   console.log(
     `[ScamShield AI] Active Gemini Model: ${
-      process.env.GEMINI_MODEL || 'gemini-2.5-flash'
+      process.env.GEMINI_MODEL || 'gemini-3.8-flash'
     }`
   );
   console.log(

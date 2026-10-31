@@ -31,7 +31,7 @@ Edit `web/.env` locally:
 PORT=3000
 HOST=127.0.0.1
 GEMINI_API_KEY=your_actual_key
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.8-flash
 ```
 
 Restart `npm start`. Tick **Use Gemini AI** before scanning. Do not paste the key into the frontend or commit `.env`. Choose a currently available Gemini model for your account if the configured model is unavailable.

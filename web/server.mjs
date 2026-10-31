@@ -7,10 +7,10 @@ import {assess,normalizeAI,types,INDICATOR_CATALOGUE} from './risk.mjs';
 const root = path.resolve(fileURLToPath(new URL('./public/',import.meta.url)));
 const key = process.env.GEMINI_API_KEY;
 export const sanitizeModel = (m) => {
-  if (!m || typeof m !== 'string') return 'gemini-2.5-flash';
+  if (!m || typeof m !== 'string') return 'gemini-3.8-flash';
   const trimmed = m.trim();
-  if (trimmed === 'gemini-3.8-flash' || !trimmed.startsWith('gemini-')) {
-    return 'gemini-2.5-flash';
+  if (trimmed === 'gemini-2.5-flash' || !trimmed.startsWith('gemini-')) {
+    return 'gemini-3.8-flash';
   }
   return trimmed;
 };
@@ -73,7 +73,7 @@ export const server = http.createServer(async (req,res) => {
           const parts=[{text:JSON.stringify({content})}];
           if(image)parts.push({inlineData:{mimeType:image.slice(5,image.indexOf(';')),data:image.split(',')[1]}});
           const endpoint=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-          const reqOptions={method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},signal:AbortSignal.timeout(35000),body:JSON.stringify({systemInstruction:{parts:[{text:prompt}]},contents:[{role:'user',parts}],generationConfig:{temperature:0.1,responseMimeType:'application/json'}})};
+          const reqOptions={method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},signal:AbortSignal.timeout(35000),body:JSON.stringify({systemInstruction:{parts:[{text:prompt}]},contents:[{role:'user',parts}],generationConfig:{responseMimeType:'application/json'}})};
           try {
             response=await fetch(endpoint,reqOptions);
             if(response.status===503){
