@@ -5,7 +5,7 @@ process.env.NODE_ENV = 'test';
 process.env.GEMINI_API_KEY = 'test-placeholder';
 
 const nativeFetch = globalThis.fetch;
-let mode = 'ok', captured, capturedUrl, geminiCallCount = 0;
+let mode = 'ok', captured, capturedUrl, capturedUrls = [], geminiCallCount = 0;
 const loggedDiagnostics = [];
 const originalConsoleError = console.error;
 
@@ -17,6 +17,7 @@ globalThis.fetch = async (url, options) => {
   if (String(url).startsWith('https://generativelanguage.googleapis.com/')) {
     geminiCallCount++;
     capturedUrl = String(url);
+    capturedUrls.push(String(url));
     captured = JSON.parse(options.body);
     if (mode === '503_then_success') {
       if (geminiCallCount === 1) return new Response('{"error":{"message":"Resource exhausted"}}', { status: 503 });
@@ -87,7 +88,7 @@ globalThis.fetch = async (url, options) => {
   return nativeFetch(url, options);
 };
 
-const { server, logGeminiDiagnostic, buckets, sanitizeModel, getGeminiFailureCause } = await import('../server.mjs');
+const { server, logGeminiDiagnostic, buckets, sanitizeModel, sanitizeFallbackModel, getGeminiFailureCause } = await import('../server.mjs');
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
 
@@ -99,6 +100,7 @@ test.after(() => {
 
 async function scan(body) {
   buckets.clear();
+  capturedUrls.length = 0;
   const r = await nativeFetch(base + '/api/analyze', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -163,7 +165,7 @@ test('diagnostic distinguishes provider HTTP errors with status and model', asyn
   assert.ok(diag, 'PROVIDER_HTTP_ERROR diagnostic should be logged');
   assert.equal(diag.category, 'PROVIDER_HTTP_ERROR');
   assert.equal(diag.status, 503);
-  assert.equal(diag.model, 'gemini-3.8-flash');
+  assert.equal(diag.model, 'gemini-3.5-flash-lite');
   assert.deepEqual(Object.keys(diag).sort(), ['category', 'model', 'status']);
 });
 
@@ -178,7 +180,7 @@ test('diagnostic distinguishes timeout and network failure without status', asyn
   assert.ok(timeoutDiag, 'REQUEST_DEADLINE_EXCEEDED diagnostic should be logged for timeout');
   assert.equal(timeoutDiag.category, 'REQUEST_DEADLINE_EXCEEDED');
   assert.equal(timeoutDiag.status, undefined);
-  assert.equal(timeoutDiag.model, 'gemini-3.8-flash');
+  assert.equal(timeoutDiag.model, 'gemini-3.5-flash-lite');
   assert.deepEqual(Object.keys(timeoutDiag).sort(), ['category', 'model']);
 
   loggedDiagnostics.length = 0;
@@ -189,7 +191,7 @@ test('diagnostic distinguishes timeout and network failure without status', asyn
   const netDiag = loggedDiagnostics.find(d => d.category === 'TIMEOUT_NETWORK_FAILURE');
   assert.ok(netDiag, 'TIMEOUT_NETWORK_FAILURE diagnostic should be logged for network error');
   assert.equal(netDiag.status, undefined);
-  assert.equal(netDiag.model, 'gemini-3.8-flash');
+  assert.equal(netDiag.model, 'gemini-3.5-flash-lite');
 });
 
 test('diagnostic distinguishes invalid JSON', async () => {
@@ -260,33 +262,68 @@ test('AI consent: no Gemini request or diagnostic when useAI is false', async ()
   assert.equal(loggedDiagnostics.length, 0, 'No diagnostics should be logged when useAI is false');
 });
 
-test('mocked test: 503 followed by success retries once and succeeds', async () => {
+test('primary model success: calls gemini-3.8-flash on attempt 1 without triggering fallback', async () => {
+  geminiCallCount = 0;
+  loggedDiagnostics.length = 0;
+  mode = 'ok';
+  const r = await scan({ type: 'MESSAGE', content: 'send OTP urgently', useAI: true });
+  assert.equal(geminiCallCount, 1, 'Primary success must make exactly 1 Gemini call');
+  assert.equal(r.analysisEngine, 'Gemini AI');
+  assert.equal(r.model, 'gemini-3.8-flash', 'Must record primary model in response');
+  assert.ok(capturedUrls[0].includes('models/gemini-3.8-flash:generateContent'), 'Attempt 1 must call gemini-3.8-flash');
+  assert.equal(r.riskLevel, 'HIGH_RISK');
+  assert.equal(r.riskScore, 4);
+  assert.equal(loggedDiagnostics.length, 0);
+});
+
+test('mocked test: 503 followed by fallback success calls gemini-3.5-flash-lite on attempt 2', async () => {
   geminiCallCount = 0;
   loggedDiagnostics.length = 0;
   mode = '503_then_success';
   const r = await scan({ type: 'MESSAGE', content: 'send OTP urgently', useAI: true });
-  assert.equal(geminiCallCount, 2, 'Must make exactly 2 Gemini calls: initial 503 attempt and successful retry');
+  assert.equal(geminiCallCount, 2, 'Must make exactly 2 Gemini calls: primary 503 and fallback retry');
+  assert.ok(capturedUrls[0].includes('models/gemini-3.8-flash:generateContent'), 'Attempt 1 must call primary gemini-3.8-flash');
+  assert.ok(capturedUrls[1].includes('models/gemini-3.5-flash-lite:generateContent'), 'Attempt 2 must call fallback gemini-3.5-flash-lite');
   assert.equal(r.analysisEngine, 'Gemini AI');
+  assert.equal(r.model, 'gemini-3.5-flash-lite', 'Must record fallback model in response');
   assert.equal(r.riskLevel, 'HIGH_RISK');
   assert.equal(r.riskScore, 4);
   assert.equal(r.scoreMax, 5);
   assert.equal(r.scoringVersion, 'rubric-v1');
-  assert.equal(r.notice, undefined, 'Notice should not indicate fallback when retry succeeded');
+  assert.equal(r.notice, undefined, 'Notice should not indicate failure when fallback succeeded');
   assert.equal(loggedDiagnostics.length, 0, 'No failure diagnostics should be logged when retry succeeds');
 });
 
-test('mocked test: two 503 responses make two attempts then fall back for text', async () => {
+test('mocked test: transient timeout followed by fallback success calls gemini-3.5-flash-lite on attempt 2', async () => {
+  geminiCallCount = 0;
+  loggedDiagnostics.length = 0;
+  mode = 'timeout_then_success';
+  const r = await scan({ type: 'MESSAGE', content: 'send OTP urgently', useAI: true });
+  assert.equal(geminiCallCount, 2, 'Must make exactly 2 Gemini calls: primary timeout and fallback retry');
+  assert.ok(capturedUrls[0].includes('models/gemini-3.8-flash:generateContent'), 'Attempt 1 must call primary gemini-3.8-flash');
+  assert.ok(capturedUrls[1].includes('models/gemini-3.5-flash-lite:generateContent'), 'Attempt 2 must call fallback gemini-3.5-flash-lite');
+  assert.equal(r.analysisEngine, 'Gemini AI');
+  assert.equal(r.model, 'gemini-3.5-flash-lite', 'Must record fallback model in response');
+  assert.equal(r.riskLevel, 'HIGH_RISK');
+  assert.equal(r.riskScore, 4);
+  assert.equal(r.notice, undefined);
+  assert.equal(loggedDiagnostics.length, 0);
+});
+
+test('mocked test: two 503 responses make two attempts then fall back for text (fallback failure logged with fallback model)', async () => {
   geminiCallCount = 0;
   loggedDiagnostics.length = 0;
   mode = 'two_503';
   const r = await scan({ type: 'MESSAGE', content: 'send OTP urgently', useAI: true });
-  assert.equal(geminiCallCount, 2, 'Must make exactly 2 Gemini calls (initial 503 and 1 retry 503)');
+  assert.equal(geminiCallCount, 2, 'Must make exactly 2 Gemini calls (primary 503 and fallback 503)');
+  assert.ok(capturedUrls[0].includes('models/gemini-3.8-flash:generateContent'), 'Attempt 1 must call primary gemini-3.8-flash');
+  assert.ok(capturedUrls[1].includes('models/gemini-3.5-flash-lite:generateContent'), 'Attempt 2 must call fallback gemini-3.5-flash-lite');
   assert.equal(r.analysisEngine, 'Local rule assessment');
   assert.match(r.notice, /unavailable/);
   const diag = loggedDiagnostics.find(d => d.category === 'PROVIDER_HTTP_ERROR');
   assert.ok(diag, 'PROVIDER_HTTP_ERROR diagnostic should be logged after retrying');
   assert.equal(diag.status, 503);
-  assert.equal(diag.model, 'gemini-3.8-flash');
+  assert.equal(diag.model, 'gemini-3.5-flash-lite', 'Diagnostic should record the fallback model that failed attempt 2');
 });
 
 test('mocked test: two 503 responses make two attempts then return UNABLE with riskScore null for image', async () => {
@@ -299,66 +336,63 @@ test('mocked test: two 503 responses make two attempts then return UNABLE with r
     image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j7N8AAAAASUVORK5CYII='
   });
   assert.equal(geminiCallCount, 2, 'Must make exactly 2 Gemini calls before image fallback');
+  assert.ok(capturedUrls[0].includes('models/gemini-3.8-flash:generateContent'), 'Attempt 1 must call primary gemini-3.8-flash');
+  assert.ok(capturedUrls[1].includes('models/gemini-3.5-flash-lite:generateContent'), 'Attempt 2 must call fallback gemini-3.5-flash-lite');
   assert.equal(r.riskScore, null);
   assert.equal(r.riskLevel, 'UNABLE');
   assert.equal(r.analysisEngine, 'Unavailable');
   const diag = loggedDiagnostics.find(d => d.category === 'PROVIDER_HTTP_ERROR');
   assert.ok(diag);
   assert.equal(diag.status, 503);
+  assert.equal(diag.model, 'gemini-3.5-flash-lite');
 });
 
-test('mocked test: 429 rate limit retries once then succeeds', async () => {
+test('mocked test: 429 rate limit retries primary model cautiously (does not switch to fallback model)', async () => {
   geminiCallCount = 0;
   loggedDiagnostics.length = 0;
   mode = '429_then_success';
   const r = await scan({ type: 'MESSAGE', content: 'send OTP urgently', useAI: true });
   assert.equal(geminiCallCount, 2, 'Must make exactly 2 Gemini calls: initial 429 attempt and successful retry');
+  assert.ok(capturedUrls[0].includes('models/gemini-3.8-flash:generateContent'), 'Attempt 1 must call primary gemini-3.8-flash');
+  assert.ok(capturedUrls[1].includes('models/gemini-3.8-flash:generateContent'), 'Attempt 2 must NOT switch model on 429 quota exhaustion');
   assert.equal(r.analysisEngine, 'Gemini AI');
+  assert.equal(r.model, 'gemini-3.8-flash');
   assert.equal(r.riskLevel, 'HIGH_RISK');
   assert.equal(r.riskScore, 4);
   assert.equal(r.notice, undefined);
   assert.equal(loggedDiagnostics.length, 0);
 });
 
-test('mocked test: two 429 responses make two attempts then fall back', async () => {
+test('mocked test: two 429 responses make two attempts with primary model then fall back', async () => {
   geminiCallCount = 0;
   loggedDiagnostics.length = 0;
   mode = 'two_429';
   const r = await scan({ type: 'MESSAGE', content: 'send OTP urgently', useAI: true });
   assert.equal(geminiCallCount, 2, 'Must make exactly 2 Gemini calls before 429 fallback');
+  assert.ok(capturedUrls[0].includes('models/gemini-3.8-flash:generateContent'), 'Attempt 1 calls primary gemini-3.8-flash');
+  assert.ok(capturedUrls[1].includes('models/gemini-3.8-flash:generateContent'), 'Attempt 2 calls primary gemini-3.8-flash (cautious 429 preservation)');
   assert.equal(r.analysisEngine, 'Local rule assessment');
   assert.match(r.notice, /unavailable/);
   const diag = loggedDiagnostics.find(d => d.category === 'PROVIDER_HTTP_ERROR');
   assert.ok(diag, 'PROVIDER_HTTP_ERROR diagnostic should be logged after retrying');
   assert.equal(diag.status, 429);
-  assert.equal(diag.model, 'gemini-3.8-flash');
+  assert.equal(diag.model, 'gemini-3.8-flash', 'Diagnostic records primary model for 429');
 });
 
-test('mocked test: transient timeout followed by success retries once and succeeds', async () => {
-  geminiCallCount = 0;
-  loggedDiagnostics.length = 0;
-  mode = 'timeout_then_success';
-  const r = await scan({ type: 'MESSAGE', content: 'send OTP urgently', useAI: true });
-  assert.equal(geminiCallCount, 2, 'Must make exactly 2 Gemini calls: initial timeout and successful retry');
-  assert.equal(r.analysisEngine, 'Gemini AI');
-  assert.equal(r.riskLevel, 'HIGH_RISK');
-  assert.equal(r.riskScore, 4);
-  assert.equal(r.notice, undefined);
-  assert.equal(loggedDiagnostics.length, 0);
-});
-
-test('mocked test: two timeouts make two attempts then fall back for text and image', async () => {
+test('mocked test: two timeouts make two attempts (primary then fallback) then fall back for text and image', async () => {
   // Text timeout fallback
   geminiCallCount = 0;
   loggedDiagnostics.length = 0;
   mode = 'two_timeouts';
   const rText = await scan({ type: 'MESSAGE', content: 'send OTP urgently', useAI: true });
   assert.equal(geminiCallCount, 2, 'Must make exactly 2 Gemini calls before timeout fallback');
+  assert.ok(capturedUrls[0].includes('models/gemini-3.8-flash:generateContent'), 'Attempt 1 must call primary gemini-3.8-flash');
+  assert.ok(capturedUrls[1].includes('models/gemini-3.5-flash-lite:generateContent'), 'Attempt 2 must call fallback gemini-3.5-flash-lite');
   assert.equal(rText.analysisEngine, 'Local rule assessment');
   assert.match(rText.notice, /unavailable/);
   const textDiag = loggedDiagnostics.find(d => d.category === 'REQUEST_DEADLINE_EXCEEDED');
   assert.ok(textDiag);
-  assert.equal(textDiag.model, 'gemini-3.8-flash');
+  assert.equal(textDiag.model, 'gemini-3.5-flash-lite');
 
   // Image timeout fallback: must never fabricate a risk score
   geminiCallCount = 0;
@@ -370,12 +404,14 @@ test('mocked test: two timeouts make two attempts then fall back for text and im
     image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j7N8AAAAASUVORK5CYII='
   });
   assert.equal(geminiCallCount, 2, 'Must make exactly 2 Gemini calls before image timeout fallback');
+  assert.ok(capturedUrls[0].includes('models/gemini-3.8-flash:generateContent'), 'Attempt 1 calls primary');
+  assert.ok(capturedUrls[1].includes('models/gemini-3.5-flash-lite:generateContent'), 'Attempt 2 calls fallback');
   assert.equal(rImage.riskScore, null, 'Must never fabricate riskScore on timeout');
   assert.equal(rImage.riskLevel, 'UNABLE', 'Must return UNABLE on timeout');
   assert.equal(rImage.analysisEngine, 'Unavailable');
   const imageDiag = loggedDiagnostics.find(d => d.category === 'REQUEST_DEADLINE_EXCEEDED');
   assert.ok(imageDiag);
-  assert.equal(imageDiag.model, 'gemini-3.8-flash');
+  assert.equal(imageDiag.model, 'gemini-3.5-flash-lite');
 });
 
 test('mocked test: permanent errors make only one attempt (HTTP 500, 400, 401, 403, 404, invalid JSON, validation failure)', async () => {
@@ -547,6 +583,16 @@ test('gemini-3.8-flash model selection: sanitizeModel validates and defaults to 
   assert.equal(sanitizeModel('gemini-2.5-flash'), 'gemini-3.8-flash');
   assert.equal(sanitizeModel('gemini-3.7-flash'), 'gemini-3.7-flash');
   assert.equal(sanitizeModel('gemini-3.8-pro'), 'gemini-3.8-pro');
+});
+
+test('gemini-3.5-flash-lite fallback model selection: sanitizeFallbackModel validates and defaults to gemini-3.5-flash-lite', () => {
+  assert.equal(sanitizeFallbackModel('gemini-3.5-flash-lite'), 'gemini-3.5-flash-lite');
+  assert.equal(sanitizeFallbackModel(''), 'gemini-3.5-flash-lite');
+  assert.equal(sanitizeFallbackModel(null), 'gemini-3.5-flash-lite');
+  assert.equal(sanitizeFallbackModel('invalid-fallback-model'), 'gemini-3.5-flash-lite');
+  assert.equal(sanitizeFallbackModel('gemini-2.5-flash'), 'gemini-3.5-flash-lite');
+  assert.equal(sanitizeFallbackModel('  gemini-3.5-flash-lite  '), 'gemini-3.5-flash-lite');
+  assert.equal(sanitizeFallbackModel('gemini-3.8-flash'), 'gemini-3.8-flash');
 });
 
 test('endpoint compatibility: request endpoint targets models/gemini-3.8-flash:generateContent', async () => {
