@@ -6,7 +6,31 @@ import {setTimeout as sleep} from 'node:timers/promises';
 import {assess,normalizeAI,types,INDICATOR_CATALOGUE} from './risk.mjs';
 const root = path.resolve(fileURLToPath(new URL('./public/',import.meta.url)));
 const key = process.env.GEMINI_API_KEY;
-const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+export const sanitizeModel = (m) => {
+  if (!m || typeof m !== 'string') return 'gemini-2.5-flash';
+  const trimmed = m.trim();
+  if (trimmed === 'gemini-3.8-flash' || !trimmed.startsWith('gemini-')) {
+    return 'gemini-2.5-flash';
+  }
+  return trimmed;
+};
+const model = sanitizeModel(process.env.GEMINI_MODEL);
+
+export const getGeminiFailureCause = ({category, status}) => {
+  if (category === 'REQUEST_DEADLINE_EXCEEDED' || category === 'TIMEOUT_NETWORK_FAILURE' || (typeof category === 'string' && category.startsWith('NETWORK_'))) {
+    return 'network_timeout';
+  }
+  if (category === 'INVALID_JSON' || category === 'FAILED_ASSESSMENT_VALIDATION') {
+    return 'invalid_payload';
+  }
+  if (status === 401 || status === 403) return 'authentication';
+  if (status === 404) return 'model_availability';
+  if (status === 429) return 'quota_limit';
+  if (status === 400) return 'invalid_payload';
+  if (typeof status === 'number' && status >= 500) return 'provider_unavailable';
+  return 'provider_error';
+};
+
 export const buckets = new Map();
 const json = (res,status,data) => {res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(data));};
 export const logGeminiDiagnostic = ({category, status, model}) => {
@@ -67,16 +91,32 @@ export const server = http.createServer(async (req,res) => {
               : allowedCodes.has(code)
                 ? 'NETWORK_' + code
                 : 'TIMEOUT_NETWORK_FAILURE';
+            if (process.env.NODE_ENV !== 'test') {
+              console.error('Gemini network failure [cause: network_timeout]:', {
+                category,
+                model,
+                cause: 'network_timeout'
+              });
+            }
             logGeminiDiagnostic({category,model});
             throw new Error('AI network failure');
           }
           if (!response.ok) {
             if (process.env.NODE_ENV !== 'test') {
-              const providerError = await response.text();
-              console.error('Gemini provider error:', {
+              let providerError = '';
+              try { providerError = await response.text(); } catch {}
+              const sanitizedBody = providerError
+                .replace(/AIza[0-9A-Za-z-_]{35}/g, '[REDACTED_API_KEY]')
+                .replace(/AQ\.[0-9A-Za-z-_]+/g, '[REDACTED_TOKEN]')
+                .replace(/data:image\/[a-zA-Z0-9]+;base64,[A-Za-z0-9+/=]+/g, '[REDACTED_IMAGE]')
+                .replace(/[A-Za-z0-9+/]{40,}={0,2}/g, '[REDACTED_DATA]')
+                .slice(0, 1000);
+              const cause = getGeminiFailureCause({ category: 'PROVIDER_HTTP_ERROR', status: response.status });
+              console.error(`Gemini provider failure [cause: ${cause}]:`, {
                 status: response.status,
                 model,
-                body: providerError.slice(0, 1500)
+                cause,
+                details: sanitizedBody
               });
             }
 
@@ -94,12 +134,28 @@ export const server = http.createServer(async (req,res) => {
             const raw=(payload.candidates?.[0]?.content?.parts||[]).filter(p=>!p.thought).map(p=>p.text||'').join('');
             parsed=JSON.parse(raw);
           } catch {
+            if (process.env.NODE_ENV !== 'test') {
+              console.error('Gemini JSON parse failure [cause: invalid_payload]:', {
+                category: 'INVALID_JSON',
+                status: response.status,
+                model,
+                cause: 'invalid_payload'
+              });
+            }
             logGeminiDiagnostic({category:'INVALID_JSON',status:response.status,model});
             throw new Error('AI invalid JSON');
           }
           try {
             result=normalizeAI(parsed,type,content,!!image);
           } catch {
+            if (process.env.NODE_ENV !== 'test') {
+              console.error('Gemini assessment validation failure [cause: invalid_payload]:', {
+                category: 'FAILED_ASSESSMENT_VALIDATION',
+                status: response.status,
+                model,
+                cause: 'invalid_payload'
+              });
+            }
             logGeminiDiagnostic({category:'FAILED_ASSESSMENT_VALIDATION',status:response.status,model});
             throw new Error('AI validation failed');
           }

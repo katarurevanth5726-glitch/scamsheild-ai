@@ -23,6 +23,10 @@ globalThis.fetch = async (url, options) => {
     if (mode === 'failure' || mode === 'two_503') return new Response('{"error":{"message":"Resource exhausted"}}', { status: 503 });
     if (mode === 'http_500') return new Response('{"error":{"message":"Internal server error"}}', { status: 500 });
     if (mode === 'http_429') return new Response('{"error":{"message":"Rate limited"}}', { status: 429 });
+    if (mode === 'http_401') return new Response('{"error":{"message":"API key not valid"}}', { status: 401 });
+    if (mode === 'http_403') return new Response('{"error":{"message":"Permission denied"}}', { status: 403 });
+    if (mode === 'http_404') return new Response('{"error":{"message":"models/gemini-not-found is not found"}}', { status: 404 });
+    if (mode === 'http_400') return new Response('{"error":{"message":"Invalid argument"}}', { status: 400 });
     if (mode === 'timeout') throw new DOMException('The operation was aborted', 'TimeoutError');
     if (mode === 'network_error') throw new TypeError('fetch failed');
     if (mode === 'malformed') return Response.json({ candidates: [{ content: { parts: [{ text: 'not JSON' }] } }] });
@@ -52,7 +56,7 @@ globalThis.fetch = async (url, options) => {
   return nativeFetch(url, options);
 };
 
-const { server, logGeminiDiagnostic, buckets } = await import('../server.mjs');
+const { server, logGeminiDiagnostic, buckets, sanitizeModel, getGeminiFailureCause } = await import('../server.mjs');
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
 
@@ -344,5 +348,117 @@ test('mocked test: AI disabled making zero requests', async () => {
   assert.equal(rImg.riskLevel, 'UNABLE');
   assert.equal(rImg.analysisEngine, 'Unavailable');
   assert.equal(loggedDiagnostics.length, 0, 'Zero diagnostics when useAI is false');
+});
+
+test('valid PNG image successfully analyzed with Gemini AI', async () => {
+  mode = 'ok';
+  captured = null;
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j7N8AAAAASUVORK5CYII=';
+  const r = await scan({ type: 'IMAGE', useAI: true, image: png });
+  assert.equal(r.riskLevel, 'HIGH_RISK');
+  assert.equal(r.analysisEngine, 'Gemini AI');
+  assert.equal(r.scoreMax, 5);
+  assert.equal(captured.contents[0].parts[1].inlineData.mimeType, 'image/png');
+});
+
+test('valid QR-containing image analyzed with Gemini AI', async () => {
+  mode = 'ok';
+  captured = null;
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j7N8AAAAASUVORK5CYII=';
+  const r = await scan({ type: 'QR_CODE', useAI: true, image: png, content: 'upi://pay?pa=refund-support-desk@okhdfcbank' });
+  assert.equal(r.analysisEngine, 'Gemini AI');
+  assert.equal(captured.contents[0].parts[1].inlineData.mimeType, 'image/png');
+});
+
+test('model validation: sanitizeModel falls back from gemini-3.8-flash to valid gemini-2.5-flash', () => {
+  assert.equal(sanitizeModel('gemini-3.8-flash'), 'gemini-2.5-flash');
+  assert.equal(sanitizeModel(''), 'gemini-2.5-flash');
+  assert.equal(sanitizeModel(null), 'gemini-2.5-flash');
+  assert.equal(sanitizeModel('invalid-model-name'), 'gemini-2.5-flash');
+  assert.equal(sanitizeModel('gemini-2.5-flash'), 'gemini-2.5-flash');
+  assert.equal(sanitizeModel('gemini-2.5-pro'), 'gemini-2.5-pro');
+});
+
+test('provider failure: authentication (HTTP 401/403) classified as authentication', async () => {
+  loggedDiagnostics.length = 0;
+  mode = 'http_401';
+  const r = await scan({
+    type: 'IMAGE',
+    useAI: true,
+    image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j7N8AAAAASUVORK5CYII='
+  });
+  assert.equal(r.riskLevel, 'UNABLE');
+  assert.equal(r.riskScore, null);
+  assert.equal(r.analysisEngine, 'Unavailable');
+  const diag = loggedDiagnostics.find(d => d.status === 401);
+  assert.ok(diag, 'Diagnostic entry for 401 should exist');
+  assert.equal(getGeminiFailureCause(diag), 'authentication');
+
+  loggedDiagnostics.length = 0;
+  mode = 'http_403';
+  await scan({ type: 'MESSAGE', content: 'check link', useAI: true });
+  const diag403 = loggedDiagnostics.find(d => d.status === 403);
+  assert.ok(diag403, 'Diagnostic entry for 403 should exist');
+  assert.equal(getGeminiFailureCause(diag403), 'authentication');
+});
+
+test('provider failure: model availability (HTTP 404) classified as model_availability', async () => {
+  loggedDiagnostics.length = 0;
+  mode = 'http_404';
+  const r = await scan({
+    type: 'IMAGE',
+    useAI: true,
+    image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j7N8AAAAASUVORK5CYII='
+  });
+  assert.equal(r.riskLevel, 'UNABLE');
+  assert.equal(r.riskScore, null);
+  const diag = loggedDiagnostics.find(d => d.status === 404);
+  assert.ok(diag, 'Diagnostic entry for 404 should exist');
+  assert.equal(getGeminiFailureCause(diag), 'model_availability');
+});
+
+test('provider failure: quota limits (HTTP 429) classified as quota_limit', async () => {
+  loggedDiagnostics.length = 0;
+  mode = 'http_429';
+  const r = await scan({
+    type: 'IMAGE',
+    useAI: true,
+    image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j7N8AAAAASUVORK5CYII='
+  });
+  assert.equal(r.riskLevel, 'UNABLE');
+  assert.equal(r.riskScore, null);
+  const diag = loggedDiagnostics.find(d => d.status === 429);
+  assert.ok(diag, 'Diagnostic entry for 429 should exist');
+  assert.equal(getGeminiFailureCause(diag), 'quota_limit');
+});
+
+test('provider failure: invalid payload (HTTP 400) classified as invalid_payload', async () => {
+  loggedDiagnostics.length = 0;
+  mode = 'http_400';
+  const r = await scan({
+    type: 'IMAGE',
+    useAI: true,
+    image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j7N8AAAAASUVORK5CYII='
+  });
+  assert.equal(r.riskLevel, 'UNABLE');
+  assert.equal(r.riskScore, null);
+  const diag = loggedDiagnostics.find(d => d.status === 400);
+  assert.ok(diag, 'Diagnostic entry for 400 should exist');
+  assert.equal(getGeminiFailureCause(diag), 'invalid_payload');
+});
+
+test('provider failure: network timeout classified as network_timeout', async () => {
+  loggedDiagnostics.length = 0;
+  mode = 'timeout';
+  const r = await scan({
+    type: 'IMAGE',
+    useAI: true,
+    image: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j7N8AAAAASUVORK5CYII='
+  });
+  assert.equal(r.riskLevel, 'UNABLE');
+  assert.equal(r.riskScore, null);
+  const diag = loggedDiagnostics.find(d => d.category === 'TIMEOUT_NETWORK_FAILURE' || d.category === 'REQUEST_DEADLINE_EXCEEDED');
+  assert.ok(diag, 'Diagnostic entry for timeout should exist');
+  assert.equal(getGeminiFailureCause(diag), 'network_timeout');
 });
 
