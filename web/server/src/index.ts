@@ -129,7 +129,7 @@ app.get('/api/health', (_req: Request, res: Response) => {
     timestamp: Date.now(),
     service: 'ScamShield AI Analysis Engine',
     geminiConfigured: isConfigured,
-    model: process.env.GEMINI_MODEL || 'gemini-2.5-flash',
+    model: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
     info: isConfigured
       ? 'Gemini Threat Intelligence Engine is configured and ready.'
       : 'GEMINI_API_KEY is not configured in web/.env. Set your key to enable live AI scans.',
@@ -202,16 +202,8 @@ app.post('/api/analyze', async (req: Request, res: Response) => {
       });
     }
 
-    // Guard with 45-second execution timeout
-    const timeoutPromise = new Promise((_, reject) =>
-      setTimeout(
-        () => reject(new Error('AI Analysis request timed out after 45 seconds')),
-        45000
-      )
-    );
-
-    const analysisPromise = geminiService.analyze(requestData);
-    const result = await Promise.race([analysisPromise, timeoutPromise]);
+    // geminiService enforces its own unified 18-second timeout
+    const result = await geminiService.analyze(requestData);
 
     return res.json({
       success: true,
@@ -284,7 +276,7 @@ app.listen(PORT, () => {
   console.log(`[ScamShield AI] Backend Server running on http://localhost:${PORT}`);
   console.log(
     `[ScamShield AI] Active Gemini Model: ${
-      process.env.GEMINI_MODEL || 'gemini-2.5-flash'
+      process.env.GEMINI_MODEL || 'gemini-3.8-flash'
     }`
   );
   console.log(

@@ -1,0 +1,26 @@
+warning: in the working copy of 'web/server.mjs', LF will be replaced by CRLF the next time Git touches it
+[1mdiff --git a/web/server.mjs b/web/server.mjs[m
+[1mindex 43c0195..a60154d 100644[m
+[1m--- a/web/server.mjs[m
+[1m+++ b/web/server.mjs[m
+[36m@@ -55,8 +55,18 @@[m [mexport const server = http.createServer(async (req,res) => {[m
+               await sleep(1000+Math.random()*200,undefined,{signal:reqOptions.signal});[m
+               response=await fetch(endpoint,reqOptions);[m
+             }[m
+[31m-          } catch {[m
+[31m-            logGeminiDiagnostic({category:'TIMEOUT_NETWORK_FAILURE',model});[m
+[32m+[m[32m          } catch (error) {[m
+[32m+[m[32m            const allowedCodes = new Set([[m
+[32m+[m[32m              'ENOTFOUND', 'EAI_AGAIN', 'ECONNRESET', 'ECONNREFUSED',[m
+[32m+[m[32m              'ETIMEDOUT', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_SOCKET'[m
+[32m+[m[32m            ]);[m
+[32m+[m[32m            const code = error?.cause?.code;[m
+[32m+[m[32m            const category = reqOptions.signal.aborted[m
+[32m+[m[32m              ? 'REQUEST_DEADLINE_EXCEEDED'[m
+[32m+[m[32m              : allowedCodes.has(code)[m
+[32m+[m[32m                ? 'NETWORK_' + code[m
+[32m+[m[32m                : 'TIMEOUT_NETWORK_FAILURE';[m
+[32m+[m[32m            logGeminiDiagnostic({category,model});[m
+             throw new Error('AI network failure');[m
+           }[m
+           if(!response.ok) {[m

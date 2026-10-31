@@ -1,0 +1,11 @@
+{
+  "name": "scamshield-collab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "npm --prefix web start",
+    "test": "npm --prefix web test",
+    "build": "npm --prefix web run build"
+  }
+}

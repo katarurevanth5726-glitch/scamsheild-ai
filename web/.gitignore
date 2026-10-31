@@ -1,32 +1,5 @@
-# Dependency directories
-node_modules/
-.pnp
-.pnp.js
-
-# Production build outputs
-dist/
-build/
-
-# Environment variable files (NEVER COMMIT API KEYS)
 .env
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-*.env
-
-# Server & Client specific envs
-server/.env
-client/.env
-
-# Logs
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
-# Editor & OS files
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
+.env.*
+!.env.example
+node_modules/
+coverage/

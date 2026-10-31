@@ -1,0 +1,2769 @@
+const $ = id => document.getElementById(id);
+const on = (idOrEl, event, handler) => {
+  const el = typeof idOrEl === 'string' ? $(idOrEl) : idOrEl;
+  if (el) el.addEventListener(event, handler);
+};
+const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
+const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
+
+let prefs = {
+  name: '',
+  email: '',
+  avatar: null,
+  history: true,
+  language: 'English',
+  reportLanguage: 'English',
+  interfaceLanguage: 'en',
+  theme: 'dark',
+  textSize: 'normal',
+  reducedMotion: 'system',
+  welcomeSeen: false,
+  aiConsentDefault: true,
+  ...read('ss-preferences', {})
+};
+if (!prefs.reportLanguage && prefs.language) prefs.reportLanguage = prefs.language;
+if (!prefs.interfaceLanguage) prefs.interfaceLanguage = 'en';
+if (!prefs.textSize) prefs.textSize = 'normal';
+if (!prefs.reducedMotion) prefs.reducedMotion = 'system';
+
+let realHistory = read('ss-history', []);
+if (!Array.isArray(realHistory)) realHistory = [];
+
+let currentScanResult = null;
+let isDemoMode = false;
+let demoHistory = [
+  {
+    id: 'demo-1',
+    scanType: 'MESSAGE',
+    assessed: true,
+    riskScore: 5,
+    scoreMax: 5,
+    scoringVersion: 'rubric-v1',
+    riskLevel: 'HIGH_RISK',
+    scoreLabel: '5/5 - Critical Credential/Control with Aggravation',
+    scoreReason: 'Level 5 applied: critical credential/control request (CREDENTIAL_DISCLOSURE_REQUEST) combined with urgency/time pressure and threat of loss.',
+    isDemo: true,
+    inputPreview: 'Urgent! Your electricity power will be disconnected tonight. Send OTP immediately to verify account.',
+    analysisEngine: 'Gemini AI',
+    timestamp: new Date(Date.now() - 1800000).toISOString(),
+    explanation: 'High-pressure utility disconnection threat combined with a direct credential disclosure request.',
+    signals: [
+      { code: 'CREDENTIAL_DISCLOSURE_REQUEST', title: 'Sensitive credential request', description: 'Direct request to disclose private OTP code.', severity: 'CRITICAL', evidence: 'Send OTP immediately' },
+      { code: 'URGENCY_TIME_PRESSURE', title: 'Time pressure', description: 'Urgent demand for instant action before power shutoff.', severity: 'WARNING', evidence: 'Urgent!' },
+      { code: 'THREAT_COERCION', title: 'Threat of loss or disconnection', description: 'Utility disconnection threat combined with action demand.', severity: 'WARNING', evidence: 'power will be disconnected' }
+    ],
+    recommendations: [
+      'Never share your OTP with anyone under any circumstances.',
+      'Check your bill status exclusively on your official power company portal.'
+    ]
+  },
+  {
+    id: 'demo-2',
+    scanType: 'URL',
+    assessed: true,
+    riskScore: 2,
+    scoreMax: 5,
+    scoringVersion: 'rubric-v1',
+    riskLevel: 'SUSPICIOUS',
+    scoreLabel: '2/5 - Suspicious / Multiple Weak Indicators',
+    scoreReason: 'Level 2 applied: meaningful suspicious indicator detected (IP_ADDRESS_HOST).',
+    isDemo: true,
+    inputPreview: 'http://192.0.2.1/bank-update/login',
+    analysisEngine: 'Local rule assessment',
+    timestamp: new Date(Date.now() - 43200000).toISOString(),
+    explanation: 'The link uses a numeric IP address rather than a registered domain name, transmitted over unencrypted HTTP.',
+    signals: [
+      { code: 'IP_ADDRESS_HOST', title: 'Numeric IP address host', description: 'Numeric IP host can obscure ownership and identity.', severity: 'WARNING', evidence: '192.0.2.1' },
+      { code: 'UNENCRYPTED_HTTP', title: 'Unencrypted URL (HTTP)', description: 'Traffic is exposed in transit.', severity: 'WARNING', evidence: 'http:' }
+    ],
+    recommendations: [
+      'Do not enter credentials or passwords on numeric IP addresses.',
+      'Open the official bank app or website directly.'
+    ]
+  },
+  {
+    id: 'demo-3',
+    scanType: 'PAYMENT',
+    assessed: true,
+    riskScore: 0,
+    scoreMax: 5,
+    scoringVersion: 'rubric-v1',
+    riskLevel: 'LOW',
+    scoreLabel: '0/5 - No Warning Indicators',
+    scoreReason: 'Level 0 applied: no configured warning indicators detected. This does not independently verify sender identity, TLS certificates, domain ownership, reputation, or destination.',
+    isDemo: true,
+    inputPreview: 'merchant.store@icici',
+    analysisEngine: 'Local rule assessment',
+    timestamp: new Date(Date.now() - 129600000).toISOString(),
+    explanation: 'Standard merchant UPI format observed with no suspicious keywords.',
+    signals: [
+      { code: 'PAYMENT_UNVERIFIED_FORMAT', title: 'Payment identity is unverified', description: 'A valid format alone does not guarantee payee identity.', severity: 'INFO', evidence: 'merchant.store@icici' }
+    ],
+    recommendations: [
+      'Confirm the verified recipient name in your payment app before authorizing.'
+    ]
+  }
+];
+
+function getActiveHistory() {
+  return isDemoMode ? demoHistory : realHistory;
+}
+
+// 50+ Languages Supported with Native Names
+const REPORT_LANGUAGES = [
+  { name: 'English', native: 'English', code: 'en' },
+  { name: 'Telugu', native: 'తెలుగు', code: 'te' },
+  { name: 'Hindi', native: 'हिन्दी', code: 'hi' },
+  { name: 'Tamil', native: 'தமிழ்', code: 'ta' },
+  { name: 'Kannada', native: 'ಕನ್ನಡ', code: 'kn' },
+  { name: 'Malayalam', native: 'മലയാളം', code: 'ml' },
+  { name: 'Marathi', native: 'मराठी', code: 'mr' },
+  { name: 'Bengali', native: 'বাংলা', code: 'bn' },
+  { name: 'Gujarati', native: 'ગુજરાતી', code: 'gu' },
+  { name: 'Punjabi', native: 'ਪੰਜਾਬੀ', code: 'pa' },
+  { name: 'Urdu', native: 'اردو', code: 'ur', rtl: true },
+  { name: 'Odia', native: 'ଓଡ଼ିଆ', code: 'or' },
+  { name: 'Assamese', native: 'অসমীয়া', code: 'as' },
+  { name: 'Nepali', native: 'नेपाली', code: 'ne' },
+  { name: 'Sanskrit', native: 'संस्कृतम्', code: 'sa' },
+  { name: 'Maithili', native: 'मैथिली', code: 'mai' },
+  { name: 'Konkani', native: 'कोंकणी', code: 'kok' },
+  { name: 'Sindhi', native: 'سنڌي', code: 'sd', rtl: true },
+  { name: 'Kashmiri', native: 'کٲشُر', code: 'ks', rtl: true },
+  { name: 'Arabic', native: 'العربية', code: 'ar', rtl: true },
+  { name: 'Persian', native: 'فارسی', code: 'fa', rtl: true },
+  { name: 'Hebrew', native: 'עברית', code: 'he', rtl: true },
+  { name: 'Spanish', native: 'Español', code: 'es' },
+  { name: 'French', native: 'Français', code: 'fr' },
+  { name: 'German', native: 'Deutsch', code: 'de' },
+  { name: 'Portuguese', native: 'Português', code: 'pt' },
+  { name: 'Russian', native: 'Русский', code: 'ru' },
+  { name: 'Japanese', native: '日本語', code: 'ja' },
+  { name: 'Chinese (Simplified)', native: '简体中文', code: 'zh-CN' },
+  { name: 'Chinese (Traditional)', native: '繁體中文', code: 'zh-TW' },
+  { name: 'Korean', native: '한국어', code: 'ko' },
+  { name: 'Italian', native: 'Italiano', code: 'it' },
+  { name: 'Dutch', native: 'Nederlands', code: 'nl' },
+  { name: 'Turkish', native: 'Türkçe', code: 'tr' },
+  { name: 'Vietnamese', native: 'Tiếng Việt', code: 'vi' },
+  { name: 'Thai', native: 'ไทย', code: 'th' },
+  { name: 'Indonesian', native: 'Bahasa Indonesia', code: 'id' },
+  { name: 'Malay', native: 'Bahasa Melayu', code: 'ms' },
+  { name: 'Filipino', native: 'Filipino', code: 'fil' },
+  { name: 'Polish', native: 'Polski', code: 'pl' },
+  { name: 'Ukrainian', native: 'Українська', code: 'uk' },
+  { name: 'Swedish', native: 'Svenska', code: 'sv' },
+  { name: 'Norwegian', native: 'Norsk', code: 'no' },
+  { name: 'Danish', native: 'Dansk', code: 'da' },
+  { name: 'Finnish', native: 'Suomi', code: 'fi' },
+  { name: 'Greek', native: 'Ελληνικά', code: 'el' },
+  { name: 'Czech', native: 'Čeština', code: 'cs' },
+  { name: 'Hungarian', native: 'Magyar', code: 'hu' },
+  { name: 'Romanian', native: 'Română', code: 'ro' },
+  { name: 'Sinhala', native: 'සිංහල', code: 'si' },
+  { name: 'Burmese', native: 'မြန်မာ', code: 'my' },
+  { name: 'Swahili', native: 'Kiswahili', code: 'sw' },
+  { name: 'Amharic', native: 'አማርኛ', code: 'am' },
+  { name: 'Somali', native: 'Soomaali', code: 'so' }
+];
+const languages = REPORT_LANGUAGES.map(l => l.name);
+
+// i18n Translation Dictionary for Settings & Profile Views
+const I18N = {
+  en: {
+    langName: 'English',
+    isRTL: false,
+    profileTitle: 'Profile & Settings',
+    profileSubtitle: 'Manage your local device profile, security preferences, and AI configurations.',
+    deviceLocalBadge: 'Device-Local Profile',
+    editProfile: 'Edit Profile',
+    settings: 'Settings',
+    engineStatusTitle: 'Scanning Tools & Engine Status',
+    heuristicsEngine: 'Local Heuristics Engine',
+    heuristicsActive: '● Active (Offline)',
+    geminiAi: 'Google Gemini AI',
+    cameraGallery: 'Camera & Gallery Upload',
+    voiceDictation: 'Voice Dictation & Read-Aloud',
+    activityOverview: 'Activity Overview',
+    activityOverviewSub: 'Scans on this browser',
+    totalScans: 'Total Scans',
+    lowRisk: 'Low Risk',
+    suspicious: 'Suspicious',
+    highRisk: 'High Risk',
+    recentActivity: 'Recent Activity',
+    viewAll: 'View All ↗',
+    securitySummary: 'Security Summary',
+    securitySummarySub: 'Aggregated metrics across device scans',
+    scoreLevels: 'Score Levels (0–5)',
+    highRiskThreats: 'High-Risk Threats',
+    lastScanDate: 'Last Scan Date',
+    accountSettings: 'Account & Settings',
+    accountSettingsSub: 'Configure preferences',
+    rowEditProfileTitle: 'Edit Profile',
+    rowEditProfileDesc: 'Display name, avatar and device-local profile details',
+    rowLanguageTitle: 'Language & Translation',
+    rowPrivacyTitle: 'Privacy & Security',
+    rowPrivacyDesc: 'AI consent, history storage toggle & clear cache',
+    rowAppearanceTitle: 'Appearance & Theme',
+    rowAccessibilityTitle: 'Accessibility & Display',
+    rowAccessibilityDesc: 'Text size scaling and reduced motion preferences',
+    rowNotificationsTitle: 'Browser Notifications',
+    rowNotificationsDesc: 'Scan complete alerts & safety reminders',
+    rowPermissionsTitle: 'Hardware & Permissions',
+    rowPermissionsDesc: 'Camera, microphone & secure context info',
+    rowVoiceTitle: 'Voice & Speech Tools',
+    rowVoiceDesc: 'Speech dictation & report read-aloud voice',
+    rowResetTitle: 'Reset Local Profile',
+    rowResetDesc: 'Reset device preferences and clear cache',
+    aboutTitle: 'About & Resources',
+    aboutSub: 'Security guidelines & app details',
+    aboutApp: 'About ScamShield AI',
+    aboutRubric: 'ScamShield Threat Scoring Rubric (Levels 0–5)',
+    aboutHelp: 'Help & Official Support Resources',
+    aboutPrivacy: 'Privacy & Data Protection',
+    aboutDisclaimer: 'Heuristic Disclaimer',
+    appVersion: 'App Version 1.0.0 (Web Edition)',
+    footerTagline: 'Awareness is your first line of defense.',
+    footerLegal: 'Informational fraud defense guide · Client-side safety companion'
+  },
+  te: {
+    langName: 'తెలుగు (Telugu)',
+    isRTL: false,
+    profileTitle: 'ప్రొఫైల్ & సెట్టింగ్‌లు',
+    profileSubtitle: 'మీ పరికర ప్రొఫైల్, భద్రతా ప్రాధాన్యతలు మరియు AI సెట్టింగ్‌లను నిర్వహించండి.',
+    deviceLocalBadge: 'పరికరంలో మాత్రమే (Device-Local)',
+    editProfile: 'ప్రొఫైల్ సవరించండి',
+    settings: 'సెట్టింగ్‌లు',
+    engineStatusTitle: 'స్కానింగ్ సాధనాలు & ఇంజిన్ స్థితి',
+    heuristicsEngine: 'లోకల్ హ్యూరిస్టిక్స్ ఇంజిన్',
+    heuristicsActive: '● క్రియాశీలం (ఆఫ్‌లైన్)',
+    geminiAi: 'గూగుల్ జెమిని AI',
+    cameraGallery: 'కెమెరా & గ్యాలరీ అప్‌లోడ్',
+    voiceDictation: 'వాయిస్ డిక్టేషన్ & చదవడం',
+    activityOverview: 'కార్యాచరణ సమీక్ష',
+    activityOverviewSub: 'ఈ బ్రౌజర్‌లో స్కాన్‌లు',
+    totalScans: 'మొత్తం స్కాన్‌లు',
+    lowRisk: 'తక్కువ ప్రమాదం',
+    suspicious: 'అనుమానాస్పదం',
+    highRisk: 'అధిక ప్రమాదం',
+    recentActivity: 'ఇటీవలి కార్యాచరణ',
+    viewAll: 'అన్నీ చూడండి ↗',
+    securitySummary: 'భద్రతా సారాంశం',
+    securitySummarySub: 'పరికర స్కాన్‌ల సమగ్ర వివరాలు',
+    scoreLevels: 'స్కోర్ స్థాయిలు (0–5)',
+    highRiskThreats: 'అధిక ప్రమాద బెదిరింపులు',
+    lastScanDate: 'చివరి స్కాన్ తేదీ',
+    accountSettings: 'ఖాతా & సెట్టింగ్‌లు',
+    accountSettingsSub: 'ప్రాధాన్యతలను కాన్ఫిగర్ చేయండి',
+    rowEditProfileTitle: 'ప్రొఫైల్ సవరణ',
+    rowEditProfileDesc: 'పేరు, అవతార్ మరియు పరికర ప్రొఫైల్ వివరాలు',
+    rowLanguageTitle: 'భాష & అనువాదం',
+    rowPrivacyTitle: 'గోప్యత & భద్రత',
+    rowPrivacyDesc: 'AI సమ్మతి, చరిత్ర నిల్వ మరియు కాష్ క్లియర్ చేయండి',
+    rowAppearanceTitle: 'రూపం & థీమ్',
+    rowAccessibilityTitle: 'యాక్సెసిబిలిటీ & డిస్‌ప్లే',
+    rowAccessibilityDesc: 'టెక్స్ట్ సైజు మరియు మోషన్ ప్రాధాన్యతలు',
+    rowNotificationsTitle: 'బ్రౌజర్ నోటిఫికేషన్‌లు',
+    rowNotificationsDesc: 'స్కాన్ హెచ్చరికలు & భద్రతా రిమైండర్‌లు',
+    rowPermissionsTitle: 'హార్డ్‌వేర్ & అనుమతులు',
+    rowPermissionsDesc: 'కెమెరా, మైక్రోఫోన్ & సెక్యూర్ కంటెక్స్ట్ వివరాలు',
+    rowVoiceTitle: 'వాయిస్ & స్పీచ్ సాధనాలు',
+    rowVoiceDesc: 'స్పీచ్ డిక్టేషన్ & చదివి వినిపించే స్వరం',
+    rowResetTitle: 'లోకల్ ప్రొఫైల్ రీసెట్',
+    rowResetDesc: 'ప్రాధాన్యతలను రీసెట్ చేయండి మరియు కాష్ క్లియర్ చేయండి',
+    aboutTitle: 'యాప్ సమాచారం & వనరులు',
+    aboutSub: 'భద్రతా మార్గదర్శకాలు & యాప్ వివరాలు',
+    aboutApp: 'స్కామ్‌షీల్డ్ AI గురించి',
+    aboutRubric: 'స్కామ్‌షీల్డ్ ముప్పు స్కోరింగ్ పద్ధతి (0–5)',
+    aboutHelp: 'సహాయం & అధికారిక వనరులు',
+    aboutPrivacy: 'గోప్యత & డేటా రక్షణ',
+    aboutDisclaimer: 'హ్యూరిస్టిక్ నిరాకరణ',
+    appVersion: 'యాప్ వెర్షన్ 1.0.0 (వెబ్ ఎడిషన్)',
+    footerTagline: 'అవగాహన మీ మొదటి రక్షణ శ్రేణి.',
+    footerLegal: 'సమాచార మోసాల రక్షణ గైడ్ · పరికర-స్థానిక భద్రతా సహచరుడు'
+  },
+  hi: {
+    langName: 'हिन्दी (Hindi)',
+    isRTL: false,
+    profileTitle: 'प्रोफ़ाइल और सेटिंग्स',
+    profileSubtitle: 'अपनी स्थानीय डिवाइस प्रोफ़ाइल, सुरक्षा प्राथमिकताएं और एआई कॉन्फ़िगरेशन प्रबंधित करें।',
+    deviceLocalBadge: 'डिवाइस-स्थानीय प्रोफ़ाइल',
+    editProfile: 'प्रोफ़ाइल संपादित करें',
+    settings: 'सेटिंग्स',
+    engineStatusTitle: 'स्कैनिंग टूल्स और इंजन स्थिति',
+    heuristicsEngine: 'स्थानीय अनुमानी इंजन',
+    heuristicsActive: '● सक्रिय (ऑफ़लाइन)',
+    geminiAi: 'गूगल जेमिनी एआई',
+    cameraGallery: 'कैमरा और गैलरी अपलोड',
+    voiceDictation: 'वॉयस डिक्टेशन और बोलकर सुनाना',
+    activityOverview: 'गतिविधि अवलोकन',
+    activityOverviewSub: 'इस ब्राउज़र पर किए गए स्कैन',
+    totalScans: 'कुल स्कैन',
+    lowRisk: 'कम जोखिम',
+    suspicious: 'संदेहास्पद',
+    highRisk: 'उच्च जोखिम',
+    recentActivity: 'हाल की गतिविधि',
+    viewAll: 'सभी देखें ↗',
+    securitySummary: 'सुरक्षा सारांश',
+    securitySummarySub: 'डिवाइस स्कैन के समग्र मेट्रिक्स',
+    scoreLevels: 'स्कोर स्तर (0–5)',
+    highRiskThreats: 'उच्च जोखिम वाले खतरे',
+    lastScanDate: 'अंतिम स्कैन तिथि',
+    accountSettings: 'खाता और सेटिंग्स',
+    accountSettingsSub: 'प्राथमिकताएं कॉन्फ़िगर करें',
+    rowEditProfileTitle: 'प्रोफ़ाइल संपादित करें',
+    rowEditProfileDesc: 'प्रदर्शित नाम, अवतार और स्थानीय प्रोफ़ाइल विवरण',
+    rowLanguageTitle: 'भाषा और अनुवाद',
+    rowPrivacyTitle: 'गोपनीयता और सुरक्षा',
+    rowPrivacyDesc: 'एआई सहमति, इतिहास भंडारण और कैश साफ़ करना',
+    rowAppearanceTitle: 'दिखावट और थीम',
+    rowAccessibilityTitle: 'अभिगम्यता और डिस्प्ले',
+    rowAccessibilityDesc: 'टेक्स्ट आकार और मोशन सेटिंग्स',
+    rowNotificationsTitle: 'ब्राउज़र सूचनाएं',
+    rowNotificationsDesc: 'स्कैन अलर्ट और सुरक्षा अनुस्मारक',
+    rowPermissionsTitle: 'हार्डवेयर और अनुमतियाँ',
+    rowPermissionsDesc: 'कैमरा, माइक्रोफ़ोन और सुरक्षित संदर्भ जानकारी',
+    rowVoiceTitle: 'वॉयस और स्पीच टूल्स',
+    rowVoiceDesc: 'स्पीच डिक्टेशन और बोलकर सुनाने की आवाज़',
+    rowResetTitle: 'स्थानीय प्रोफ़ाइल रीसेट करें',
+    rowResetDesc: 'डिवाइस प्राथमिकताएं रीसेट करें और कैश साफ़ करें',
+    aboutTitle: 'के बारे में और संसाधन',
+    aboutSub: 'सुरक्षा दिशानिर्देश और ऐप विवरण',
+    aboutApp: 'स्कैमशील्ड एआई के बारे में',
+    aboutRubric: 'स्कैमशील्ड थ्रेट स्कोरिंग रूब्रिक (0–5)',
+    aboutHelp: 'सहायता और आधिकारिक संसाधन',
+    aboutPrivacy: 'गोपनीयता और डेटा सुरक्षा',
+    aboutDisclaimer: 'अनुमानी अस्वीकरण',
+    appVersion: 'ऐप संस्करण 1.0.0 (वेब संस्करण)',
+    footerTagline: 'जागरूकता आपकी सुरक्षा की पहली पंक्ति है।',
+    footerLegal: 'सूचनात्मक धोखाधड़ी रक्षा गाइड · डिवाइस-स्थानीय सुरक्षा साथी'
+  },
+  ur: {
+    langName: 'اردو (Urdu)',
+    isRTL: true,
+    profileTitle: 'پروفائل اور ترتیبات',
+    profileSubtitle: 'اپنی مقامی ڈیوائس پروفائل، سیکیورٹی ترجیحات اور AI ترتیبات کا انتظام کریں۔',
+    deviceLocalBadge: 'مقامی ڈیوائس پروفائل',
+    editProfile: 'پروفائل تبدیل کریں',
+    settings: 'ترتیبات',
+    engineStatusTitle: 'اسکیننگ ٹولز اور انجن کی حالت',
+    heuristicsEngine: 'مقامی ہیورسٹک انجن',
+    heuristicsActive: '● فعال (آف لائن)',
+    geminiAi: 'گوگل جیمنی AI',
+    cameraGallery: 'کیمرہ اور گیلری اپ لوڈ',
+    voiceDictation: 'صوتی ڈکٹیشن اور بلند آواز سے پڑھنا',
+    activityOverview: 'سرگرمی کا جائزہ',
+    activityOverviewSub: 'اس براؤزر پر کیے گئے اسکینز',
+    totalScans: 'کل اسکینز',
+    lowRisk: 'کم خطرہ',
+    suspicious: 'مشکوک',
+    highRisk: 'زیادہ خطرہ',
+    recentActivity: 'حالیہ سرگرمی',
+    viewAll: 'تمام دیکھیں ↗',
+    securitySummary: 'سیکیورٹی کا خلاصہ',
+    securitySummarySub: 'ڈیوائس اسکینز کے مجموعی اعداد و شمار',
+    scoreLevels: 'اسکور کی سطح (0–5)',
+    highRiskThreats: 'زیادہ خطرے والے خطرات',
+    lastScanDate: 'آخری اسکین کی تاریخ',
+    accountSettings: 'اکاؤنٹ اور ترتیبات',
+    accountSettingsSub: 'ترجیحات ترتیب دیں',
+    rowEditProfileTitle: 'پروفائل میں ترمیم کریں',
+    rowEditProfileDesc: 'نام، اوتار اور مقامی ڈیوائس کی تفصیلات',
+    rowLanguageTitle: 'زبان اور ترجمہ',
+    rowPrivacyTitle: 'رازداری اور سیکیورٹی',
+    rowPrivacyDesc: 'AI رضامندی، ہسٹری اسٹوریج اور کیشے صاف کرنا',
+    rowAppearanceTitle: 'ظاہری شکل اور تھیم',
+    rowAccessibilityTitle: 'رسائی اور ڈسپلے',
+    rowAccessibilityDesc: 'متن کا سائز اور موشن کی ترجیحات',
+    rowNotificationsTitle: 'براؤزر اطلاعات',
+    rowNotificationsDesc: 'اسکین الرٹس اور سیکیورٹی یاد دہانیاں',
+    rowPermissionsTitle: 'ہارڈویئر اور اجازتیں',
+    rowPermissionsDesc: 'کیمرہ، مائیکروفون اور سیکیور کنٹیکسٹ',
+    rowVoiceTitle: 'آواز اور اسپیچ ٹولز',
+    rowVoiceDesc: 'صوتی ڈکٹیشن اور بول کر سنانے کی آواز',
+    rowResetTitle: 'مقامی پروفائل ری سیٹ کریں',
+    rowResetDesc: 'ترجیحات ری سیٹ کریں اور کیشے حذف کریں',
+    aboutTitle: 'معلومات اور وسائل',
+    aboutSub: 'سیکیورٹی رہنما خطوط اور ایپ کی تفصیلات',
+    aboutApp: 'اسکیم شیلڈ AI کے بارے میں',
+    aboutRubric: 'اسکیم شیلڈ خطرے کی اسکورنگ کا طریقہ (0–5)',
+    aboutHelp: 'مدد اور سرکاری امدادی وسائل',
+    aboutPrivacy: 'رازداری اور ڈیٹا کی حفاظت',
+    aboutDisclaimer: 'ہیورسٹک دستبرداری',
+    appVersion: 'ایپ ورژن 1.0.0 (ویب ایڈیشن)',
+    footerTagline: 'آگاہی آپ کے دفاع کی پہلی لائن ہے۔',
+    footerLegal: 'معلوماتی دھوکہ دہی کے دفاع کا گائیڈ · مقامی سیکیورٹی ساتھی'
+  }
+};
+
+function applyInterfaceLanguage(lang) {
+  const dict = I18N[lang] || I18N['en'];
+  prefs.interfaceLanguage = I18N[lang] ? lang : 'en';
+
+  const profileEl = $('profile');
+  if (profileEl) {
+    profileEl.dir = dict.isRTL ? 'rtl' : 'ltr';
+    profileEl.classList.toggle('rtl-mode', !!dict.isRTL);
+  }
+
+  if ($('profile-header-title')) $('profile-header-title').textContent = dict.profileTitle;
+  if ($('profile-header-sub')) $('profile-header-sub').textContent = dict.profileSubtitle;
+  if ($('profile-email-badge') && !prefs.email?.trim()) $('profile-email-badge').textContent = dict.deviceLocalBadge;
+  if ($('lbl-edit-profile-btn')) $('lbl-edit-profile-btn').textContent = dict.editProfile;
+  if ($('lbl-settings-btn')) $('lbl-settings-btn').textContent = dict.settings;
+  if ($('system-status-title')) $('system-status-title').textContent = dict.engineStatusTitle;
+  if ($('tool-heuristics-name')) $('tool-heuristics-name').textContent = dict.heuristicsEngine;
+  if ($('tool-heuristics-state')) $('tool-heuristics-state').textContent = dict.heuristicsActive;
+  if ($('tool-gemini-name')) $('tool-gemini-name').textContent = dict.geminiAi;
+  if ($('tool-camera-name')) $('tool-camera-name').textContent = dict.cameraGallery;
+  if ($('tool-voice-name')) $('tool-voice-name').textContent = dict.voiceDictation;
+  if ($('activity-overview-title')) $('activity-overview-title').textContent = dict.activityOverview;
+  if ($('activity-overview-sub')) $('activity-overview-sub').textContent = dict.activityOverviewSub;
+  if ($('lbl-total-scans')) $('lbl-total-scans').textContent = dict.totalScans;
+  if ($('lbl-low-risk')) $('lbl-low-risk').textContent = dict.lowRisk;
+  if ($('lbl-suspicious')) $('lbl-suspicious').textContent = dict.suspicious;
+  if ($('lbl-high-risk')) $('lbl-high-risk').textContent = dict.highRisk;
+  if ($('recent-activity-title')) $('recent-activity-title').textContent = dict.recentActivity;
+  if ($('btn-goto-history')) $('btn-goto-history').textContent = dict.viewAll;
+  if ($('security-summary-title')) $('security-summary-title').textContent = dict.securitySummary;
+  if ($('security-summary-sub')) $('security-summary-sub').textContent = dict.securitySummarySub;
+  if ($('lbl-total-scans-sec')) $('lbl-total-scans-sec').textContent = dict.totalScans;
+  if ($('lbl-score-levels')) $('lbl-score-levels').textContent = dict.scoreLevels;
+  if ($('lbl-high-threats')) $('lbl-high-threats').textContent = dict.highRiskThreats;
+  if ($('lbl-last-date')) $('lbl-last-date').textContent = dict.lastScanDate;
+  if ($('account-settings-title')) $('account-settings-title').textContent = dict.accountSettings;
+  if ($('account-settings-sub')) $('account-settings-sub').textContent = dict.accountSettingsSub;
+  if ($('lbl-row-edit-profile')) $('lbl-row-edit-profile').textContent = dict.rowEditProfileTitle;
+  if ($('desc-row-edit-profile')) $('desc-row-edit-profile').textContent = dict.rowEditProfileDesc;
+  if ($('lbl-row-language')) $('lbl-row-language').textContent = dict.rowLanguageTitle;
+  if ($('lbl-row-privacy')) $('lbl-row-privacy').textContent = dict.rowPrivacyTitle;
+  if ($('desc-row-privacy')) $('desc-row-privacy').textContent = dict.rowPrivacyDesc;
+  if ($('lbl-row-appearance')) $('lbl-row-appearance').textContent = dict.rowAppearanceTitle;
+  if ($('lbl-row-accessibility')) $('lbl-row-accessibility').textContent = dict.rowAccessibilityTitle;
+  if ($('desc-row-accessibility')) $('desc-row-accessibility').textContent = dict.rowAccessibilityDesc;
+  if ($('lbl-row-notifications')) $('lbl-row-notifications').textContent = dict.rowNotificationsTitle;
+  if ($('desc-row-notifications')) $('desc-row-notifications').textContent = dict.rowNotificationsDesc;
+  if ($('lbl-row-permissions')) $('lbl-row-permissions').textContent = dict.rowPermissionsTitle;
+  if ($('desc-row-permissions')) $('desc-row-permissions').textContent = dict.rowPermissionsDesc;
+  if ($('lbl-row-voice')) $('lbl-row-voice').textContent = dict.rowVoiceTitle;
+  if ($('desc-row-voice')) $('desc-row-voice').textContent = dict.rowVoiceDesc;
+  if ($('lbl-row-reset')) $('lbl-row-reset').textContent = dict.rowResetTitle;
+  if ($('desc-row-reset')) $('desc-row-reset').textContent = dict.rowResetDesc;
+  if ($('about-section-title')) $('about-section-title').textContent = dict.aboutTitle;
+  if ($('about-section-sub')) $('about-section-sub').textContent = dict.aboutSub;
+  if ($('about-app-title')) $('about-app-title').textContent = dict.aboutApp;
+  if ($('about-rubric-title')) $('about-rubric-title').textContent = dict.aboutRubric;
+  if ($('about-help-title')) $('about-help-title').textContent = dict.aboutHelp;
+  if ($('about-privacy-title')) $('about-privacy-title').textContent = dict.aboutPrivacy;
+  if ($('about-disclaimer-title')) $('about-disclaimer-title').textContent = dict.aboutDisclaimer;
+  if ($('footer-app-version')) $('footer-app-version').textContent = dict.appVersion;
+  if ($('footer-tagline')) $('footer-tagline').textContent = dict.footerTagline;
+  if ($('footer-legal')) $('footer-legal').textContent = dict.footerLegal;
+
+  if ($('current-language-label')) {
+    const reportName = prefs.reportLanguage || prefs.language || 'English';
+    const uiName = dict.langName;
+    $('current-language-label').textContent = `${reportName} (AI Report) · ${uiName} (UI)`;
+  }
+}
+
+// Text Size Engine
+function applyTextSize(sizeChoice) {
+  prefs.textSize = sizeChoice || 'normal';
+  document.documentElement.classList.remove('text-size-normal', 'text-size-large', 'text-size-xlarge');
+  document.documentElement.classList.add(`text-size-${prefs.textSize}`);
+  if ($('current-textsize-label')) {
+    const labels = { normal: 'Normal (100%)', large: 'Large (115%)', xlarge: 'Extra Large (130%)' };
+    $('current-textsize-label').textContent = labels[prefs.textSize] || 'Normal (100%)';
+  }
+}
+
+// Reduced Motion Engine
+function applyReducedMotion(motionChoice) {
+  prefs.reducedMotion = motionChoice || 'system';
+  let shouldReduce = false;
+  if (prefs.reducedMotion === 'reduce') {
+    shouldReduce = true;
+  } else if (prefs.reducedMotion === 'system') {
+    shouldReduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+  document.documentElement.classList.toggle('reduce-motion', shouldReduce);
+  if ($('current-motion-label')) {
+    const labels = { system: 'System Match', reduce: 'Reduced Motion', 'no-preference': 'Allow Motion' };
+    $('current-motion-label').textContent = labels[prefs.reducedMotion] || 'System Match';
+  }
+}
+
+// Theme Engine
+function applyTheme(themeChoice) {
+  prefs.theme = themeChoice || 'dark';
+  let isLight = false;
+  if (prefs.theme === 'light') {
+    isLight = true;
+  } else if (prefs.theme === 'system') {
+    isLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+  }
+  document.body.classList.toggle('light', isLight);
+  if ($('current-theme-label')) {
+    const labels = { dark: 'Dark Theme (Default)', light: 'Light Theme', system: 'System Preference' };
+    $('current-theme-label').textContent = labels[prefs.theme] || 'Dark Theme';
+  }
+}
+
+if (window.matchMedia) {
+  window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', () => {
+    if (prefs.theme === 'system') applyTheme('system');
+  });
+  window.matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => {
+    if (prefs.reducedMotion === 'system') applyReducedMotion('system');
+  });
+}
+applyTheme(prefs.theme || 'dark');
+applyTextSize(prefs.textSize || 'normal');
+applyReducedMotion(prefs.reducedMotion || 'system');
+applyInterfaceLanguage(prefs.interfaceLanguage || 'en');
+
+if ($('language')) {
+  $('language').replaceChildren();
+  for (const l of REPORT_LANGUAGES) {
+    const o = document.createElement('option');
+    o.textContent = `${l.name} (${l.native})`;
+    o.value = l.name;
+    $('language').append(o);
+  }
+  $('language').value = prefs.reportLanguage || prefs.language || 'English';
+}
+if ($('name')) $('name').value = prefs.name || '';
+if ($('save-history')) $('save-history').checked = prefs.history !== false;
+if ($('ai')) $('ai').checked = prefs.aiConsentDefault !== false;
+
+// History Filters & Search State
+let historySearchQuery = '';
+let historyTypeFilter = 'ALL';
+let historyRiskFilter = 'ALL';
+
+function getFilteredHistory() {
+  let list = getActiveHistory();
+  if (historyTypeFilter !== 'ALL') {
+    list = list.filter(item => item.scanType === historyTypeFilter);
+  }
+  if (historyRiskFilter !== 'ALL') {
+    list = list.filter(item => item.riskLevel === historyRiskFilter);
+  }
+  if (historySearchQuery.trim()) {
+    const q = historySearchQuery.trim().toLowerCase();
+    list = list.filter(item => {
+      const preview = (item.inputPreview || '').toLowerCase();
+      const explanation = (item.explanation || '').toLowerCase();
+      const typeStr = (item.scanType || '').toLowerCase();
+      const signals = (item.signals || []).map(s => `${s.title} ${s.description}`).join(' ').toLowerCase();
+      return preview.includes(q) || explanation.includes(q) || typeStr.includes(q) || signals.includes(q);
+    });
+  }
+  return list;
+}
+
+// Stats & Profile Summaries
+function updateAllStats() {
+  const h = getActiveHistory();
+  const total = h.length;
+  const low = h.filter(x => x.riskLevel === 'LOW').length;
+  const suspicious = h.filter(x => x.riskLevel === 'SUSPICIOUS').length;
+  const high = h.filter(x => x.riskLevel === 'HIGH_RISK').length;
+
+  // Home Stats
+  if ($('stat-total')) $('stat-total').textContent = total;
+  if ($('stat-low')) $('stat-low').textContent = low;
+  if ($('stat-suspicious')) $('stat-suspicious').textContent = suspicious;
+  if ($('stat-high')) $('stat-high').textContent = high;
+
+  // Profile Activity Grid
+  if ($('profile-stat-total')) $('profile-stat-total').textContent = total;
+  if ($('profile-stat-low')) $('profile-stat-low').textContent = low;
+  if ($('profile-stat-suspicious')) $('profile-stat-suspicious').textContent = suspicious;
+  if ($('profile-stat-high')) $('profile-stat-high').textContent = high;
+
+  // Security Summary (Seventh Screenshot)
+  if ($('sec-total-scans')) $('sec-total-scans').textContent = total;
+  if ($('sec-high-scans')) $('sec-high-scans').textContent = high;
+
+  // Group scans by rubric version and level; do not average different scales
+  const currentAssessed = h.filter(x => x.scoringVersion === 'rubric-v1' && x.assessed !== false && typeof x.riskScore === 'number');
+  const levelCounts = [0, 1, 2, 3, 4, 5].map(lvl => currentAssessed.filter(x => x.riskScore === lvl).length);
+  const legacyScans = h.filter(x => x.scoringVersion !== 'rubric-v1' && typeof x.riskScore === 'number' && x.riskScore !== null);
+  const unassessedCount = h.filter(x => x.assessed === false || x.riskScore === null).length;
+
+  if ($('sec-avg-score')) {
+    if (currentAssessed.length === 0 && legacyScans.length === 0 && unassessedCount === 0) {
+      $('sec-avg-score').textContent = '—';
+    } else {
+      $('sec-avg-score').textContent = levelCounts.map((count, lvl) => `L${lvl}:${count}`).join(' ');
+    }
+  }
+
+  if ($('sec-score-breakdown')) {
+    if (currentAssessed.length > 0 || legacyScans.length > 0 || unassessedCount > 0) {
+      const parts = [];
+      if (currentAssessed.length > 0) parts.push(`${currentAssessed.length} current (0–5)`);
+      if (legacyScans.length > 0) parts.push(`${legacyScans.length} legacy (0–100)`);
+      if (unassessedCount > 0) parts.push(`${unassessedCount} unassessed`);
+      $('sec-score-breakdown').textContent = parts.join(' · ');
+    } else {
+      $('sec-score-breakdown').textContent = '';
+    }
+  }
+
+  if ($('sec-last-date')) {
+    if (h.length > 0 && h[0].timestamp) {
+      $('sec-last-date').textContent = new Date(h[0].timestamp).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    } else {
+      $('sec-last-date').textContent = 'No scans yet';
+    }
+  }
+
+  // Profile User Card (Sixth Screenshot)
+  const displayName = prefs.name?.trim() || 'Local User';
+  if ($('profile-display-name')) $('profile-display-name').textContent = displayName;
+
+  // Avatar handling (img vs initials)
+  if (prefs.avatar) {
+    if ($('profile-avatar-img')) {
+      $('profile-avatar-img').src = prefs.avatar;
+      $('profile-avatar-img').hidden = false;
+    }
+    if ($('profile-avatar-initials')) $('profile-avatar-initials').hidden = true;
+  } else {
+    if ($('profile-avatar-img')) {
+      $('profile-avatar-img').hidden = true;
+      $('profile-avatar-img').removeAttribute('src');
+    }
+    if ($('profile-avatar-initials')) {
+      const parts = displayName.split(' ').filter(Boolean);
+      const initials = parts.length > 1 ? (parts[0][0] + parts[1][0]).toUpperCase() : displayName.slice(0, 2).toUpperCase();
+      $('profile-avatar-initials').textContent = initials || 'U';
+      $('profile-avatar-initials').hidden = false;
+    }
+  }
+
+  // Email badge only if supplied
+  if ($('profile-email-badge')) {
+    if (prefs.email?.trim()) {
+      $('profile-email-badge').textContent = prefs.email.trim();
+      $('profile-email-badge').className = 'profile-local-tag has-email';
+    } else {
+      $('profile-email-badge').textContent = I18N[prefs.interfaceLanguage]?.deviceLocalBadge || 'Device-Local Profile';
+      $('profile-email-badge').className = 'profile-local-tag';
+    }
+  }
+
+  if ($('current-language-label')) {
+    const reportName = prefs.reportLanguage || prefs.language || 'English';
+    const uiName = I18N[prefs.interfaceLanguage]?.langName || 'English';
+    $('current-language-label').textContent = `${reportName} (AI Report) · ${uiName} (UI)`;
+  }
+
+  if ($('current-accessibility-label')) {
+    const sizeLabels = { normal: 'Normal', large: 'Large', xlarge: 'Extra Large' };
+    const motionLabels = { system: 'System', reduce: 'Reduced', 'no-preference': 'Standard' };
+    $('current-accessibility-label').textContent = `${sizeLabels[prefs.textSize] || 'Normal'} text · ${motionLabels[prefs.reducedMotion] || 'System'} motion`;
+  }
+
+  applyInterfaceLanguage(prefs.interfaceLanguage);
+  renderProfileRecentList();
+}
+
+// Profile Recent Activity List (Top 3 items)
+function renderProfileRecentList() {
+  const container = $('profile-recent-list');
+  if (!container) return;
+  container.replaceChildren();
+  const h = getActiveHistory().slice(0, 3);
+  if (!h.length) {
+    container.append(element('div', 'No recent scan activity recorded on this browser.', 'empty-history-box'));
+    return;
+  }
+  for (const r of h) {
+    const row = element('button', undefined, 'recent-item-btn');
+    row.type = 'button';
+    const left = element('div', undefined, 'recent-item-left');
+    left.append(
+      element('strong', `${r.scanType ? r.scanType.replace('_', ' ') : 'SCAN'} · ${r.inputPreview || 'Scan Content'}`, 'recent-item-title'),
+      element('span', `${new Date(r.timestamp).toLocaleDateString()} · ${r.analysisEngine || 'Engine'}`, 'recent-item-date')
+    );
+    const scoreClass = r.riskLevel === 'HIGH_RISK' ? 'high' : r.riskLevel === 'SUSPICIOUS' ? 'suspicious' : '';
+    const isRubric = r.scoringVersion === 'rubric-v1';
+    let scoreDisplay = r.riskScore === null ? 'Unable' : isRubric ? `${r.riskScore}/5` : `Legacy ${r.riskScore}/100`;
+    if (r.isDemo) scoreDisplay += ' (Demo)';
+    const scoreBadge = element('span', scoreDisplay, `recent-item-score ${scoreClass}`);
+    row.append(left, scoreBadge);
+    row.onclick = () => {
+      openScanner(r.scanType || 'URL');
+      showResult(r);
+    };
+    container.append(row);
+  }
+}
+
+// Camera Lifecycle Management
+let type = 'URL', image = null, imageSource = null, busy = false, installPrompt = null;
+let currentStream = null, currentFacingMode = 'environment', availableVideoDevices = [], currentDeviceIndex = 0;
+let qrScanTimer = null;
+
+function stopCamera() {
+  if (qrScanTimer) {
+    clearTimeout(qrScanTimer);
+    qrScanTimer = null;
+  }
+  if (currentStream) {
+    currentStream.getTracks().forEach(track => { try { track.stop(); } catch { } });
+    currentStream = null;
+  }
+  const video = $('camera-video');
+  if (video) {
+    try { video.pause(); } catch { }
+    video.srcObject = null;
+  }
+  if ($('camera-view')) $('camera-view').hidden = true;
+  if ($('btn-camera-capture')) $('btn-camera-capture').disabled = true;
+}
+
+function isLiveCameraSupported() {
+  const isSecure = window.isSecureContext || ['localhost', '127.0.0.1'].includes(location.hostname) || location.protocol === 'https:';
+  return isSecure && !!(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function');
+}
+
+function showCameraError(msg, allowFallback = true) {
+  $('camera-alert-msg').textContent = msg;
+  $('camera-alert').hidden = false;
+  $('camera-alert-fallback').hidden = !allowFallback;
+}
+
+async function updateCameraDevices() {
+  if (!navigator.mediaDevices?.enumerateDevices) return;
+  try {
+    const devices = await navigator.mediaDevices.enumerateDevices();
+    availableVideoDevices = devices.filter(d => d.kind === 'videoinput');
+    const switchBtn = $('btn-camera-switch');
+    if (switchBtn) {
+      const hasFacingMode = 'facingMode' in (navigator.mediaDevices.getSupportedConstraints?.() || {});
+      switchBtn.hidden = availableVideoDevices.length < 2 && !hasFacingMode;
+    }
+  } catch { }
+}
+
+function startQrCameraScan() {
+  if (qrScanTimer) {
+    clearTimeout(qrScanTimer);
+    qrScanTimer = null;
+  }
+  const video = $('camera-video');
+  if (!video || !currentStream || type !== 'QR_CODE') return;
+
+  const checkFrame = () => {
+    if (!currentStream || type !== 'QR_CODE') return;
+    if (video.readyState >= 2 && video.videoWidth > 0 && video.videoHeight > 0) {
+      try {
+        const offCanvas = document.createElement('canvas');
+        offCanvas.width = video.videoWidth;
+        offCanvas.height = video.videoHeight;
+        const ctx = offCanvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(video, 0, 0, offCanvas.width, offCanvas.height);
+        const imgData = ctx.getImageData(0, 0, offCanvas.width, offCanvas.height);
+        const decoder = typeof jsQR === 'function' ? jsQR : (typeof window !== 'undefined' ? window.jsQR : null);
+        if (decoder) {
+          if (typeof decoder.validateAndDecode === 'function') {
+            const valRes = decoder.validateAndDecode(imgData.data, imgData.width, imgData.height, {
+              inversionAttempts: 'attemptBoth'
+            });
+            if (valRes.status === 'MULTIPLE_QR') {
+              stopCamera();
+              handleRejectedQrImage(null, 'camera', valRes.error);
+              return;
+            }
+            if (valRes.status === 'SUCCESS' && valRes.data) {
+              const dataUrl = offCanvas.toDataURL('image/jpeg', 0.85);
+              stopCamera();
+              handleDecodedQr(valRes.data, dataUrl, 'camera');
+              return;
+            }
+          } else {
+            const code = decoder(imgData.data, imgData.width, imgData.height, {
+              inversionAttempts: 'attemptBoth'
+            });
+            if (code && typeof code.data === 'string' && code.data.trim()) {
+              const dataUrl = offCanvas.toDataURL('image/jpeg', 0.85);
+              stopCamera();
+              handleDecodedQr(code.data.trim(), dataUrl, 'camera');
+              return;
+            }
+          }
+        }
+      } catch (err) {
+        console.warn('Frame scan warning:', err);
+      }
+    }
+    if (currentStream && type === 'QR_CODE') {
+      qrScanTimer = setTimeout(checkFrame, 200);
+    }
+  };
+
+  qrScanTimer = setTimeout(checkFrame, 400);
+}
+
+async function startCamera() {
+  // Stop existing tracks first without hiding camera view
+  if (currentStream) {
+    currentStream.getTracks().forEach(track => { try { track.stop(); } catch { } });
+    currentStream = null;
+  }
+  const video = $('camera-video');
+  if (video) {
+    try { video.pause(); } catch { }
+    video.srcObject = null;
+  }
+
+  $('camera-alert').hidden = true;
+  $('camera-alert-fallback').hidden = true;
+  $('error').textContent = '';
+
+  if (!isLiveCameraSupported()) {
+    showCameraError('Live camera requires HTTPS or localhost. You can use the native phone camera picker below.', true);
+    return;
+  }
+
+  $('image-source-options').hidden = true;
+  $('preview-container').hidden = true;
+  $('camera-view').hidden = false;
+  $('btn-camera-capture').disabled = true;
+
+  try {
+    let constraints = {
+      video: {
+        facingMode: { ideal: currentFacingMode },
+        width: { ideal: 1920 },
+        height: { ideal: 1080 }
+      },
+      audio: false
+    };
+    if (availableVideoDevices.length > 1 && availableVideoDevices[currentDeviceIndex]?.deviceId) {
+      constraints.video.deviceId = { exact: availableVideoDevices[currentDeviceIndex].deviceId };
+    }
+
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia(constraints);
+    } catch {
+      stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+    }
+
+    currentStream = stream;
+    video.muted = true;
+    video.playsInline = true;
+    video.autoplay = true;
+    video.srcObject = stream;
+
+    try {
+      await video.play();
+    } catch (playErr) {
+      console.warn('Video play deferred:', playErr);
+    }
+
+    // Enable capture once video stream produces valid dimensions
+    const checkReady = () => {
+      if (video.videoWidth > 0 && video.videoHeight > 0) {
+        $('btn-camera-capture').disabled = false;
+        if (type === 'QR_CODE') {
+          startQrCameraScan();
+        }
+        return true;
+      }
+      return false;
+    };
+
+    if (!checkReady()) {
+      video.onloadedmetadata = checkReady;
+      video.onplaying = checkReady;
+      setTimeout(checkReady, 350);
+      setTimeout(checkReady, 1000);
+    }
+
+    await updateCameraDevices();
+  } catch (err) {
+    stopCamera();
+    $('camera-view').hidden = true;
+    $('image-source-options').hidden = false;
+
+    let msg = 'Could not access camera.';
+    let allowFallback = true;
+    if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+      msg = 'Camera permission was denied. Please allow camera access in your browser settings to take a photo.';
+    } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+      msg = 'No camera was found on this device. You can upload an image from your gallery instead.';
+      allowFallback = false;
+    } else if (err.name === 'NotReadableError' || err.name === 'TrackStartError') {
+      msg = 'The camera is currently in use by another application or cannot be accessed. Please close other camera apps and try again.';
+    } else if (err.name === 'OverconstrainedError') {
+      msg = 'The requested camera settings are not supported on this device.';
+    } else {
+      msg = `Camera error: ${err.message || 'Unable to start camera stream'}.`;
+    }
+    showCameraError(msg, allowFallback);
+  }
+}
+
+async function switchCamera() {
+  if (currentStream) {
+    currentStream.getTracks().forEach(track => { try { track.stop(); } catch { } });
+    currentStream = null;
+  }
+  if (availableVideoDevices.length > 1) {
+    currentDeviceIndex = (currentDeviceIndex + 1) % availableVideoDevices.length;
+  }
+  currentFacingMode = (currentFacingMode === 'environment' ? 'user' : 'environment');
+  await startCamera();
+}
+
+function capturePhoto() {
+  const video = $('camera-video');
+  if (!video || !video.videoWidth || !video.videoHeight) {
+    showCameraError('Camera is still preparing frame. Please wait a moment and try again.', false);
+    return;
+  }
+  const canvas = document.createElement('canvas');
+  let w = video.videoWidth, h = video.videoHeight;
+  const maxDim = 1920;
+  if (w > maxDim || h > maxDim) {
+    if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+    else { w = Math.round((w * maxDim) / h); h = maxDim; }
+  }
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0, w, h);
+  const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+  stopCamera();
+
+  if (type === 'QR_CODE') {
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const decoder = typeof jsQR === 'function' ? jsQR : (typeof window !== 'undefined' ? window.jsQR : null);
+    let qrRes = null;
+    if (decoder) {
+      if (typeof decoder.validateAndDecode === 'function') {
+        qrRes = decoder.validateAndDecode(imgData.data, imgData.width, imgData.height, {
+          inversionAttempts: 'attemptBoth'
+        });
+      } else {
+        const code = decoder(imgData.data, imgData.width, imgData.height, {
+          inversionAttempts: 'attemptBoth'
+        });
+        qrRes = code && code.data ? { status: 'SUCCESS', data: code.data } : { status: 'UNREADABLE_QR', error: "Couldn't read this QR code. Try a clearer image." };
+      }
+    }
+    if (qrRes && qrRes.status === 'SUCCESS' && qrRes.data) {
+      handleDecodedQr(qrRes.data, dataUrl, 'camera');
+    } else {
+      const err = qrRes?.error || "Invalid image. Please upload an image containing a QR code.";
+      handleRejectedQrImage(dataUrl, 'camera', err);
+    }
+  } else {
+    setImage(dataUrl, 'camera');
+  }
+}
+
+async function validateAndDecodeQrFromDataUrl(dataUrl) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = async () => {
+      try {
+        if (typeof BarcodeDetector !== 'undefined') {
+          try {
+            const detector = new BarcodeDetector({ formats: ['qr_code'] });
+            const detected = await detector.detect(img);
+            if (detected.length > 1) {
+              return resolve({ status: 'MULTIPLE_QR', error: 'Multiple QR codes detected. Please upload an image containing a single QR code.' });
+            }
+          } catch {}
+        }
+        const canvas = document.createElement('canvas');
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (w > 2000 || h > 2000) {
+          const maxDim = 2000;
+          if (w > h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+          else { w = Math.round((w * maxDim) / h); h = maxDim; }
+        }
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) return resolve({ status: 'NO_QR', error: 'Invalid image. Please upload an image containing a QR code.' });
+        ctx.drawImage(img, 0, 0, w, h);
+        const imageData = ctx.getImageData(0, 0, w, h);
+        const decoder = typeof jsQR === 'function' ? jsQR : (typeof window !== 'undefined' ? window.jsQR : null);
+        if (!decoder) return resolve({ status: 'NO_QR', error: 'Invalid image. Please upload an image containing a QR code.' });
+        if (typeof decoder.validateAndDecode === 'function') {
+          return resolve(decoder.validateAndDecode(imageData.data, imageData.width, imageData.height, {
+            inversionAttempts: 'attemptBoth'
+          }));
+        }
+        const code = decoder(imageData.data, imageData.width, imageData.height, {
+          inversionAttempts: 'attemptBoth'
+        });
+        if (code && typeof code.data === 'string' && code.data.trim()) {
+          return resolve({ status: 'SUCCESS', data: code.data.trim() });
+        }
+        resolve({ status: 'NO_QR', error: 'Invalid image. Please upload an image containing a QR code.' });
+      } catch {
+        resolve({ status: 'NO_QR', error: 'Invalid image. Please upload an image containing a QR code.' });
+      }
+    };
+    img.onerror = () => resolve({ status: 'NO_QR', error: 'Invalid image. Please upload an image containing a QR code.' });
+    img.src = dataUrl;
+  });
+}
+
+async function decodeQrFromDataUrl(dataUrl) {
+  const res = await validateAndDecodeQrFromDataUrl(dataUrl);
+  return res.status === 'SUCCESS' ? res.data : null;
+}
+
+function handleDecodedQr(decodedText, dataUrl, source = 'gallery') {
+  image = dataUrl;
+  imageSource = source;
+  $('preview').src = dataUrl;
+  $('preview-container').hidden = false;
+  $('image-source-options').hidden = true;
+  $('camera-view').hidden = true;
+  $('camera-alert').hidden = true;
+  $('error').textContent = '';
+  $('preview-tag').textContent = source === 'camera' ? 'Scanned QR code ready' : 'Uploaded QR code ready';
+
+  // Requirement 3: Show decoded content as plain text for review; never automatically open links or initiate payments
+  if ($('qr-decoded-box')) $('qr-decoded-box').hidden = false;
+  if ($('qr-decoded-content')) $('qr-decoded-content').textContent = decodedText;
+
+  // Sync with content textarea
+  if ($('content')) $('content').value = decodedText;
+  if ($('chars')) $('chars').textContent = `${decodedText.length.toLocaleString()} / 15,000`;
+  if ($('result')) $('result').hidden = true;
+}
+
+function handleRejectedQrImage(dataUrl, source = 'gallery', errorMessage) {
+  image = null;
+  imageSource = null;
+  if ($('preview')) $('preview').removeAttribute('src');
+  if ($('preview-container')) $('preview-container').hidden = true;
+  if ($('image-source-options')) $('image-source-options').hidden = false;
+  if ($('camera-view')) $('camera-view').hidden = true;
+  if ($('camera-alert')) $('camera-alert').hidden = true;
+
+  if ($('qr-decoded-box')) $('qr-decoded-box').hidden = true;
+  if ($('qr-decoded-content')) $('qr-decoded-content').textContent = '';
+  if ($('content')) $('content').value = '';
+  if ($('chars')) $('chars').textContent = '0 / 15,000';
+  if ($('result')) $('result').hidden = true;
+  if ($('error')) $('error').textContent = errorMessage;
+}
+
+function handleFailedQrDecode(dataUrl, source = 'gallery', customMsg) {
+  const msg = customMsg || "Couldn't read this QR code. Try a clearer image.";
+  handleRejectedQrImage(dataUrl, source, msg);
+}
+
+if (typeof globalThis !== 'undefined') {
+  globalThis.validateAndDecodeQr = function(imageData, options) {
+    const decoder = typeof jsQR === 'function' ? jsQR : (typeof window !== 'undefined' ? window.jsQR : null);
+    if (!decoder || typeof decoder.validateAndDecode !== 'function') {
+      return { status: 'NO_QR', error: 'Invalid image. Please upload an image containing a QR code.' };
+    }
+    return decoder.validateAndDecode(imageData.data, imageData.width, imageData.height, options);
+  };
+}
+
+function setImage(dataUrl, source = 'gallery') {
+  image = dataUrl;
+  imageSource = source;
+  $('preview').src = dataUrl;
+  $('preview-container').hidden = false;
+  $('image-source-options').hidden = true;
+  $('camera-view').hidden = true;
+  $('camera-alert').hidden = true;
+  $('error').textContent = '';
+  $('preview-tag').textContent = source === 'camera' ? 'Captured photo ready' : 'Uploaded image ready';
+}
+
+function clearImage() {
+  stopCamera();
+  image = null;
+  imageSource = null;
+  $('image').value = '';
+  if ($('gallery-input')) $('gallery-input').value = '';
+  if ($('camera-fallback-input')) $('camera-fallback-input').value = '';
+  $('preview').removeAttribute('src');
+  $('preview-container').hidden = true;
+  $('image-source-options').hidden = false;
+  $('camera-alert').hidden = true;
+  if (type === 'QR_CODE') {
+    if ($('qr-decoded-box')) $('qr-decoded-box').hidden = true;
+    if ($('qr-decoded-content')) $('qr-decoded-content').textContent = '';
+    if ($('content')) $('content').value = '';
+    if ($('chars')) $('chars').textContent = '0 / 15,000';
+    if ($('error')) $('error').textContent = '';
+  }
+}
+
+async function handleFileInput(inputEl, sourceName) {
+  const file = inputEl.files?.[0];
+  if (!file) return;
+  if (file.size > 5000000 || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+    $('error').textContent = 'Use a PNG, JPEG or WebP image up to 5 MB.';
+    return;
+  }
+  try {
+    const bitmap = await createImageBitmap(file);
+    let dataUrl;
+    const maxDim = 1600;
+    if (bitmap.width > maxDim || bitmap.height > maxDim) {
+      let w = bitmap.width;
+      let h = bitmap.height;
+      if (w > h) {
+        h = Math.round((h * maxDim) / w);
+        w = maxDim;
+      } else {
+        w = Math.round((w * maxDim) / h);
+        h = maxDim;
+      }
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(bitmap, 0, 0, w, h);
+        dataUrl = canvas.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.90);
+      }
+    }
+    bitmap.close();
+    if (!dataUrl) {
+      dataUrl = await new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(r.result);
+        r.onerror = reject;
+        r.readAsDataURL(file);
+      });
+    }
+    if (type === 'QR_CODE') {
+      const qrRes = await validateAndDecodeQrFromDataUrl(dataUrl);
+      if (qrRes && qrRes.status === 'SUCCESS' && qrRes.data) {
+        handleDecodedQr(qrRes.data, dataUrl, sourceName);
+      } else {
+        const err = qrRes?.error || 'Invalid image. Please upload an image containing a QR code.';
+        handleRejectedQrImage(dataUrl, sourceName, err);
+      }
+    } else {
+      setImage(dataUrl, sourceName);
+    }
+  } catch {
+    if (type === 'QR_CODE') {
+      handleRejectedQrImage(null, sourceName, 'This image could not be read.');
+    } else {
+      $('error').textContent = 'This image could not be read.';
+    }
+  }
+}
+
+// Camera & file input bindings
+on('btn-take-photo', 'click', () => startCamera());
+on('btn-open-gallery', 'click', () => $('gallery-input')?.click());
+on('gallery-input', 'change', () => handleFileInput($('gallery-input'), 'gallery'));
+on('image', 'change', () => handleFileInput($('image'), 'gallery'));
+on('camera-fallback-input', 'change', () => handleFileInput($('camera-fallback-input'), 'camera'));
+on('camera-alert-fallback', 'click', () => $('camera-fallback-input')?.click());
+on('btn-camera-capture', 'click', () => capturePhoto());
+on('btn-camera-cancel', 'click', () => {
+  stopCamera();
+  if (image) {
+    $('preview-container').hidden = false;
+    $('image-source-options').hidden = true;
+  } else {
+    $('image-source-options').hidden = false;
+  }
+});
+on('btn-camera-switch', 'click', () => switchCamera());
+on('btn-retake', 'click', () => startCamera());
+on('remove-image', 'click', () => clearImage());
+on('btn-copy-qr-text', 'click', () => {
+  const text = $('qr-decoded-content') ? $('qr-decoded-content').textContent : '';
+  if (text && navigator.clipboard) {
+    navigator.clipboard.writeText(text).then(() => {
+      if ($('copy-qr-label')) $('copy-qr-label').textContent = 'Copied!';
+      setTimeout(() => {
+        if ($('copy-qr-label')) $('copy-qr-label').textContent = 'Copy text';
+      }, 2000);
+    }).catch(() => {});
+  }
+});
+
+// Navigation Controller
+// Valid pages (top-level page IDs)
+const VALID_PAGES = ['welcome', 'home', 'scan', 'safety', 'history', 'profile'];
+// Valid scanner types for sub-routes
+const VALID_TYPES = ['URL', 'MESSAGE', 'IMAGE', 'QR_CODE', 'PAYMENT'];
+
+// Scanner title map for the detail view heading
+const scannerTitles = {
+  URL: 'URL \u0026 Link Analyzer',
+  MESSAGE: 'SMS \u0026 Message Analyzer',
+  IMAGE: 'Screenshot \u0026 Image Analyzer',
+  QR_CODE: 'QR Code Scanner',
+  PAYMENT: 'UPI \u0026 Payment Checker'
+};
+
+function page(id, updateHash = true) {
+  stopCamera();
+  if (typeof closeModal === 'function') closeModal();
+  if (!VALID_PAGES.includes(id)) id = 'home';
+
+  document.querySelectorAll('.page').forEach(el => el.hidden = el.id !== id);
+  if ($('app-shell')) $('app-shell').hidden = (id === 'welcome');
+  document.querySelectorAll('.nav-tab').forEach(el => el.classList.toggle('active', el.dataset.page === id));
+
+  // When navigating to scan page directly (not via openScanner), show selector view
+  if (id === 'scan') {
+    if ($('scan-selector-view')) $('scan-selector-view').hidden = false;
+    if ($('scan-detail-view')) $('scan-detail-view').hidden = true;
+  }
+
+  if (id === 'history') renderHistory();
+  if (id === 'home' || id === 'profile') updateAllStats();
+
+  if (updateHash && location.hash.slice(1) !== id) {
+    location.hash = id;
+  }
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+// Open a specific scanner — shows the detail view, hides the selector cards
+function openScanner(scannerType, updateHash = true) {
+  if (!VALID_TYPES.includes(scannerType)) scannerType = 'URL';
+
+  stopCamera();
+  if (typeof closeModal === 'function') closeModal();
+  type = scannerType;
+
+  // Make sure the scan section is visible
+  document.querySelectorAll('.page').forEach(el => el.hidden = el.id !== 'scan');
+  if ($('app-shell')) $('app-shell').hidden = false;
+  document.querySelectorAll('.nav-tab').forEach(el => el.classList.toggle('active', el.dataset.page === 'scan'));
+
+  // Switch sub-views
+  if ($('scan-selector-view')) $('scan-selector-view').hidden = true;
+  if ($('scan-detail-view')) $('scan-detail-view').hidden = false;
+
+  // Update heading
+  if ($('scanner-detail-title')) {
+    $('scanner-detail-title').textContent = scannerTitles[scannerType] || scannerType;
+  }
+
+  // Configure form fields
+  _configureForm(scannerType);
+
+  const newHash = `scan/${scannerType}`;
+  if (updateHash && location.hash.slice(1) !== newHash) {
+    location.hash = newHash;
+  }
+
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  setTimeout(() => {
+    if ($('scanner-detail-title')) {
+      try { $('scanner-detail-title').focus(); } catch {}
+    }
+  }, 50);
+}
+
+// Return from scanner detail view to selector cards
+function closeScannerView() {
+  stopCamera();
+  if ($('scan-selector-view')) $('scan-selector-view').hidden = false;
+  if ($('scan-detail-view')) $('scan-detail-view').hidden = true;
+  if ($('result')) $('result').hidden = true;
+  if ($('error')) $('error').textContent = '';
+  document.querySelectorAll('.nav-tab').forEach(el => el.classList.toggle('active', el.dataset.page === 'scan'));
+  navigateTo('scan');
+  window.scrollTo({ top: 0, behavior: 'instant' });
+}
+
+// Configure only the form fields (without toggling views)
+function _configureForm(t) {
+  if ($('content')) $('content').value = '';
+  if ($('chars')) $('chars').textContent = '0 / 15,000';
+  if ($('input-label') && meta[t]) $('input-label').textContent = meta[t][0];
+  if ($('content') && meta[t]) $('content').placeholder = meta[t][1];
+  if ($('upload-area')) $('upload-area').hidden = !['IMAGE', 'QR_CODE'].includes(t);
+  if ($('qr-note')) $('qr-note').hidden = t !== 'QR_CODE';
+  if ($('result')) $('result').hidden = true;
+  if ($('error')) $('error').textContent = '';
+  if ($('ai')) $('ai').checked = prefs.aiConsentDefault !== false;
+
+  const isQr = (t === 'QR_CODE');
+  if ($('scanform')) $('scanform').classList.toggle('is-qr-mode', isQr);
+  if ($('qr-paste-summary')) $('qr-paste-summary').hidden = !isQr;
+  if ($('qr-paste-section')) $('qr-paste-section').open = !isQr;
+  if ($('qr-decoded-box')) $('qr-decoded-box').hidden = true;
+  if ($('qr-decoded-content')) $('qr-decoded-content').textContent = '';
+
+  if (isQr) {
+    if ($('upload-label-title')) $('upload-label-title').textContent = 'Scan or upload QR code';
+    if ($('upload-label-sub')) $('upload-label-sub').textContent = 'Upload a QR screenshot or scan with your camera';
+    if ($('btn-open-gallery-title')) $('btn-open-gallery-title').textContent = 'Upload QR image';
+    if ($('btn-open-gallery-sub')) $('btn-open-gallery-sub').textContent = 'PNG, JPEG or WebP files';
+    if ($('btn-take-photo-title')) $('btn-take-photo-title').textContent = 'Scan QR with camera';
+    if ($('btn-take-photo-sub')) $('btn-take-photo-sub').textContent = 'Live camera viewfinder';
+  } else if (t === 'IMAGE') {
+    if ($('upload-label-title')) $('upload-label-title').textContent = 'Photo or screenshot';
+    if ($('upload-label-sub')) $('upload-label-sub').textContent = 'PNG, JPEG or WebP · up to 5 MB';
+    if ($('btn-open-gallery-title')) $('btn-open-gallery-title').textContent = 'Upload from gallery';
+    if ($('btn-open-gallery-sub')) $('btn-open-gallery-sub').textContent = 'Browse image files';
+    if ($('btn-take-photo-title')) $('btn-take-photo-title').textContent = 'Take photo';
+    if ($('btn-take-photo-sub')) $('btn-take-photo-sub').textContent = 'Live camera viewfinder';
+  }
+
+  clearImage();
+}
+
+function navigateTo(targetRoute) {
+  if (location.hash.slice(1) === targetRoute) {
+    navigateFromHash();
+  } else {
+    location.hash = targetRoute;
+  }
+}
+
+// Parse hash and navigate to correct page or scanner
+function navigateFromHash() {
+  const hash = location.hash.slice(1);
+  if (!hash) {
+    if (!prefs.welcomeSeen) {
+      page('welcome', false);
+    } else {
+      page('home', false);
+    }
+    return;
+  }
+  if (hash === 'scan') {
+    page('scan', false);
+  } else if (hash.startsWith('scan/')) {
+    const scannerType = hash.slice(5).toUpperCase();
+    if (VALID_TYPES.includes(scannerType)) {
+      const isAlreadyOnScanner = !$('scan').hidden && !$('scan-detail-view').hidden && type === scannerType;
+      if (!isAlreadyOnScanner) {
+        openScanner(scannerType, false);
+      }
+    } else {
+      page('scan', false);
+    }
+  } else if (hash === 'settings') {
+    page('profile', false);
+    setTimeout(() => {
+      const s = $('profile-settings-section');
+      if (s) s.scrollIntoView({ behavior: 'smooth' });
+    }, 50);
+  } else if (VALID_PAGES.includes(hash)) {
+    page(hash, false);
+  } else {
+    page('home', false);
+  }
+}
+
+document.querySelectorAll('.nav-tab').forEach(b => on(b, 'click', () => navigateTo(b.dataset.page)));
+window.addEventListener('hashchange', navigateFromHash);
+
+if ($('btn-profile-settings')) {
+  $('btn-profile-settings').onclick = () => {
+    const s = $('profile-settings-section');
+    if (s) s.scrollIntoView({ behavior: 'smooth' });
+  };
+}
+
+// Back-to-scan-center button
+on('btn-back-to-scan', 'click', () => closeScannerView());
+
+// Welcome & Demo Handlers
+on('btn-welcome-start', 'click', () => {
+  prefs.welcomeSeen = true;
+  write('ss-preferences', prefs);
+  navigateTo('home');
+});
+
+function startDemoMode() {
+  isDemoMode = true;
+  if ($('demo-banner')) $('demo-banner').hidden = false;
+  navigateTo('home');
+  updateAllStats();
+}
+
+function exitDemoMode() {
+  isDemoMode = false;
+  if ($('demo-banner')) $('demo-banner').hidden = true;
+  updateAllStats();
+  if (location.hash.slice(1) === 'history') renderHistory();
+}
+
+on('btn-welcome-demo', 'click', () => startDemoMode());
+on('btn-exit-demo', 'click', () => exitDemoMode());
+on('btn-hero-scan', 'click', () => navigateTo('scan'));
+on('btn-header-profile', 'click', () => navigateTo('profile'));
+on('btn-goto-history', 'click', () => navigateTo('history'));
+
+// Quick Analyzer Cards on Home — open the scanner directly
+document.querySelectorAll('[data-target-type]').forEach(btn => {
+  on(btn, 'click', () => navigateTo(`scan/${btn.dataset.targetType}`));
+});
+
+// Scanner Selectors
+const meta = {
+  URL: ['Enter a website URL', 'https://example.com'],
+  MESSAGE: ['Paste a message or SMS', 'Paste an SMS, WhatsApp or Telegram message here…'],
+  IMAGE: ['Optional context or visible text', 'Describe the screenshot or paste its visible text…'],
+  QR_CODE: ['Paste decoded QR contents', 'https://example.com or upi://pay?pa=merchant@bank'],
+  PAYMENT: ['Enter a UPI address or payment URI', 'merchant@bank or upi://pay?pa=merchant@bank']
+};
+
+// Legacy selectType kept for history card compatibility
+function selectType(t) {
+  openScanner(t);
+}
+
+// Bind scanner card clicks to openScanner via unified router
+document.querySelectorAll('#types [data-type]').forEach(b => on(b, 'click', () => navigateTo(`scan/${b.dataset.type}`)));
+on('content', 'input', () => {
+  if ($('chars') && $('content')) $('chars').textContent = `${$('content').value.length.toLocaleString()} / 15,000`;
+});
+
+on('sample', 'click', () => {
+  const samples = {
+    URL: 'http://192.0.2.1/verify-account',
+    MESSAGE: 'Urgent! Your electricity bill is unpaid. Power disconnected tonight at 9:30 PM. Call 9876543210 immediately.',
+    PAYMENT: 'refund.customercare@icici',
+    QR_CODE: 'upi://pay?pa=refund.support@bank&am=500',
+    IMAGE: 'Upload a screenshot or take a photo to examine visible scam indicators.'
+  };
+  if ($('content')) {
+    const sampleVal = samples[type] || '';
+    $('content').value = sampleVal;
+    if ($('chars')) $('chars').textContent = `${sampleVal.length.toLocaleString()} / 15,000`;
+    if (type === 'QR_CODE') {
+      if ($('qr-decoded-box')) $('qr-decoded-box').hidden = false;
+      if ($('qr-decoded-content')) $('qr-decoded-content').textContent = sampleVal;
+      if ($('error')) $('error').textContent = '';
+      if ($('result')) $('result').hidden = true;
+    }
+  }
+});
+
+function element(tag, text, className) {
+  const node = document.createElement(tag);
+  if (text !== undefined) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+
+function showResult(r) {
+  currentScanResult = r;
+  const box = $('result');
+  box.replaceChildren();
+
+  const head = element('div', undefined, 'result-header');
+  const isRubric = r.scoringVersion === 'rubric-v1';
+  let badgeText = r.riskScore === null ? 'Unable' : isRubric ? `${r.riskScore}/5` : `Legacy ${r.riskScore}/100`;
+  if (r.isDemo || isDemoMode) badgeText += ' · Demo Example';
+  const scoreBadge = element('div', badgeText, `score-pill ${r.riskLevel === 'HIGH_RISK' ? 'high' : r.riskLevel === 'SUSPICIOUS' ? 'suspicious' : ''}`);
+
+  const titleMeta = element('div', undefined, 'result-title-meta');
+  const labelMap = { LOW: 'LOW INDICATORS', SUSPICIOUS: 'SUSPICIOUS INDICATORS', HIGH_RISK: 'HIGH RISK DETECTED', UNABLE: 'UNABLE TO ASSESS' };
+  titleMeta.append(
+    element('div', labelMap[r.riskLevel] || 'ASSESSMENT', 'result-label'),
+    element('p', r.analysisEngine || 'ScamShield Engine', 'engine-tag')
+  );
+  head.append(scoreBadge, titleMeta);
+  box.append(head);
+
+  if (r.scoreReason) {
+    const reasonCard = element('div', undefined, 'result-reason-card');
+    reasonCard.append(
+      element('strong', 'Scoring Reason: '),
+      element('span', r.scoreReason)
+    );
+    box.append(reasonCard);
+  }
+
+  box.append(element('p', r.explanation, 'result-explanation'));
+
+  if (r.notice) {
+    box.append(element('p', r.notice, 'result-notice'));
+  }
+
+  const disclaimerCard = element('div', undefined, 'result-disclaimer-box');
+  disclaimerCard.append(
+    element(
+      'p',
+      'Automated assessment only. Results may be incorrect or incomplete. Verify independently before acting. A low score does not guarantee safety.',
+      'result-disclaimer-text'
+    )
+  );
+  const termsBtn = element('button', 'Terms of Use & Analysis Disclaimer', 'result-terms-btn');
+  termsBtn.type = 'button';
+  termsBtn.setAttribute('aria-label', 'Open Terms of Use & Analysis Disclaimer');
+  termsBtn.onclick = () => openTermsModal();
+  disclaimerCard.append(termsBtn);
+  box.append(disclaimerCard);
+
+  const rubricGuide = element('details', undefined, 'rubric-explanation-box');
+  const rubricSummary = element('summary', 'What does my score mean?', 'rubric-summary');
+  rubricGuide.append(rubricSummary);
+
+  const rubricContent = element('div', undefined, 'rubric-content');
+  rubricContent.append(
+    element('h4', 'Explainable 0–5 Threat Scale Guide', 'rubric-title')
+  );
+  const levelsList = element('ul', undefined, 'rubric-levels-list');
+  const rubricLevels = [
+    { lvl: '0/5', desc: 'No configured warning indicators detected. Baseline content; does not independently verify sender identity, TLS certificates, domain ownership, reputation, or destination.' },
+    { lvl: '1/5', desc: 'Exactly one weak indicator (e.g., urgency, unencrypted HTTP, encoded Punycode domain, or a shortened link) without stronger indicators. Punycode supports internationalized domains and does not prove lookalike spoofing.' },
+    { lvl: '2/5', desc: 'Multiple distinct weak indicators OR one meaningful suspicious indicator (e.g., numeric IP host, misleading URL credentials, sensitive action domain). Two unrelated suspicious indicators without qualifying pressure or coercion do not qualify for level 3.' },
+    { lvl: '3/5', desc: 'Advance-payment demand to receive a prize, refund, or job; OR a distinct meaningful suspicious indicator plus urgency, threat/coercion, or authority impersonation.' },
+    { lvl: '4/5', desc: 'Direct request to disclose sensitive credentials (OTP, PIN, password, CVV) to another party, OR to grant remote device control.' },
+    { lvl: '5/5', desc: 'Level-4 indicator combined with urgency, threat, impersonation, or a second distinct level-4 indicator.' }
+  ];
+  for (const rl of rubricLevels) {
+    const li = element('li');
+    li.append(element('strong', `${rl.lvl}: `), element('span', rl.desc));
+    levelsList.append(li);
+  }
+  rubricContent.append(levelsList);
+  rubricContent.append(element('p', 'Quoted evidence demonstrates its location within the supplied input, not that its threat classification is independently verified.', 'rubric-note'));
+  rubricGuide.append(rubricContent);
+  box.append(rubricGuide);
+
+  if (r.signals && r.signals.length > 0) {
+    box.append(element('h3', 'Observed Risk Signals', 'signals-section-title'));
+    for (const s of r.signals) {
+      const card = element('div', undefined, 'signal-card');
+      const sHead = element('div', undefined, 'signal-head');
+      sHead.append(
+        element('h4', s.title),
+        element('span', s.severity || 'WARNING', `severity-pill ${s.severity || 'WARNING'}`)
+      );
+      card.append(sHead, element('p', s.description, 'signal-desc'));
+      box.append(card);
+    }
+  }
+
+  box.append(element('h3', 'Recommended Next Steps', 'next-steps-title'));
+  const list = element('ul', undefined, 'recommendations-list');
+  for (const rec of r.recommendations || ['Confirm request independently through official contacts.']) {
+    list.append(element('li', rec));
+  }
+  box.append(list);
+
+  const actions = element('div', undefined, 'result-actions');
+  const download = element('button', 'Download Report', 'btn-secondary');
+  download.type = 'button';
+  download.onclick = () => downloadJSON(r, 'scamshield-report.json');
+  actions.append(download);
+
+  const speak = element('button', 'Read Aloud', 'btn-secondary');
+  speak.type = 'button';
+  speak.onclick = () => {
+    if (!('speechSynthesis' in window)) return;
+    speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance([r.explanation, ...(r.recommendations || [])].join('. '));
+    const codes = { Telugu: 'te-IN', Hindi: 'hi-IN', Tamil: 'ta-IN', English: 'en-IN' };
+    utterance.lang = codes[prefs.language] || 'en';
+    speechSynthesis.speak(utterance);
+  };
+  actions.append(speak);
+
+  const reportBtn = element('button', 'Report suspected scam', 'btn-secondary btn-report-scam');
+  reportBtn.type = 'button';
+  reportBtn.setAttribute('aria-label', 'Report suspected scam to official Indian authorities');
+  reportBtn.onclick = () => openReportModal(r);
+  actions.append(reportBtn);
+
+  box.append(actions);
+
+  box.hidden = false;
+  box.focus();
+  box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+const interactiveSelectors = '[data-type],#content,#image,#gallery-input,#camera-fallback-input,#remove-image,#btn-take-photo,#btn-open-gallery,#btn-retake,#sample,#ai,#voice,.scanner-card,#btn-copy-qr-text';
+
+on('scanform', 'submit', async event => {
+  event.preventDefault();
+  if (busy) return;
+  if ($('error')) $('error').textContent = '';
+  const content = $('content') ? $('content').value.trim() : '';
+  if (type === 'QR_CODE') {
+    if (!content) {
+      if ($('error')) $('error').textContent = image ? 'Couldn’t read this QR code. Try a clearer image.' : 'Upload or scan a QR code, or paste its contents.';
+      return;
+    }
+  } else {
+    if (!content && !image) {
+      if ($('error')) $('error').textContent = 'Add content or a photo to check.';
+      return;
+    }
+    if (type === 'IMAGE' && !image) {
+      if ($('error')) $('error').textContent = 'Upload an image or take a photo, or use the message scanner for text.';
+      return;
+    }
+  }
+
+  busy = true;
+  if ($('analyze')) {
+    $('analyze').disabled = true;
+    $('analyze').textContent = 'Reviewing indicators…';
+  }
+  document.querySelectorAll(interactiveSelectors).forEach(el => el.disabled = true);
+
+  try {
+    const useAI = $('ai') ? $('ai').checked : false;
+    // For QR_CODE: content was decoded locally, do not send image to prevent Gemini guessing pixels
+    const imagePayload = (type === 'QR_CODE') ? undefined : image;
+    const res = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type, content, image: imagePayload, useAI, language: prefs.reportLanguage || prefs.language }),
+      signal: AbortSignal.timeout(45000)
+    });
+    const r = await res.json();
+    if (!res.ok) throw new Error(r.error || 'Unable to scan.');
+
+    if (prefs.history !== false) {
+      const saved = { ...r, isDemo: isDemoMode, inputPreview: (type === 'QR_CODE') ? (content.slice(0, 160) || 'Decoded QR code') : (image ? (imageSource === 'camera' ? 'Captured photo' : 'Uploaded image') : (content.slice(0, 160) || `${type} scan`)) };
+      if (isDemoMode) {
+        demoHistory = [saved, ...demoHistory].slice(0, 50);
+      } else {
+        realHistory = [saved, ...realHistory].slice(0, 50);
+        if (!write('ss-history', realHistory)) r.notice = (r.notice || '') + ' History could not be saved in this browser.';
+      }
+      updateAllStats();
+    }
+    showResult(r);
+  } catch (e) {
+    if ($('error')) {
+      $('error').textContent = e.name === 'TimeoutError' ? 'Analysis timed out. Please try again.' : e.message === 'Failed to fetch' ? 'Cannot reach the server. Local history is still available.' : e.message;
+    }
+  } finally {
+    busy = false;
+    if ($('analyze')) {
+      $('analyze').disabled = false;
+      $('analyze').textContent = 'Check for scam indicators →';
+    }
+    document.querySelectorAll(interactiveSelectors).forEach(el => el.disabled = false);
+    if (!SpeechAPI && $('voice')) $('voice').disabled = true;
+  }
+});
+
+// HISTORY RENDERING & FILTERING (Fifth Screenshot)
+function renderHistory() {
+  const list = $('history-list');
+  if (!list) return;
+  list.replaceChildren();
+
+  const allActive = getActiveHistory();
+  if ($('history-count-badge')) {
+    $('history-count-badge').textContent = `${allActive.length} report${allActive.length === 1 ? '' : 's'}`;
+  }
+
+  if (!allActive.length) {
+    const emptyBox = element('div', undefined, 'empty-history-box');
+    emptyBox.append(
+      element('p', 'No scans saved yet on this browser.'),
+      element('small', 'Checks you perform with history enabled will appear here.')
+    );
+    list.append(emptyBox);
+    return;
+  }
+
+  const filtered = getFilteredHistory();
+  if (!filtered.length) {
+    const noMatchBox = element('div', undefined, 'empty-history-box');
+    noMatchBox.append(
+      element('p', 'No matching scan reports found.'),
+      element('small', 'Try adjusting your search terms or active filter chips.')
+    );
+    const resetBtn = element('button', 'Reset Filters', 'btn-secondary small');
+    resetBtn.type = 'button';
+    resetBtn.style.marginTop = '10px';
+    resetBtn.onclick = () => {
+      historySearchQuery = '';
+      historyTypeFilter = 'ALL';
+      historyRiskFilter = 'ALL';
+      if ($('history-search')) $('history-search').value = '';
+      if ($('btn-clear-search')) $('btn-clear-search').hidden = true;
+      document.querySelectorAll('#history-type-chips .filter-chip').forEach(b => b.classList.toggle('active', b.dataset.filterType === 'ALL'));
+      document.querySelectorAll('#history-risk-chips .filter-chip').forEach(b => b.classList.toggle('active', b.dataset.filterRisk === 'ALL'));
+      renderHistory();
+    };
+    noMatchBox.append(resetBtn);
+    list.append(noMatchBox);
+    return;
+  }
+
+  for (const r of filtered) {
+    const riskKey = r.riskLevel ? r.riskLevel.toLowerCase().replace('_', '-') : 'unable';
+    const card = element('button', undefined, `history-card-item risk-${riskKey}`);
+    card.type = 'button';
+
+    const body = element('div', undefined, 'history-card-body');
+    const typeRow = element('div', undefined, 'history-card-type-row');
+    typeRow.append(
+      element('span', r.scanType ? r.scanType.replace('_', ' ') : 'SCAN', 'history-card-type'),
+      element('span', '•', 'history-dot'),
+      element('span', new Date(r.timestamp).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }), 'history-card-date')
+    );
+
+    const snippet = element('p', r.inputPreview || r.explanation || 'Scan content', 'history-card-snippet');
+
+    const metaRow = element('div', undefined, 'history-card-meta-row');
+    const signalCount = (r.signals || []).length;
+    metaRow.append(
+      element('span', signalCount === 1 ? '1 signal detected' : signalCount > 1 ? `${signalCount} signals detected` : 'No signals', 'history-signal-count-badge'),
+      element('span', r.analysisEngine || 'Local Engine', 'history-card-date')
+    );
+
+    body.append(typeRow, snippet, metaRow);
+
+    const right = element('div', undefined, 'history-card-right');
+    const scoreClass = r.riskLevel === 'HIGH_RISK' ? 'high' : r.riskLevel === 'SUSPICIOUS' ? 'suspicious' : r.riskLevel === 'LOW' ? 'low' : 'unable';
+    const isRubric = r.scoringVersion === 'rubric-v1';
+    let histScoreText = r.riskScore === null ? 'Unable' : isRubric ? `${r.riskScore}/5` : `Legacy ${r.riskScore}/100`;
+    if (r.isDemo) histScoreText += ' [Demo]';
+    right.append(
+      element('span', histScoreText, `history-score-display ${scoreClass}`),
+      element('span', (r.riskLevel || 'UNABLE').replace('_', ' '), 'history-risk-text-label')
+    );
+
+    card.append(body, right);
+    card.onclick = () => {
+      openScanner(r.scanType || 'URL');
+      showResult(r);
+    };
+    list.append(card);
+  }
+}
+
+// History Search & Filter Events
+on('history-search', 'input', e => {
+  historySearchQuery = e.target.value;
+  if ($('btn-clear-search')) $('btn-clear-search').hidden = !historySearchQuery;
+  renderHistory();
+});
+
+on('btn-clear-search', 'click', () => {
+  historySearchQuery = '';
+  if ($('history-search')) $('history-search').value = '';
+  if ($('btn-clear-search')) $('btn-clear-search').hidden = true;
+  renderHistory();
+});
+
+document.querySelectorAll('#history-type-chips .filter-chip').forEach(btn => {
+  on(btn, 'click', () => {
+    historyTypeFilter = btn.dataset.filterType;
+    document.querySelectorAll('#history-type-chips .filter-chip').forEach(b => b.classList.toggle('active', b === btn));
+    renderHistory();
+  });
+});
+
+document.querySelectorAll('#history-risk-chips .filter-chip').forEach(btn => {
+  on(btn, 'click', () => {
+    historyRiskFilter = btn.dataset.filterRisk;
+    document.querySelectorAll('#history-risk-chips .filter-chip').forEach(b => b.classList.toggle('active', b === btn));
+    renderHistory();
+  });
+});
+
+function downloadJSON(data, name) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  const a = element('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+on('export', 'click', () => downloadJSON(getActiveHistory(), 'scamshield-history.json'));
+on('clear', 'click', () => {
+  const h = getActiveHistory();
+  if (!h.length) return;
+  if (confirm('Delete all saved scan summaries from this device?')) {
+    if (isDemoMode) {
+      demoHistory = [];
+    } else {
+      realHistory = [];
+      write('ss-history', []);
+    }
+    renderHistory();
+    updateAllStats();
+  }
+});
+
+// Voice Recognition & TTS
+const SpeechAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (!SpeechAPI) {
+  if ($('voice')) {
+    $('voice').disabled = true;
+    $('voice').title = 'Voice input is unavailable in this browser.';
+  }
+  if ($('tool-voice-status')) $('tool-voice-status').textContent = '● Read-Aloud Only';
+} else {
+  on('voice', 'click', () => {
+    if (!confirm('Browser speech recognition may send audio to its provider. Start dictation?')) return;
+    const rec = new SpeechAPI();
+    rec.lang = 'en-IN';
+    rec.onresult = e => {
+      if ($('content')) {
+        $('content').value = ($('content').value + ' ' + e.results[0][0].transcript).slice(0, 15000);
+        if ($('chars')) $('chars').textContent = `${$('content').value.length.toLocaleString()} / 15,000`;
+      }
+    };
+    rec.onerror = () => { if ($('error')) $('error').textContent = 'Microphone unavailable or permission denied.'; };
+    try { rec.start(); } catch { if ($('error')) $('error').textContent = 'Unable to start dictation.'; }
+  });
+}
+
+// API Server Status
+fetch('/api/status').then(r => r.json()).then(s => {
+  if ($('ai-status')) {
+    $('ai-status').textContent = s.aiConfigured ? '● AI Ready' : '● Local Rules Only';
+    $('ai-status').className = `status-pill ${s.aiConfigured ? 'status-ready' : 'status-local'}`;
+  }
+  if ($('tool-gemini-status')) {
+    $('tool-gemini-status').textContent = s.aiConfigured ? '● Configured (Optional)' : '● Not Configured';
+    $('tool-gemini-status').className = `tool-state ${s.aiConfigured ? 'active' : ''}`;
+  }
+}).catch(() => {
+  if ($('ai-status')) {
+    $('ai-status').textContent = '● Offline';
+    $('ai-status').className = 'status-pill status-local';
+  }
+});
+
+let lastActiveElement = null;
+
+// SETTINGS MODALS (Seventh Screenshot Navigation Rows)
+function openModal(title, contentElement) {
+  lastActiveElement = document.activeElement;
+  $('modal-title').textContent = title;
+  const body = $('modal-body');
+  body.replaceChildren(contentElement);
+  $('settings-modal').hidden = false;
+  document.body.style.overflow = 'hidden';
+  const firstFocusable = $('settings-modal').querySelector('input, select, button, [tabindex]:not([tabindex="-1"])');
+  if (firstFocusable) firstFocusable.focus();
+}
+
+function closeModal() {
+  $('settings-modal').hidden = true;
+  document.body.style.overflow = '';
+  if (lastActiveElement && typeof lastActiveElement.focus === 'function') {
+    try { lastActiveElement.focus(); } catch { }
+  }
+}
+
+$('btn-close-modal').onclick = closeModal;
+$('settings-modal').onclick = e => {
+  if (e.target === $('settings-modal')) closeModal();
+};
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && $('settings-modal') && !$('settings-modal').hidden) {
+    closeModal();
+  }
+});
+
+// 1. Edit Profile Panel
+function getEditProfilePanel() {
+  const wrap = element('div');
+
+  // Device-Local Profile Notice
+  const notice = element('div', undefined, 'local-profile-badge-banner');
+  notice.append(
+    element('span', 'ℹ️'),
+    element('span', 'Device-Local Profile: Stored on this device only. No account login, cloud sync, or server retention.')
+  );
+  wrap.append(notice);
+
+  // Avatar Picker
+  let pendingAvatar = prefs.avatar;
+  const avatarWrap = element('div', undefined, 'avatar-picker-wrap');
+  const avatarCircle = element('div', undefined, 'avatar-preview-circle');
+  const avatarImg = element('img');
+  const avatarInitials = element('span');
+
+  function updateAvatarPreview() {
+    if (pendingAvatar) {
+      avatarImg.src = pendingAvatar;
+      avatarImg.hidden = false;
+      avatarInitials.hidden = true;
+    } else {
+      avatarImg.hidden = true;
+      avatarImg.removeAttribute('src');
+      const dName = nameInput ? nameInput.value.trim() : (prefs.name || 'Local User');
+      const parts = dName.split(' ').filter(Boolean);
+      avatarInitials.textContent = parts.length > 1 ? (parts[0][0] + parts[1][0]).toUpperCase() : (dName.slice(0, 2).toUpperCase() || 'U');
+      avatarInitials.hidden = false;
+    }
+  }
+
+  avatarCircle.append(avatarImg, avatarInitials);
+
+  const avatarControls = element('div', undefined, 'avatar-controls');
+  const fileInput = element('input');
+  fileInput.type = 'file';
+  fileInput.accept = 'image/png,image/jpeg,image/webp';
+  fileInput.style.display = 'none';
+
+  const uploadBtn = element('button', 'Choose Avatar Photo', 'btn-secondary small');
+  uploadBtn.type = 'button';
+  uploadBtn.onclick = () => fileInput.click();
+
+  const removeAvatarBtn = element('button', 'Remove Avatar', 'btn-text small');
+  removeAvatarBtn.type = 'button';
+  removeAvatarBtn.style.color = '#F87171';
+  removeAvatarBtn.onclick = () => {
+    pendingAvatar = null;
+    fileInput.value = '';
+    avatarError.textContent = '';
+    updateAvatarPreview();
+  };
+
+  const avatarError = element('p', '', 'field-hint');
+  avatarError.style.color = '#F87171';
+  avatarError.style.marginTop = '4px';
+
+  fileInput.onchange = () => {
+    avatarError.textContent = '';
+    const file = fileInput.files && fileInput.files[0];
+    if (!file) return;
+    const allowed = ['image/png', 'image/jpeg', 'image/webp'];
+    if (!allowed.includes(file.type)) {
+      avatarError.textContent = 'Invalid file type. Please choose a JPEG, PNG, or WebP image.';
+      fileInput.value = '';
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      avatarError.textContent = 'Image exceeds 2 MB limit. Please select a smaller photo.';
+      fileInput.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      pendingAvatar = reader.result;
+      updateAvatarPreview();
+    };
+    reader.onerror = () => {
+      avatarError.textContent = 'Could not load image file.';
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const btnRow = element('div');
+  btnRow.style.display = 'flex';
+  btnRow.style.gap = '8px';
+  btnRow.style.alignItems = 'center';
+  btnRow.append(uploadBtn, removeAvatarBtn);
+
+  avatarControls.append(
+    element('label', 'Profile Avatar (PNG/JPEG/WebP, max 2MB)'),
+    btnRow,
+    avatarError,
+    fileInput
+  );
+  avatarWrap.append(avatarCircle, avatarControls);
+  wrap.append(avatarWrap);
+
+  // Display Name
+  const group1 = element('div', undefined, 'modal-field-group');
+  group1.append(element('label', 'Display Name'));
+  const nameInput = element('input');
+  nameInput.type = 'text';
+  nameInput.value = prefs.name || '';
+  nameInput.placeholder = 'e.g. Alex Doe';
+  nameInput.maxLength = 60;
+  nameInput.oninput = () => updateAvatarPreview();
+  group1.append(nameInput);
+
+  // Email (Optional)
+  const group2 = element('div', undefined, 'modal-field-group');
+  group2.append(element('label', 'Contact / Report Email (Optional)'));
+  const emailInput = element('input');
+  emailInput.type = 'text';
+  emailInput.value = prefs.email || '';
+  emailInput.placeholder = 'e.g. user@example.com';
+  emailInput.maxLength = 80;
+  const hint = element('p', 'Displayed on exported PDF/JSON reports. Stored device-locally only.', 'field-hint');
+  group2.append(emailInput, hint);
+
+  // Preferred Language
+  const group3 = element('div', undefined, 'modal-field-group');
+  group3.append(element('label', 'Preferred AI Report Language'));
+  const langSel = element('select');
+  for (const l of REPORT_LANGUAGES) {
+    const opt = element('option', `${l.name} (${l.native})`);
+    opt.value = l.name;
+    if (l.name === (prefs.reportLanguage || prefs.language || 'English')) opt.selected = true;
+    langSel.append(opt);
+  }
+  group3.append(langSel);
+
+  updateAvatarPreview();
+
+  const saveBtn = element('button', 'Save Profile', 'btn-primary full-width');
+  saveBtn.type = 'button';
+  saveBtn.onclick = () => {
+    prefs.name = nameInput.value.trim();
+    prefs.email = emailInput.value.trim();
+    prefs.avatar = pendingAvatar;
+    prefs.reportLanguage = langSel.value;
+    prefs.language = langSel.value;
+    if ($('name')) $('name').value = prefs.name;
+    if ($('language')) $('language').value = prefs.language;
+    write('ss-preferences', prefs);
+    updateAllStats();
+    closeModal();
+  };
+  wrap.append(group1, group2, group3, saveBtn);
+  return wrap;
+}
+
+// 2. Language Panel (Searchable 50+ languages & Interface Language)
+function getLanguagePanel() {
+  const wrap = element('div');
+
+  // Interface Language
+  const groupUI = element('div', undefined, 'modal-field-group');
+  groupUI.append(element('label', 'App Interface Language'));
+  const uiSel = element('select');
+  const uiOptions = [
+    { code: 'en', name: 'English (Full Translation)' },
+    { code: 'te', name: 'తెలుగు — Telugu (Full Translation)' },
+    { code: 'hi', name: 'हिन्दी — Hindi (Full Translation)' },
+    { code: 'ur', name: 'اردو — Urdu (RTL Translation)' }
+  ];
+  for (const opt of uiOptions) {
+    const o = element('option', opt.name);
+    o.value = opt.code;
+    if (opt.code === (prefs.interfaceLanguage || 'en')) o.selected = true;
+    uiSel.append(o);
+  }
+  const uiNote = element('p', 'Settings and Profile are translated into English, Telugu, Hindi, and Urdu. Other app sections and untranslated interface choices display in English.', 'field-hint');
+  groupUI.append(uiSel, uiNote);
+  wrap.append(groupUI);
+
+  // AI Report Language (Searchable 50+ languages)
+  const groupReport = element('div', undefined, 'modal-field-group');
+  groupReport.append(element('label', 'AI Threat Explanation Language (50+ Supported)'));
+
+  const searchBox = element('div', undefined, 'lang-search-box');
+  const searchInput = element('input', undefined, 'lang-search-input');
+  searchInput.type = 'search';
+  searchInput.placeholder = 'Search 50+ languages (e.g. Telugu, हिन्दी, Tamil, Urdu, Odia)…';
+  searchBox.append(searchInput);
+
+  const listContainer = element('div', undefined, 'lang-list-container');
+  let selectedLang = prefs.reportLanguage || prefs.language || 'English';
+
+  function renderList(query = '') {
+    listContainer.replaceChildren();
+    const q = query.trim().toLowerCase();
+    const filtered = REPORT_LANGUAGES.filter(l => 
+      l.name.toLowerCase().includes(q) || 
+      l.native.toLowerCase().includes(q) ||
+      l.code.toLowerCase().includes(q)
+    );
+
+    if (filtered.length === 0) {
+      const empty = element('div', 'No matching languages found.', 'empty-history-box');
+      empty.style.padding = '12px';
+      listContainer.append(empty);
+      return;
+    }
+
+    for (const l of filtered) {
+      const btn = element('button', undefined, `lang-item-btn ${selectedLang === l.name ? 'selected' : ''}`);
+      btn.type = 'button';
+      const nameSpan = element('span', l.name);
+      const nativeSpan = element('span', l.native, 'lang-native-name');
+      btn.append(nameSpan, nativeSpan);
+      btn.onclick = () => {
+        selectedLang = l.name;
+        renderList(searchInput.value);
+      };
+      listContainer.append(btn);
+    }
+  }
+
+  searchInput.oninput = () => renderList(searchInput.value);
+  renderList();
+
+  const reportNote = element('p', 'Gemini AI evaluates threats and responds with explanations and recommendations in your selected language. If offline or using local heuristics fallback, rule descriptions remain in English.', 'field-hint');
+
+  groupReport.append(searchBox, listContainer, reportNote);
+  wrap.append(groupReport);
+
+  const saveBtn = element('button', 'Apply Language Settings', 'btn-primary full-width');
+  saveBtn.type = 'button';
+  saveBtn.onclick = () => {
+    prefs.interfaceLanguage = uiSel.value;
+    prefs.reportLanguage = selectedLang;
+    prefs.language = selectedLang;
+    if ($('language')) $('language').value = selectedLang;
+    write('ss-preferences', prefs);
+    applyInterfaceLanguage(prefs.interfaceLanguage);
+    updateAllStats();
+    closeModal();
+  };
+  wrap.append(saveBtn);
+  return wrap;
+}
+
+// 3. Privacy & Security Panel
+function getPrivacyPanel() {
+  const wrap = element('div');
+  const chk1 = element('div', undefined, 'form-group-checkbox');
+  const label1 = element('label', undefined, 'custom-checkbox');
+  const box1 = element('input');
+  box1.type = 'checkbox';
+  box1.checked = prefs.history !== false;
+  const text1 = element('span', undefined, 'checkbox-text');
+  text1.append(
+    element('strong', 'Save Scan Summaries Locally'),
+    element('small', 'Saves input previews and risk scores on this browser. When unchecked, no new scans will be saved to your local history.')
+  );
+  label1.append(box1, text1);
+  chk1.append(label1);
+
+  const chk2 = element('div', undefined, 'form-group-checkbox');
+  const label2 = element('label', undefined, 'custom-checkbox');
+  const box2 = element('input');
+  box2.type = 'checkbox';
+  box2.checked = prefs.aiConsentDefault !== false;
+  const text2 = element('span', undefined, 'checkbox-text');
+  text2.append(
+    element('strong', 'Enable Gemini AI Analysis by Default'),
+    element('small', 'Controls default AI consent checkbox on scanner pages. Disabling ensures scans stay offline by default.')
+  );
+  label2.append(box2, text2);
+  chk2.append(label2);
+
+  const clearBtn = element('button', 'Clear Local Scan History', 'btn-secondary danger full-width');
+  clearBtn.type = 'button';
+  clearBtn.style.marginBottom = '14px';
+  clearBtn.onclick = () => {
+    if (confirm('Clear all saved scan summaries from this device?')) {
+      realHistory = [];
+      write('ss-history', []);
+      updateAllStats();
+      renderHistory();
+      alert('Local history cleared.');
+    }
+  };
+
+  const saveBtn = element('button', 'Save Privacy Settings', 'btn-primary full-width');
+  saveBtn.type = 'button';
+  saveBtn.onclick = () => {
+    prefs.history = box1.checked;
+    prefs.aiConsentDefault = box2.checked;
+    if ($('save-history')) $('save-history').checked = prefs.history;
+    if ($('ai')) $('ai').checked = prefs.aiConsentDefault;
+    write('ss-preferences', prefs);
+    updateAllStats();
+    closeModal();
+  };
+  wrap.append(chk1, chk2, clearBtn, saveBtn);
+  return wrap;
+}
+
+// 4. Appearance Panel
+function getAppearancePanel() {
+  const wrap = element('div');
+  const desc = element('p', 'Choose how ScamShield looks on your device.', 'card-desc');
+  const grid = element('div', undefined, 'modal-theme-options');
+
+  const themes = [
+    { id: 'dark', label: 'Dark Mode (Default)' },
+    { id: 'light', label: 'Light Mode' },
+    { id: 'system', label: 'System Match' }
+  ];
+
+  let selected = prefs.theme || 'dark';
+  const btns = [];
+
+  for (const t of themes) {
+    const btn = element('button', t.label, `theme-option-btn ${selected === t.id ? 'active' : ''}`);
+    btn.type = 'button';
+    btn.onclick = () => {
+      selected = t.id;
+      btns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      applyTheme(selected);
+    };
+    btns.push(btn);
+    grid.append(btn);
+  }
+
+  const saveBtn = element('button', 'Save Appearance', 'btn-primary full-width');
+  saveBtn.type = 'button';
+  saveBtn.style.marginTop = '16px';
+  saveBtn.onclick = () => {
+    prefs.theme = selected;
+    write('ss-preferences', prefs);
+    closeModal();
+  };
+  wrap.append(desc, grid, saveBtn);
+  return wrap;
+}
+
+// 5. Accessibility & Display Panel
+function getAccessibilityPanel() {
+  const wrap = element('div');
+  const desc = element('p', 'Adjust text scaling and visual motion preferences for comfortable viewing.', 'card-desc');
+  wrap.append(desc);
+
+  // Text Scaling
+  const groupText = element('div', undefined, 'modal-field-group');
+  groupText.append(element('label', 'Text Scaling'));
+  const textGrid = element('div', undefined, 'modal-theme-options');
+  const textSizes = [
+    { id: 'normal', label: 'Normal (100%)' },
+    { id: 'large', label: 'Large (115%)' },
+    { id: 'xlarge', label: 'Extra Large (130%)' }
+  ];
+  let chosenText = prefs.textSize || 'normal';
+  const textBtns = [];
+  for (const s of textSizes) {
+    const btn = element('button', s.label, `theme-option-btn ${chosenText === s.id ? 'active' : ''}`);
+    btn.type = 'button';
+    btn.onclick = () => {
+      chosenText = s.id;
+      textBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      applyTextSize(chosenText);
+    };
+    textBtns.push(btn);
+    textGrid.append(btn);
+  }
+  groupText.append(textGrid);
+  wrap.append(groupText);
+
+  // Motion Preferences
+  const groupMotion = element('div', undefined, 'modal-field-group');
+  groupMotion.append(element('label', 'Motion & Transitions'));
+  const motionGrid = element('div', undefined, 'modal-theme-options');
+  const motions = [
+    { id: 'system', label: 'System Match' },
+    { id: 'reduce', label: 'Reduce Motion' },
+    { id: 'no-preference', label: 'Allow Motion' }
+  ];
+  let chosenMotion = prefs.reducedMotion || 'system';
+  const motionBtns = [];
+  for (const m of motions) {
+    const btn = element('button', m.label, `theme-option-btn ${chosenMotion === m.id ? 'active' : ''}`);
+    btn.type = 'button';
+    btn.onclick = () => {
+      chosenMotion = m.id;
+      motionBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      applyReducedMotion(chosenMotion);
+    };
+    motionBtns.push(btn);
+    motionGrid.append(btn);
+  }
+  groupMotion.append(motionGrid);
+  wrap.append(groupMotion);
+
+  const saveBtn = element('button', 'Save Accessibility Settings', 'btn-primary full-width');
+  saveBtn.type = 'button';
+  saveBtn.style.marginTop = '16px';
+  saveBtn.onclick = () => {
+    prefs.textSize = chosenText;
+    prefs.reducedMotion = chosenMotion;
+    write('ss-preferences', prefs);
+    updateAllStats();
+    closeModal();
+  };
+  wrap.append(saveBtn);
+  return wrap;
+}
+
+// 6. Browser Notifications Panel
+function getNotificationsPanel() {
+  const wrap = element('div');
+  const desc = element('p', 'Browser notification support for completed scans and periodic security hygiene reminders.', 'card-desc');
+
+  const stateBox = element('div', undefined, 'form-group-checkbox');
+  const stateText = element('p');
+  const hasNotif = 'Notification' in window;
+  const currentPerm = hasNotif ? Notification.permission : 'unsupported';
+  stateText.innerHTML = `<strong>Browser Notification Status:</strong> <span style="color: ${currentPerm === 'granted' ? '#34D399' : '#60A5FA'}">${currentPerm.toUpperCase()}</span>`;
+  stateBox.append(stateText);
+
+  const reqBtn = element('button', currentPerm === 'granted' ? 'Send Test Notification' : 'Request Notification Permission', 'btn-primary full-width');
+  reqBtn.type = 'button';
+  reqBtn.onclick = async () => {
+    if (!hasNotif) {
+      alert('Notifications are not supported in this browser environment.');
+      return;
+    }
+    if (Notification.permission === 'granted') {
+      try {
+        new Notification('ScamShield AI', { body: 'Notifications active! You will be alerted when background analysis completes.', icon: '/icon.svg' });
+      } catch {
+        alert('Notification triggered.');
+      }
+    } else {
+      const p = await Notification.requestPermission();
+      stateText.innerHTML = `<strong>Browser Notification Status:</strong> <span style="color: ${p === 'granted' ? '#34D399' : '#F87171'}">${p.toUpperCase()}</span>`;
+      if (p === 'granted') {
+        try { new Notification('ScamShield AI', { body: 'Notification permission granted.', icon: '/icon.svg' }); } catch { }
+      }
+    }
+  };
+  wrap.append(desc, stateBox, reqBtn);
+  return wrap;
+}
+
+// 7. Hardware Permissions Panel
+function getPermissionsPanel() {
+  const wrap = element('div');
+  const desc = element('p', 'Hardware permissions are controlled directly by your browser and device operating system. ScamShield never creates fake toggles and only accesses hardware upon explicit user clicks (such as clicking "Take photo" or "Dictate").', 'card-desc');
+
+  const infoGrid = element('div', undefined, 'form-group-checkbox');
+  const secureStatus = window.isSecureContext || ['localhost', '127.0.0.1'].includes(location.hostname) || location.protocol === 'https:';
+
+  const statusWrap = element('div');
+  statusWrap.innerHTML = `
+    <p><strong>Connection Context:</strong> ${secureStatus ? '<span style="color:#34D399">Secure Origin (HTTPS / Localhost)</span>' : '<span style="color:#F87171">Insecure (HTTP)</span>'}</p>
+    <p style="margin-top:6px"><strong>Camera Hardware:</strong> ${navigator.mediaDevices?.getUserMedia ? '<span style="color:#34D399">Available on demand</span>' : '<span style="color:#F87171">Not Available</span>'} <span id="perm-camera-state" style="font-weight:600;margin-left:4px;"></span></p>
+    <p style="margin-top:6px"><strong>Microphone API:</strong> ${SpeechAPI ? '<span style="color:#34D399">Speech Recognition Ready</span>' : '<span style="color:#FBBF24">TTS Only</span>'} <span id="perm-mic-state" style="font-weight:600;margin-left:4px;"></span></p>
+  `;
+  infoGrid.append(statusWrap);
+
+  if (navigator.permissions && navigator.permissions.query) {
+    try {
+      navigator.permissions.query({ name: 'camera' }).then(p => {
+        const el = statusWrap.querySelector('#perm-camera-state');
+        if (el) {
+          const colors = { granted: '#34D399', denied: '#F87171', prompt: '#FBBF24' };
+          el.innerHTML = `[Status: <span style="color:${colors[p.state] || '#60A5FA'}">${p.state.toUpperCase()}</span>]`;
+        }
+      }).catch(() => {});
+      navigator.permissions.query({ name: 'microphone' }).then(p => {
+        const el = statusWrap.querySelector('#perm-mic-state');
+        if (el) {
+          const colors = { granted: '#34D399', denied: '#F87171', prompt: '#FBBF24' };
+          el.innerHTML = `[Status: <span style="color:${colors[p.state] || '#60A5FA'}">${p.state.toUpperCase()}</span>]`;
+        }
+      }).catch(() => {});
+    } catch {}
+  }
+
+  const howTo = element('div', undefined, 'field-hint');
+  howTo.style.marginTop = '10px';
+  howTo.style.lineHeight = '1.5';
+  howTo.innerHTML = `
+    <strong>How to Manage Permissions in Your Browser:</strong><br>
+    Click the padlock or site settings icon (🔒 or ⚙️) next to the web address in your browser toolbar, then set Camera or Microphone to <em>Allow</em> or <em>Block</em>. Web applications cannot silently override these browser-level security controls.
+  `;
+
+  const btnRow = element('div', undefined, 'settings-btn-row');
+  const testCamBtn = element('button', 'Test Camera Access', 'btn-secondary small');
+  testCamBtn.type = 'button';
+  testCamBtn.onclick = async () => {
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: true });
+      s.getTracks().forEach(t => t.stop());
+      alert('Camera access verified successfully.');
+    } catch (e) {
+      alert(`Camera test error: ${e.message}`);
+    }
+  };
+
+  const testMicBtn = element('button', 'Test Microphone', 'btn-secondary small');
+  testMicBtn.type = 'button';
+  testMicBtn.onclick = () => {
+    if (!SpeechAPI) {
+      alert('SpeechRecognition is not supported in this browser.');
+      return;
+    }
+    try {
+      const rec = new SpeechAPI();
+      rec.onstart = () => alert('Microphone active! Speak now.');
+      rec.onerror = e => alert(`Microphone error: ${e.error}`);
+      rec.start();
+    } catch (e) {
+      alert(`Could not start microphone: ${e.message}`);
+    }
+  };
+  btnRow.append(testCamBtn, testMicBtn);
+  wrap.append(desc, infoGrid, howTo, btnRow);
+  return wrap;
+}
+
+// 8. Voice Assistant Panel
+function getVoicePanel() {
+  const wrap = element('div');
+  const desc = element('p', 'Configure text-to-speech report readout and voice dictation settings.', 'card-desc');
+
+  const testBtn = element('button', 'Play Voice Sample (Read Aloud)', 'btn-primary full-width');
+  testBtn.type = 'button';
+  testBtn.onclick = () => {
+    if (!('speechSynthesis' in window)) {
+      alert('SpeechSynthesis is unavailable in this browser.');
+      return;
+    }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance('ScamShield AI speech assistant is ready. I can read scan assessments and safety recommendations aloud.');
+    const codes = { Telugu: 'te-IN', Hindi: 'hi-IN', Tamil: 'ta-IN', Urdu: 'ur-PK', English: 'en-IN' };
+    u.lang = codes[prefs.reportLanguage || prefs.language] || 'en-IN';
+    speechSynthesis.speak(u);
+  };
+  wrap.append(desc, testBtn);
+  return wrap;
+}
+
+// 9. Reset Profile Panel
+function getResetPanel() {
+  const wrap = element('div');
+  const desc = element('p', 'This will reset your local device display name, preferences, and delete all scan summaries saved in this browser. This cannot be undone.', 'card-desc');
+
+  const confirmBtn = element('button', 'Confirm Full Device Reset', 'btn-secondary danger full-width');
+  confirmBtn.type = 'button';
+  confirmBtn.onclick = () => {
+    if (confirm('Are you sure you want to reset all local preferences and history?')) {
+      localStorage.removeItem('ss-preferences');
+      localStorage.removeItem('ss-history');
+      realHistory = [];
+      prefs = { name: '', email: '', avatar: null, history: true, language: 'English', reportLanguage: 'English', interfaceLanguage: 'en', theme: 'dark', textSize: 'normal', reducedMotion: 'system', welcomeSeen: false, aiConsentDefault: true };
+      applyTheme('dark');
+      applyTextSize('normal');
+      applyReducedMotion('system');
+      applyInterfaceLanguage('en');
+      updateAllStats();
+      closeModal();
+      page('welcome');
+    }
+  };
+  wrap.append(desc, confirmBtn);
+  return wrap;
+}
+
+// Bind Settings Rows
+document.querySelectorAll('[data-settings-target]').forEach(row => {
+  row.onclick = () => {
+    const target = row.dataset.settingsTarget;
+    if (target === 'edit-profile') openModal('Edit Local Profile', getEditProfilePanel());
+    else if (target === 'language') openModal('Language & Translation', getLanguagePanel());
+    else if (target === 'privacy') openModal('Privacy & Security', getPrivacyPanel());
+    else if (target === 'appearance') openModal('Appearance & Theme', getAppearancePanel());
+    else if (target === 'accessibility') openModal('Accessibility & Display', getAccessibilityPanel());
+    else if (target === 'notifications') openModal('Browser Notifications', getNotificationsPanel());
+    else if (target === 'permissions') openModal('Hardware & Permissions', getPermissionsPanel());
+    else if (target === 'voice') openModal('Voice & Speech Tools', getVoicePanel());
+    else if (target === 'terms') openTermsModal();
+    else if (target === 'reset-profile') openModal('Reset Local Profile', getResetPanel());
+  };
+});
+
+// 10. Terms of Use & Analysis Disclaimer Panel
+function openTermsModal() {
+  openModal('Terms of Use & Analysis Disclaimer', getTermsPanel());
+}
+
+function getTermsPanel() {
+  const wrap = element('div', undefined, 'terms-modal-panel');
+
+  const metaTag = element('p', 'Version 1.0.0 · Last Updated: October 15, 2026', 'terms-meta-tag');
+  wrap.append(metaTag);
+
+  const banner = element('div', undefined, 'terms-core-banner');
+  banner.append(
+    element('strong', 'Core Disclaimer: '),
+    element(
+      'span',
+      'Automated assessment only. Results may be incorrect or incomplete. Verify independently before acting. A low score does not guarantee safety.'
+    )
+  );
+  wrap.append(banner);
+
+  const list = element('ul', undefined, 'terms-clause-list');
+  const clauses = [
+    {
+      title: 'Automated Informational Assessments',
+      body: 'ScamShield provides automated informational assessments, not confirmed fraud findings or professional advice.'
+    },
+    {
+      title: 'Potential for Errors',
+      body: 'Analysis can miss scams or incorrectly flag legitimate content.'
+    },
+    {
+      title: 'Score Interpretation (Levels 0–5 & UNABLE)',
+      body: 'Scores 0–5 represent detected warning indicators, not fraud probabilities. 0 does not guarantee safety; 5 does not prove fraud; UNABLE means insufficient assessment.'
+    },
+    {
+      title: 'User Responsibility & Independent Verification',
+      body: 'Users should independently verify information before paying, sharing information, installing software, or accusing anyone. Final decisions remain theirs.'
+    },
+    {
+      title: 'No Guarantee of Prevention or Recovery',
+      body: 'ScamShield cannot guarantee prevention of loss, recovery of funds, or uninterrupted service.'
+    },
+    {
+      title: 'Official External Services',
+      body: 'Reporting links open external official services; ScamShield does not submit complaints.'
+    },
+    {
+      title: 'Statutory Consumer Rights',
+      body: 'Nothing in these terms excludes rights or liabilities that cannot legally be excluded.'
+    }
+  ];
+
+  for (const c of clauses) {
+    const li = element('li');
+    li.append(
+      element('strong', `${c.title}: `),
+      element('span', c.body)
+    );
+    list.append(li);
+  }
+  wrap.append(list);
+
+  const closeBtn = element('button', 'Close', 'btn-secondary modal-close-action');
+  closeBtn.type = 'button';
+  closeBtn.onclick = closeModal;
+  wrap.append(closeBtn);
+
+  return wrap;
+}
+
+// 11. Report Suspected Scam Panel
+function openReportModal(scanResult = currentScanResult) {
+  openModal('Report Suspected Scam', getReportScamPanel(scanResult));
+}
+
+function getReportScamPanel(scanResult) {
+  const wrap = element('div', undefined, 'report-scam-panel');
+
+  // Official Indian Reporting Options Banner
+  const banner = element('div', undefined, 'official-reporting-banner');
+  const badge = element('span', 'Official Indian reporting options', 'report-gov-badge');
+  const disclaimer = element(
+    'p',
+    'You will complete your report on the official website. ScamShield does not submit it.',
+    'report-disclaimer-text'
+  );
+  const note = element(
+    'p',
+    'Keep reporting accessible at every score, including UNABLE; a score is not proof of fraud.',
+    'report-score-note'
+  );
+  banner.append(badge, disclaimer, note);
+  wrap.append(banner);
+
+  // 1. “I lost money”
+  const lostMoneyCard = element('div', undefined, 'report-option-card financial-card');
+  const head1 = element('div', undefined, 'report-option-head');
+  head1.append(
+    element('span', '🚨', 'report-icon'),
+    element('h4', 'I lost money', 'report-option-title')
+  );
+  const desc1 = element(
+    'p',
+    'If you lost money, call 1930 immediately and report at cybercrime.gov.in. Prompt reporting may help authorities act, but recovery is not guaranteed.',
+    'report-option-desc'
+  );
+  const btns1 = element('div', undefined, 'report-btn-group');
+  const callBtn = element('a', 'Call 1930', 'report-call-btn');
+  callBtn.href = 'tel:1930';
+  callBtn.setAttribute('aria-label', 'Call 1930 National Cyber Financial Fraud Helpline');
+
+  const portalBtn = element('a', 'https://cybercrime.gov.in/', 'report-link-btn');
+  portalBtn.href = 'https://cybercrime.gov.in/';
+  portalBtn.target = '_blank';
+  portalBtn.rel = 'noopener noreferrer';
+  portalBtn.setAttribute('aria-label', 'Visit National Cyber Crime Reporting Portal');
+
+  btns1.append(callBtn, portalBtn);
+  lostMoneyCard.append(head1, desc1, btns1);
+  wrap.append(lostMoneyCard);
+
+  // 2. “Suspicious call, SMS or WhatsApp”
+  const commCard = element('div', undefined, 'report-option-card comm-card');
+  const head2 = element('div', undefined, 'report-option-head');
+  head2.append(
+    element('span', '📱', 'report-icon'),
+    element('h4', 'Suspicious call, SMS or WhatsApp', 'report-option-title')
+  );
+  const desc2 = element(
+    'p',
+    'Report suspected fraudulent or harassing calls, SMS, and WhatsApp messages directly to the Department of Telecommunications (DoT) via the official Chakshu facility.',
+    'report-option-desc'
+  );
+  const btns2 = element('div', undefined, 'report-btn-group');
+  const chakshuBtn = element('a', 'https://sancharsaathi.gov.in/sfc/', 'report-link-btn');
+  chakshuBtn.href = 'https://sancharsaathi.gov.in/sfc/';
+  chakshuBtn.target = '_blank';
+  chakshuBtn.rel = 'noopener noreferrer';
+  chakshuBtn.setAttribute('aria-label', 'Visit Sanchar Saathi Chakshu reporting facility');
+
+  btns2.append(chakshuBtn);
+  commCard.append(head2, desc2, btns2);
+  wrap.append(commCard);
+
+  // 3. “Suspicious website or other cybercrime”
+  const webCard = element('div', undefined, 'report-option-card web-card');
+  const head3 = element('div', undefined, 'report-option-head');
+  head3.append(
+    element('span', '🌐', 'report-icon'),
+    element('h4', 'Suspicious website or other cybercrime', 'report-option-title')
+  );
+  const desc3 = element(
+    'p',
+    'For malicious websites, fake profiles, blackmail, phishing links, or general cyber fraud. On the portal, choose the appropriate reporting option (such as "Report Other Cyber Crime").',
+    'report-option-desc'
+  );
+  const btns3 = element('div', undefined, 'report-btn-group');
+  const otherCrimeBtn = element('a', 'https://cybercrime.gov.in/', 'report-link-btn');
+  otherCrimeBtn.href = 'https://cybercrime.gov.in/';
+  otherCrimeBtn.target = '_blank';
+  otherCrimeBtn.rel = 'noopener noreferrer';
+  otherCrimeBtn.setAttribute('aria-label', 'Visit National Cyber Crime Reporting Portal for other cybercrimes');
+
+  btns3.append(otherCrimeBtn);
+  webCard.append(head3, desc3, btns3);
+  wrap.append(webCard);
+
+  // Optional editable incident-summary draft with Copy
+  const draftSection = element('div', undefined, 'report-draft-section');
+  const draftHeader = element('div', undefined, 'report-draft-header');
+  draftHeader.append(
+    element('h4', 'Incident Summary Draft (Optional)', 'report-draft-title'),
+    element('span', 'ScamShield assessment—not official evidence of fraud.', 'report-draft-badge')
+  );
+
+  const privacyNotice = element(
+    'p',
+    'Privacy Notice: This draft contains only scan metadata and warning signs. Original messages, images, profile details, OTPs, passwords, or payment credentials are never automatically included. ScamShield does not send scan data in external URLs or submit reports automatically.',
+    'report-privacy-notice'
+  );
+
+  // Determine scan date, type, warning signs
+  const scanDate = scanResult?.timestamp
+    ? new Date(scanResult.timestamp).toLocaleString()
+    : new Date().toLocaleString();
+  const scanType = scanResult?.scanType || (typeof type !== 'undefined' ? type : 'General');
+
+  let warningSigns = 'None detected';
+  if (scanResult) {
+    if (scanResult.riskLevel === 'UNABLE') {
+      warningSigns = 'Unable to assess (Automated scoring unavailable)';
+    } else if (Array.isArray(scanResult.signals) && scanResult.signals.length > 0) {
+      // Titles only - NEVER include quoted evidence substrings
+      warningSigns = scanResult.signals
+        .map(s => s.title || s.code)
+        .filter(Boolean)
+        .join(', ');
+    } else {
+      warningSigns = 'No configured warning indicators detected';
+    }
+  } else {
+    warningSigns = 'No scan attached';
+  }
+
+  function formatDraft(userNotes = '') {
+    return [
+      'ScamShield assessment—not official evidence of fraud.',
+      '--------------------------------------------------',
+      `Scan Date: ${scanDate}`,
+      `Scan Type: ${scanType}`,
+      `Warning Signs: ${warningSigns}`,
+      `User-Entered Incident Details: ${userNotes.trim() ? userNotes.trim() : '[None provided]'}`
+    ].join('\n');
+  }
+
+  const notesLabel = element('label', 'User-Entered Incident Details (Optional):', 'report-field-label');
+  const notesInput = element('textarea', undefined, 'report-notes-input');
+  notesInput.rows = 2;
+  notesInput.placeholder = 'Enter what happened (e.g., caller claimed to be bank manager, received unexpected link)...';
+
+  const draftLabel = element('label', 'Editable Draft to Copy:', 'report-field-label');
+  const draftTextarea = element('textarea', undefined, 'report-draft-textarea');
+  draftTextarea.rows = 6;
+  draftTextarea.value = formatDraft('');
+  draftTextarea.setAttribute('aria-label', 'Editable incident summary draft');
+
+  notesInput.oninput = () => {
+    draftTextarea.value = formatDraft(notesInput.value);
+  };
+
+  const copyBtn = element('button', 'Copy incident summary', 'btn-secondary report-copy-btn');
+  copyBtn.type = 'button';
+  copyBtn.onclick = async () => {
+    const textToCopy = draftTextarea.value;
+    let copied = false;
+    if (navigator?.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(textToCopy);
+        copied = true;
+      } catch { }
+    }
+    if (!copied) {
+      draftTextarea.select();
+      try {
+        copied = document.execCommand('copy');
+      } catch { }
+    }
+    if (copied) {
+      copyBtn.textContent = '✓ Copied!';
+      setTimeout(() => {
+        copyBtn.textContent = 'Copy incident summary';
+      }, 2000);
+    }
+  };
+
+  draftSection.append(draftHeader, privacyNotice, notesLabel, notesInput, draftLabel, draftTextarea, copyBtn);
+  wrap.append(draftSection);
+
+  return wrap;
+}
+
+if ($('btn-open-edit-profile')) {
+  $('btn-open-edit-profile').onclick = () => openModal('Edit Local Profile', getEditProfilePanel());
+}
+
+if ($('btn-safety-report')) {
+  $('btn-safety-report').onclick = () => openReportModal();
+}
+
+// App Initialization — parse initial hash (supports #scan/TYPE for direct links and refresh)
+navigateFromHash();
+updateAllStats();
+
+// Lifecycle Handlers
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    stopCamera();
+    if (!image && $('upload-area') && !$('upload-area').hidden) {
+      $('image-source-options').hidden = false;
+    }
+  }
+});
+window.addEventListener('beforeunload', stopCamera);
+window.addEventListener('pagehide', stopCamera);
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { });

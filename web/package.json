@@ -1,21 +1,14 @@
 {
-  "name": "scamshield-ai-web",
+  "name": "scamshield-web",
   "version": "1.0.0",
-  "description": "ScamShield AI - AI-Powered Digital Scam Detection & Risk Analysis Web Application",
   "private": true,
-  "workspaces": [
-    "server",
-    "client"
-  ],
-  "scripts": {
-    "dev": "concurrently -n \"SERVER,CLIENT\" -c \"blue,green\" \"npm run dev --workspace=server\" \"npm run dev --workspace=client\"",
-    "dev:server": "npm run dev --workspace=server",
-    "dev:client": "npm run dev --workspace=client",
-    "build": "npm run build --workspace=client && npm run build --workspace=server",
-    "start": "node server/dist/index.js",
-    "check": "npm run check --workspace=server && npm run check --workspace=client"
+  "type": "module",
+  "engines": {
+    "node": ">=22.9"
   },
-  "devDependencies": {
-    "concurrently": "^9.1.2"
+  "scripts": {
+    "build": "node -e \"console.log('Build skipped: static assets served directly')\"",
+    "start": "node --env-file-if-exists=.env server.mjs",
+    "test": "node --test test/*.test.mjs"
   }
 }
