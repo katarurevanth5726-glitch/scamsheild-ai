@@ -97,7 +97,19 @@
         </a>
 
         <div class="header-right">
-          <span id="ai-status" class="status-pill status-ready">Checking…</span>
+          <div class="connectivity-wrapper" id="connectivity-bar" title="Click to view detailed system connectivity">
+            <span id="ai-status" class="status-pill status-ready" role="button" tabindex="0" aria-haspopup="true" aria-expanded="false">
+              <span class="status-dot"></span>
+              <span id="ai-status-text">Checking…</span>
+            </span>
+            <div class="connectivity-popover" id="connectivity-popover" hidden>
+              <div class="conn-pop-head">System Connectivity</div>
+              <div class="conn-row"><span class="conn-dot net"></span> <span>Internet:</span> <strong id="status-net-val">Online</strong></div>
+              <div class="conn-row"><span class="conn-dot srv"></span> <span>Backend Server:</span> <strong id="status-srv-val">Connected</strong></div>
+              <div class="conn-row"><span class="conn-dot ai"></span> <span>Gemini AI:</span> <strong id="status-ai-val">Checking…</strong></div>
+              <div class="conn-row"><span class="conn-dot loc"></span> <span>Local Rules:</span> <strong id="status-loc-val">Ready</strong></div>
+            </div>
+          </div>
           <button type="button" id="btn-header-profile" class="header-icon-btn" aria-label="Open profile and settings" title="Profile & Preferences">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
           </button>
@@ -330,6 +342,237 @@
           <!-- Scanner Form Container -->
           <div class="card scan-input-card">
           <form id="scanform">
+
+            <!-- MODULE 1: UPI & PAYMENT CHECKER DEDICATED UI -->
+            <div id="module-upi-container" class="module-view-panel" hidden>
+              <div class="upi-segmented-nav" role="tablist" aria-label="UPI Input Modes">
+                <button type="button" id="btn-upi-mode-vpa" class="upi-seg-btn active" role="tab" aria-selected="true" data-upi-mode="VPA">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  <span>UPI ID (VPA)</span>
+                </button>
+                <button type="button" id="btn-upi-mode-uri" class="upi-seg-btn" role="tab" aria-selected="false" data-upi-mode="URI">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+                  <span>Payment Link</span>
+                </button>
+                <button type="button" id="btn-upi-mode-receipt" class="upi-seg-btn" role="tab" aria-selected="false" data-upi-mode="RECEIPT">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  <span>Payment Receipt</span>
+                </button>
+              </div>
+
+              <!-- Panel A: UPI ID VPA -->
+              <div id="panel-upi-vpa" class="upi-panel">
+                <div class="module-field-group">
+                  <label for="upi-vpa-input" class="module-field-label">Payee UPI Address (VPA)</label>
+                  <div class="input-with-affix">
+                    <span class="affix-sym">@</span>
+                    <input type="text" id="upi-vpa-input" class="cyber-text-input" placeholder="e.g. merchant@okhdfcbank" autocomplete="off" spellcheck="false">
+                  </div>
+                  <div class="handle-pills-row">
+                    <span class="handle-pills-label">Quick handles:</span>
+                    <button type="button" class="handle-pill-btn" data-handle="okaxis">@okaxis</button>
+                    <button type="button" class="handle-pill-btn" data-handle="okhdfcbank">@okhdfcbank</button>
+                    <button type="button" class="handle-pill-btn" data-handle="paytm">@paytm</button>
+                    <button type="button" class="handle-pill-btn" data-handle="ybl">@ybl</button>
+                    <button type="button" class="handle-pill-btn" data-handle="oksbi">@oksbi</button>
+                    <button type="button" class="handle-pill-btn" data-handle="ibl">@ibl</button>
+                  </div>
+                  <div id="upi-vpa-feedback" class="vpa-validation-pill" hidden></div>
+                  <p class="module-info-note">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                    <span>Format verification only. Does not guarantee registered or active account status without banking network verification.</span>
+                  </p>
+                </div>
+              </div>
+
+              <!-- Panel B: UPI Payment Link (URI) -->
+              <div id="panel-upi-uri" class="upi-panel" hidden>
+                <div class="module-field-group">
+                  <label for="upi-uri-input" class="module-field-label">Paste UPI Payment URI (upi://pay?...)</label>
+                  <input type="text" id="upi-uri-input" class="cyber-text-input mono" placeholder="upi://pay?pa=merchant@bank&pn=Merchant&am=100&cu=INR" autocomplete="off" spellcheck="false">
+                  <div id="upi-uri-params-box" class="params-inspector-card" hidden>
+                    <div class="inspector-badge-title">Decoded Link Parameters</div>
+                    <div class="param-item"><span>Payee Address:</span> <strong id="upi-param-pa">—</strong></div>
+                    <div class="param-item"><span>Payee Name:</span> <strong id="upi-param-pn">—</strong></div>
+                    <div class="param-item"><span>Amount:</span> <strong id="upi-param-am">—</strong></div>
+                    <div class="param-item"><span>Currency:</span> <strong id="upi-param-cu">INR</strong></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Panel C: Payment Receipt -->
+              <div id="panel-upi-receipt" class="upi-panel" hidden>
+                <div class="receipt-dropzone-wrap">
+                  <div class="receipt-disclaimer-alert">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    <span>Visual receipt inspection only. Screenshots can be synthesized by fake payment generators. Never declare a payment authentic based on appearance alone.</span>
+                  </div>
+                  <div id="upi-receipt-dropzone" class="cyber-receipt-dropzone">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    <div>
+                      <strong>Upload Payment Receipt or Confirmation</strong>
+                      <p>PNG, JPEG or WebP · Up to 5 MB</p>
+                    </div>
+                    <button type="button" id="btn-upi-receipt-file" class="btn-secondary small">Browse Receipt</button>
+                    <input type="file" id="upi-receipt-file-input" accept="image/png,image/jpeg,image/webp" hidden>
+                  </div>
+                  <div id="upi-receipt-preview-wrap" class="receipt-preview-display" hidden>
+                    <img id="upi-receipt-preview" alt="Payment receipt preview">
+                    <div class="receipt-preview-actions">
+                      <span class="preview-tag-mini">Receipt image loaded</span>
+                      <button type="button" id="btn-remove-receipt" class="btn-preview-action remove">✕ Remove</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- MODULE 2: URL & LINK ANALYZER DEDICATED UI -->
+            <div id="module-url-container" class="module-view-panel" hidden>
+              <div class="url-analyzer-layout">
+                <div class="url-cyber-bar">
+                  <div class="url-padlock-tag" title="HTTPS Security Protocol">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5" id="url-ssl-lock"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <span id="url-proto-display">https://</span>
+                  </div>
+                  <input type="url" id="url-main-input" class="url-cyber-input" placeholder="example.com/secure-login" autocomplete="off" spellcheck="false">
+                  <div class="ssrf-shield-badge" id="url-ssrf-badge" title="SSRF & Private IP Protection Active">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    <span>SSRF Shield</span>
+                  </div>
+                </div>
+
+                <!-- Live URL Destination Inspector -->
+                <div id="url-parser-card" class="url-destination-inspector" hidden>
+                  <div class="dest-inspector-head">
+                    <span class="inspector-tag-label">Real-Time Destination Inspector</span>
+                    <span id="url-parsed-proto" class="proto-tag-label">HTTPS</span>
+                  </div>
+                  <div class="dest-grid">
+                    <div class="dest-cell">
+                      <span>Target Host:</span>
+                      <strong id="url-parsed-host">—</strong>
+                    </div>
+                    <div class="dest-cell">
+                      <span>Path:</span>
+                      <code id="url-parsed-path">/</code>
+                    </div>
+                    <div class="dest-cell">
+                      <span>SSRF Protection:</span>
+                      <span id="url-parsed-ssrf" class="safe-badge-pill">Private IPs Blocked</span>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- URL Threat Scenarios -->
+                <div class="url-scenarios-row">
+                  <span class="scenarios-title-mini">Test suspicious link scenarios:</span>
+                  <button type="button" class="scenario-link-chip" id="btn-sample-phish" data-sample="https://secure-bank-login.xyz.verify-account.top">🎣 Phishing Login</button>
+                  <button type="button" class="scenario-link-chip" id="btn-sample-ip" data-sample="http://192.0.2.1/bank-update/login">🔢 IP Host Link</button>
+                  <button type="button" class="scenario-link-chip" id="btn-sample-short" data-sample="https://bit.ly/claim-tax-refund">🔗 Shortened Link</button>
+                  <button type="button" class="scenario-link-chip" id="btn-sample-apk" data-sample="https://service-kyc-update.com/online-kyc.apk">📦 APK Download</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- MODULE 3: SMS & MESSAGE ANALYZER DEDICATED UI -->
+            <div id="module-message-container" class="module-view-panel" hidden>
+              <div class="chat-composer-layout">
+                <div class="chat-header-panel">
+                  <div class="chat-simulated-contact">
+                    <div class="chat-avatar-icon">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                    </div>
+                    <div class="chat-sender-fields">
+                      <label for="msg-sender-input" class="chat-sender-meta">Simulated Sender ID (Optional):</label>
+                      <input type="text" id="msg-sender-input" class="chat-sender-box" placeholder="e.g. VM-HDFCBK or +91 98765 43210" maxlength="40">
+                    </div>
+                  </div>
+                  <span class="chat-badge-channel">SMS / WhatsApp / Chat</span>
+                </div>
+
+                <!-- Chat Bubble Container -->
+                <div class="chat-bubble-view">
+                  <div class="chat-bubble-card">
+                    <textarea id="msg-chat-input" class="chat-bubble-editor" rows="4" placeholder="Paste incoming SMS, WhatsApp message, Telegram alert, or urgent notice here..." maxlength="15000"></textarea>
+                    <div class="chat-bubble-statusbar">
+                      <span id="msg-char-counter">0 / 15,000 characters</span>
+                      <button type="button" id="btn-clear-msg" class="chat-clear-btn" title="Clear message text">✕ Clear</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Quick Message Archetypes -->
+                <div class="msg-archetypes-row">
+                  <span class="archetypes-label">Test common fraud patterns:</span>
+                  <div class="archetypes-buttons">
+                    <button type="button" class="msg-chip-btn red" id="btn-chip-power" data-text="Urgent! Your electricity power will be disconnected tonight at 9:30 PM due to unpaid bill. Immediately contact our officer on 9876543210 or install QuickSupport.">⚡ Power Cut</button>
+                    <button type="button" class="msg-chip-btn amber" id="btn-chip-kyc" data-text="Dear customer, your bank account and SIM are blocked today due to pending KYC. Click http://bank-kyc-verify.in to update immediately.">🏦 KYC Block</button>
+                    <button type="button" class="msg-chip-btn green" id="btn-chip-lottery" data-text="Congratulations! You have won ₹25,00,000 in KBC Lucky Draw. Deposit ₹12,500 registration fee to claim your prize money.">🎁 Lottery Prize</button>
+                    <button type="button" class="msg-chip-btn purple" id="btn-chip-job" data-text="Part-time work from home! Earn ₹5,000 daily by liking YouTube videos and completing tasks. Contact on WhatsApp now.">💼 Job Task</button>
+                    <button type="button" class="msg-chip-btn red" id="btn-chip-otp" data-text="Urgent: Your card had an unauthorized debit. To cancel transaction immediately, share the 6-digit OTP sent to your phone.">🔑 OTP Theft</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- MODULE 4: SCREENSHOT & IMAGE ANALYZER DEDICATED UI -->
+            <div id="module-image-container" class="module-view-panel" hidden>
+              <div class="image-forensics-layout">
+                <div class="image-dropzone-hero" id="image-main-dropzone">
+                  <div class="dropzone-reticle" aria-hidden="true">
+                    <div class="reticle-corner tl"></div>
+                    <div class="reticle-corner tr"></div>
+                    <div class="reticle-corner bl"></div>
+                    <div class="reticle-corner br"></div>
+                  </div>
+                  <div class="dropzone-inner-content">
+                    <div class="dropzone-icon-cyber">
+                      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#06B6D4" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    </div>
+                    <h3>Drag &amp; Drop Screenshot or Photo</h3>
+                    <p>Inspect payment receipts, fake bank alerts, chat screenshots, or suspicious notices</p>
+                    <div class="dropzone-actions-dual">
+                      <button type="button" id="btn-image-browse" class="btn-primary small">Browse Image</button>
+                      <button type="button" id="btn-image-camera" class="btn-secondary small">📷 Use Camera</button>
+                    </div>
+                    <span class="dropzone-specs-tag">PNG, JPEG or WebP · Up to 5 MB</span>
+                  </div>
+                </div>
+
+                <div class="image-context-field-wrap">
+                  <label for="image-context-input" class="module-field-label">Context / Source Information (Optional)</label>
+                  <input type="text" id="image-context-input" class="cyber-text-input" placeholder="e.g. Received via WhatsApp from unknown number claiming to be bank manager" maxlength="200">
+                </div>
+
+                <div class="image-disclaimer-box">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#06B6D4" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                  <span>Forensic Image Inspection: Multimodal AI separates visible extracted text from deception assessments. Visual appearance cannot guarantee authenticity.</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- MODULE 5: QR CODE SCANNER DEDICATED UI -->
+            <div id="module-qr-container" class="module-view-panel" hidden>
+              <div class="qr-scanner-layout">
+                <div class="qr-primary-modes">
+                  <button type="button" id="btn-qr-mode-camera" class="qr-mode-tab active" data-qr-mode="camera">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    <span>Scan with Camera</span>
+                  </button>
+                  <button type="button" id="btn-qr-mode-upload" class="qr-mode-tab" data-qr-mode="upload">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                    <span>Upload QR Image</span>
+                  </button>
+                </div>
+
+                <div id="qr-action-guide" class="qr-instruction-card">
+                  <span class="qr-tech-badge">Instant Client-Side QR Detection</span>
+                  <p>QR codes are safely decoded locally via jsQR. Invalid images without readable QR codes are strictly rejected before analysis.</p>
+                </div>
+              </div>
+            </div>
+
             <!-- Image / Photo / QR Upload Area -->
             <div id="upload-area" hidden>
               <div class="upload-label-group">
