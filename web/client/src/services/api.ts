@@ -18,7 +18,8 @@ export interface HealthStatus {
 }
 
 export class ApiService {
-  private baseUrl = '/api';
+  public static readonly PRODUCTION_API_BASE = 'https://scamsheild-ai-jhga.onrender.com';
+  private baseUrl = (typeof window !== 'undefined' && window.location && (window.location.protocol === 'http:' || window.location.protocol === 'https:') && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.hostname === '[::1]') && window.location.origin && window.location.origin !== 'null') ? `${window.location.origin.replace(/\/+$/, '')}/api` : `${ApiService.PRODUCTION_API_BASE}/api`;
 
   public async checkHealth(): Promise<HealthStatus> {
     try {

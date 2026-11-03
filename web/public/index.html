@@ -3,9 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#050A12">
+  <meta name="theme-color" content="#050817">
   <meta name="description" content="Check messages, links, screenshots, QR codes and payment requests for scam indicators.">
   <title>ScamShield AI • Detect. Understand. Stay Safe.</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/branding/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/branding/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/branding/apple-touch-icon.png">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/style.css">
@@ -13,6 +16,16 @@
   <script src="/app.js" defer></script>
 </head>
 <body>
+  <!-- Desktop / App Launch Cyberpunk Splash Screen -->
+  <div id="app-splash" class="app-splash" aria-hidden="true">
+    <div class="splash-inner">
+      <div class="splash-glow"></div>
+      <img src="/assets/branding/logo-full.png" class="splash-logo" alt="SCAMSHIELD AI">
+      <div class="splash-loader"><div class="splash-loader-bar"></div></div>
+      <div class="splash-tagline">DETECT • UNDERSTAND • STAY SAFE</div>
+    </div>
+  </div>
+
   <div class="app-container">
 
     <!-- Demo Mode Active Notice Banner -->
@@ -28,10 +41,7 @@
     <section id="welcome" class="page welcome-page" hidden>
       <div class="welcome-hero">
         <div class="welcome-shield-ring">
-          <svg class="welcome-shield-icon" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            <path d="M9 12l2 2 4-4" stroke="#60A5FA" stroke-width="2"/>
-          </svg>
+          <img src="/assets/branding/logo-symbol-transparent.png" class="welcome-brand-img" alt="ScamShield AI Official Emblem" width="100" height="100">
         </div>
         <div class="welcome-badge">SCAMSHIELD AI</div>
         <h1 class="welcome-title">Detect. Understand.<br><span>Stay Safe.</span></h1>
@@ -85,14 +95,11 @@
       <header class="app-header">
         <a class="brand" href="#home">
           <div class="brand-icon-wrap">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-              <path d="M9 12l2 2 4-4" stroke="#60A5FA"/>
-            </svg>
+            <img src="/assets/branding/logo-symbol-transparent-64.png" class="brand-logo-img" alt="ScamShield AI Emblem" width="36" height="36">
           </div>
           <div class="brand-text">
-            <span class="brand-title">ScamShield</span>
-            <span class="brand-sub">YOUR DIGITAL SAFETY COMPANION</span>
+            <span class="brand-title">SCAMSHIELD AI</span>
+            <span class="brand-sub">DETECT • UNDERSTAND • STAY SAFE</span>
           </div>
         </a>
 
@@ -120,8 +127,11 @@
       <section id="home" class="page">
         <!-- Hero Card -->
         <div class="card hero-card">
+          <div class="hero-brand-backdrop" aria-hidden="true">
+            <img src="/assets/branding/logo-symbol-transparent.png" alt="" class="hero-brand-watermark">
+          </div>
           <div class="hero-content">
-            <span class="hero-badge">FRAUD PREVENTION ASSISTANT</span>
+            <span class="hero-badge">CYBERPUNK DEFENSE ENGINE</span>
             <h1 class="hero-title">Stay Safe, Stay Protected</h1>
             <p class="hero-text">Verify suspicious links, messages, payments and QR codes in seconds before sharing data or money.</p>
             <button type="button" id="btn-hero-scan" class="btn-primary">
@@ -238,7 +248,10 @@
         <!-- SCAN SELECTOR VIEW: shown by default; hidden when a scanner sub-route is active -->
         <div id="scan-selector-view">
           <div class="page-head">
-            <span class="eyebrow">SCAN CENTER</span>
+            <div class="page-head-brand-row">
+              <img src="/assets/branding/logo-symbol-transparent-64.png" alt="" class="page-head-mini-logo" width="28" height="28">
+              <span class="eyebrow">SCAN CENTER • THREAT LABS</span>
+            </div>
             <h1>Security Scan Center</h1>
             <p class="intro">Select an analyzer below to examine signals, verify destinations or review scam indicators.</p>
           </div>
@@ -745,11 +758,8 @@
       <section id="safety" class="page" hidden>
         <div class="page-head">
           <div class="head-icon-row">
-            <div class="icon-bubble green">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                <polyline points="9 11 12 14 22 4"/>
-              </svg>
+            <div class="icon-bubble green brand-bubble">
+              <img src="/assets/branding/logo-symbol-transparent-64.png" alt="Safety Emblem" class="head-bubble-img" width="30" height="30">
             </div>
             <div>
               <span class="eyebrow">SAFETY DEFENSE GUIDE</span>
@@ -911,10 +921,8 @@
       <section id="history" class="page" hidden>
         <div class="page-head">
           <div class="head-icon-row">
-            <div class="icon-bubble blue">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-              </svg>
+            <div class="icon-bubble blue brand-bubble">
+              <img src="/assets/branding/logo-symbol-transparent-64.png" alt="History Emblem" class="head-bubble-img" width="30" height="30">
             </div>
             <div class="head-title-flex">
               <div>
@@ -975,10 +983,8 @@
         <!-- Header -->
         <div class="page-head">
           <div class="head-icon-row">
-            <div class="icon-bubble purple">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
-              </svg>
+            <div class="icon-bubble purple brand-bubble">
+              <img src="/assets/branding/logo-symbol-transparent-64.png" alt="Profile Emblem" class="head-bubble-img" width="30" height="30">
             </div>
             <div>
               <span class="eyebrow">SETTINGS & PREFERENCES</span>
@@ -1260,6 +1266,15 @@
           <div class="section-head">
             <h2 id="about-section-title">About & Resources</h2>
             <span class="section-sub" id="about-section-sub">Security guidelines & app details</span>
+          </div>
+
+          <!-- Official Brand Identity Showcase -->
+          <div class="card about-brand-card">
+            <img src="/assets/branding/logo-full.png" alt="SCAMSHIELD AI Official Brand Logo" class="about-brand-img">
+            <div class="about-brand-meta">
+              <span class="about-brand-badge">OFFICIAL BRAND IDENTITY</span>
+              <p class="about-brand-tagline">DETECT • UNDERSTAND • STAY SAFE</p>
+            </div>
           </div>
 
           <div class="about-accordions">

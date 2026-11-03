@@ -52,11 +52,32 @@ export const logGeminiDiagnostic = ({category, status, model}) => {
   console.error(entry);
   return entry;
 };
+export const isAllowedOrigin = (rawOrigin, host) => {
+  if (!rawOrigin) return true;
+  if (rawOrigin === `http://${host}` || rawOrigin === `https://${host}`) return true;
+  if (rawOrigin === 'https://scamsheild-ai-jhga.onrender.com') return true;
+  if (rawOrigin === 'null' || rawOrigin.startsWith('file://') || rawOrigin.startsWith('app://') || rawOrigin.startsWith('capacitor://') || rawOrigin.startsWith('tauri://')) return true;
+  if (/^https?:\/\/(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i.test(rawOrigin)) return true;
+  return false;
+};
 export const server = http.createServer(async (req,res) => {
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');
-  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
+  res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://scamsheild-ai-jhga.onrender.com http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
   try {
     const url = new URL(req.url,'http://localhost');
+    const rawOrigin = req.headers.origin ? req.headers.origin.replace(/\/+$/, '') : null;
+    const host = req.headers.host ? req.headers.host.toLowerCase() : '';
+    if (rawOrigin && isAllowedOrigin(rawOrigin, host)) {
+      res.setHeader('Access-Control-Allow-Origin', rawOrigin);
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept');
+      res.setHeader('Vary', 'Origin');
+    }
+    if (req.method === 'OPTIONS' && (url.pathname === '/api/analyze' || url.pathname === '/api/status')) {
+      if (rawOrigin && !isAllowedOrigin(rawOrigin, host)) return json(res, 403, { error: 'Cross-origin requests are not allowed.' });
+      res.writeHead(204);
+      return res.end();
+    }
     if (url.pathname === '/api/status' && req.method === 'GET') {
       return json(res, 200, {
         aiConfigured: !!key,
@@ -67,9 +88,7 @@ export const server = http.createServer(async (req,res) => {
       });
     }
     if (url.pathname === '/api/analyze' && req.method === 'POST') {
-      const rawOrigin = req.headers.origin ? req.headers.origin.replace(/\/+$/, '') : null;
-      const host = req.headers.host ? req.headers.host.toLowerCase() : '';
-      if (rawOrigin && rawOrigin !== `http://${host}` && rawOrigin !== `https://${host}`) return json(res,403,{error:'Cross-origin requests are not allowed.'});
+      if (rawOrigin && !isAllowedOrigin(rawOrigin, host)) return json(res,403,{error:'Cross-origin requests are not allowed.'});
       const now=Date.now(),ip=req.socket.remoteAddress, bucket=buckets.get(ip);
       if (!bucket || now-bucket.start>60000) buckets.set(ip,{start:now,count:1});
       else if (++bucket.count>20) return json(res,429,{error:'Too many scans. Try again in a minute.'});

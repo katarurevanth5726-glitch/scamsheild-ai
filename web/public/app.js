@@ -6,9 +6,91 @@ const on = (idOrEl, event, handler) => {
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
 
-const API_BASE = (typeof window !== 'undefined' && window.location && window.location.origin) ? window.location.origin : '';
+const PRODUCTION_API_BASE = 'https://scamsheild-ai-jhga.onrender.com';
+
+function detectDesktopRuntime() {
+  if (typeof window === 'undefined') return 'server';
+  const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+  if (/Electron\//i.test(ua) || (window.process && window.process.versions && window.process.versions.electron)) {
+    return 'Electron';
+  }
+  if (window.__TAURI__ || /^tauri:/i.test(window.location?.protocol || '')) {
+    return 'Tauri WebView';
+  }
+  if (window.chrome && window.chrome.webview) {
+    return 'WebView2';
+  }
+  if (window.location?.protocol === 'file:') {
+    return 'Desktop File Runtime';
+  }
+  const isStandalonePwa =
+    (typeof window.matchMedia === 'function' && (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: window-controls-overlay)').matches
+    )) ||
+    (typeof navigator !== 'undefined' && navigator.standalone === true);
+  if (isStandalonePwa) {
+    return 'Standalone Desktop PWA';
+  }
+  return 'Browser';
+}
+
+function resolveApiBase() {
+  if (typeof window === 'undefined' || !window.location) {
+    return PRODUCTION_API_BASE;
+  }
+  const { protocol, hostname, origin } = window.location;
+  const isLocalDev =
+    (protocol === 'http:' || protocol === 'https:') &&
+    (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]');
+  if (isLocalDev && origin && origin !== 'null') {
+    return origin.replace(/\/+$/, '');
+  }
+  return PRODUCTION_API_BASE;
+}
+
+const DESKTOP_RUNTIME = detectDesktopRuntime();
+const API_BASE = resolveApiBase();
 const ANALYZE_ENDPOINT = `${API_BASE}/api/analyze`;
 const STATUS_ENDPOINT = `${API_BASE}/api/status`;
+
+async function fetchApi(path, options = {}) {
+  const primaryEndpoint = path === '/api/analyze' ? ANALYZE_ENDPOINT : path === '/api/status' ? STATUS_ENDPOINT : `${API_BASE}${path}`;
+  try {
+    const res = await fetch(primaryEndpoint, options);
+    return { res, endpoint: primaryEndpoint };
+  } catch (primaryErr) {
+    if (
+      API_BASE !== PRODUCTION_API_BASE &&
+      primaryErr?.name !== 'TimeoutError' &&
+      primaryErr?.name !== 'AbortError'
+    ) {
+      const fallbackEndpoint = `${PRODUCTION_API_BASE}${path}`;
+      try {
+        const res = await fetch(fallbackEndpoint, options);
+        return { res, endpoint: fallbackEndpoint };
+      } catch (fallbackErr) {
+        fallbackErr.endpoint = fallbackEndpoint;
+        fallbackErr.primaryEndpoint = primaryEndpoint;
+        throw fallbackErr;
+      }
+    }
+    primaryErr.endpoint = primaryEndpoint;
+    throw primaryErr;
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.__SCAMSHIELD_RUNTIME__ = {
+    desktopRuntime: DESKTOP_RUNTIME,
+    href: window.location?.href || '',
+    origin: window.location?.origin || '',
+    apiBase: API_BASE,
+    productionApiBase: PRODUCTION_API_BASE,
+    analyzeEndpoint: ANALYZE_ENDPOINT,
+    statusEndpoint: STATUS_ENDPOINT
+  };
+}
 
 let prefs = {
   name: '',
@@ -1115,8 +1197,7 @@ function clearImage() {
   }
 }
 
-async function handleFileInput(inputEl, sourceName) {
-  const file = inputEl.files?.[0];
+async function handleImageFile(file, sourceName = 'gallery') {
   if (!file) return;
   if (file.size > 5000000 || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
     $('error').textContent = 'Use a PNG, JPEG or WebP image up to 5 MB.';
@@ -1174,6 +1255,12 @@ async function handleFileInput(inputEl, sourceName) {
       $('error').textContent = 'This image could not be read.';
     }
   }
+}
+
+async function handleFileInput(inputEl, sourceName) {
+  const file = inputEl.files?.[0];
+  if (!file) return;
+  await handleImageFile(file, sourceName);
 }
 
 // Camera & file input bindings
@@ -1506,7 +1593,24 @@ on('sample', 'click', () => {
     const sampleVal = samples[type] || '';
     $('content').value = sampleVal;
     if ($('chars')) $('chars').textContent = `${sampleVal.length.toLocaleString()} / 15,000`;
-    if (type === 'QR_CODE') {
+    if (type === 'URL' && $('url-main-input')) {
+      $('url-main-input').value = sampleVal;
+      $('url-main-input').dispatchEvent(new Event('input'));
+    } else if (type === 'MESSAGE' && $('msg-chat-input')) {
+      $('msg-chat-input').value = sampleVal;
+      $('msg-chat-input').dispatchEvent(new Event('input'));
+    } else if (type === 'PAYMENT') {
+      if (currentUpiMode === 'URI' && $('upi-uri-input')) {
+        $('upi-uri-input').value = 'upi://pay?pa=refund.customercare@icici&pn=Support&am=500&cu=INR';
+        $('upi-uri-input').dispatchEvent(new Event('input'));
+      } else if ($('upi-vpa-input')) {
+        switchUpiMode('VPA');
+        $('upi-vpa-input').value = sampleVal;
+        $('upi-vpa-input').dispatchEvent(new Event('input'));
+      }
+    } else if (type === 'IMAGE' && $('image-context-input')) {
+      $('image-context-input').value = sampleVal;
+    } else if (type === 'QR_CODE') {
       if ($('qr-decoded-box')) $('qr-decoded-box').hidden = false;
       if ($('qr-decoded-content')) $('qr-decoded-content').textContent = sampleVal;
       if ($('error')) $('error').textContent = '';
@@ -1718,6 +1822,9 @@ on('scanform', 'submit', async event => {
   } else if (type === 'MESSAGE' && $('msg-chat-input')) {
     const msgVal = $('msg-chat-input').value.trim();
     if (msgVal) $('content').value = msgVal;
+  } else if (type === 'IMAGE' && $('image-context-input')) {
+    const ctxVal = $('image-context-input').value.trim();
+    if (ctxVal) $('content').value = ctxVal;
   }
 
   const content = $('content') ? $('content').value.trim() : '';
@@ -1774,8 +1881,9 @@ on('scanform', 'submit', async event => {
     // For QR_CODE: content was decoded locally, do not send image to prevent Gemini guessing pixels
     const imagePayload = (type === 'QR_CODE') ? undefined : image;
     let res;
+    let targetEndpoint = ANALYZE_ENDPOINT;
     try {
-      res = await fetch(ANALYZE_ENDPOINT, {
+      const apiCall = await fetchApi('/api/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -1789,14 +1897,18 @@ on('scanform', 'submit', async event => {
         }),
         signal: AbortSignal.timeout(45000)
       });
+      res = apiCall.res;
+      targetEndpoint = apiCall.endpoint;
     } catch (fetchErr) {
-      if (fetchErr.name === 'TimeoutError') {
-        throw new Error('Request Timeout: The analysis server took longer than 45 seconds to respond. Please try again.');
+      const failedUrl = fetchErr?.endpoint || ANALYZE_ENDPOINT;
+      const errDetail = fetchErr?.message ? ` (${fetchErr.message})` : '';
+      if (fetchErr.name === 'TimeoutError' || fetchErr.name === 'AbortError') {
+        throw new Error(`Request Timeout: The analysis server at ${failedUrl} took longer than 45 seconds to respond${errDetail}.`);
       }
       if (typeof navigator !== 'undefined' && !navigator.onLine) {
-        throw new Error('Network Connection Failure: You are currently offline. Check your internet connection.');
+        throw new Error(`Network Connection Failure: Offline while requesting ${failedUrl}${errDetail}. Check your internet connection.`);
       }
-      throw new Error(`Network Connection Failure: Unable to reach analysis server at ${ANALYZE_ENDPOINT}. Verify your connection or backend server status.`);
+      throw new Error(`Network Connection Failure: Unable to reach ${failedUrl}${errDetail}.`);
     }
 
     if (!res.ok) {
@@ -1806,32 +1918,33 @@ on('scanform', 'submit', async event => {
         serverErrorMsg = errJson.error || errJson.message || '';
       } catch {
         try {
-          serverErrorMsg = await res.text();
+          serverErrorMsg = (await res.text()).slice(0, 300).trim();
         } catch { }
       }
 
+      const statusPrefix = `HTTP ${res.status}${res.statusText ? ' ' + res.statusText : ''}`;
       if (res.status === 400) {
-        throw new Error(serverErrorMsg || 'Validation Error (HTTP 400): The submitted content or image format is invalid.');
+        throw new Error(serverErrorMsg ? `${statusPrefix}: ${serverErrorMsg}` : `${statusPrefix}: Validation Error — the submitted content or image format is invalid.`);
       }
       if (res.status === 403) {
-        throw new Error(serverErrorMsg || 'Access Forbidden (HTTP 403): Request was rejected by server origin policy.');
+        throw new Error(serverErrorMsg ? `${statusPrefix}: ${serverErrorMsg}` : `${statusPrefix}: Access Forbidden — request was rejected by server origin policy.`);
       }
       if (res.status === 413) {
-        throw new Error(serverErrorMsg || 'File Too Large (HTTP 413): The image or request payload exceeds the maximum 5 MB limit. Please compress or resize the file.');
+        throw new Error(serverErrorMsg ? `${statusPrefix}: ${serverErrorMsg}` : `${statusPrefix}: File Too Large — the image or request payload exceeds the maximum 5 MB limit.`);
       }
       if (res.status === 415) {
-        throw new Error('Unsupported Media (HTTP 415): Server requires application/json content.');
+        throw new Error(serverErrorMsg ? `${statusPrefix}: ${serverErrorMsg}` : `${statusPrefix}: Unsupported Media — server requires application/json content.`);
       }
       if (res.status === 429) {
-        throw new Error(serverErrorMsg || 'Rate Limited (HTTP 429): Too many scan requests from your IP. Please wait a minute before scanning again.');
+        throw new Error(serverErrorMsg ? `${statusPrefix}: ${serverErrorMsg}` : `${statusPrefix}: Rate Limited — too many scan requests from your IP. Please wait a minute before scanning again.`);
       }
       if (res.status === 502 || res.status === 504) {
-        throw new Error(`Gateway Error (HTTP ${res.status}): Render backend service is currently waking up, unreachable, or timed out.`);
+        throw new Error(`${statusPrefix}: Gateway Error — backend service at ${targetEndpoint} is waking up, unreachable, or timed out.`);
       }
       if (res.status >= 500) {
-        throw new Error(serverErrorMsg || `Server Error (HTTP ${res.status}): Internal server error during analysis. Please try again.`);
+        throw new Error(serverErrorMsg ? `${statusPrefix}: ${serverErrorMsg}` : `${statusPrefix}: Internal server error during analysis at ${targetEndpoint}.`);
       }
-      throw new Error(serverErrorMsg || `HTTP ${res.status} Analysis Error`);
+      throw new Error(serverErrorMsg ? `${statusPrefix}: ${serverErrorMsg}` : `${statusPrefix} Analysis Error from ${targetEndpoint}`);
     }
 
     let r;
@@ -1882,7 +1995,11 @@ function renderHistory() {
 
   if (!allActive.length) {
     const emptyBox = element('div', undefined, 'empty-history-box');
+    const brandIcon = element('img', undefined, 'empty-state-shield');
+    brandIcon.src = '/assets/branding/logo-symbol-transparent-64.png';
+    brandIcon.alt = 'ScamShield AI';
     emptyBox.append(
+      brandIcon,
       element('p', 'No scans saved yet on this browser.'),
       element('small', 'Checks you perform with history enabled will appear here.')
     );
@@ -1893,7 +2010,11 @@ function renderHistory() {
   const filtered = getFilteredHistory();
   if (!filtered.length) {
     const noMatchBox = element('div', undefined, 'empty-history-box');
+    const brandIcon = element('img', undefined, 'empty-state-shield');
+    brandIcon.src = '/assets/branding/logo-symbol-transparent-64.png';
+    brandIcon.alt = 'ScamShield AI';
     noMatchBox.append(
+      brandIcon,
       element('p', 'No matching scan reports found.'),
       element('small', 'Try adjusting your search terms or active filter chips.')
     );
@@ -2039,22 +2160,7 @@ if (!SpeechAPI) {
   });
 }
 
-// API Server Status
-fetch(STATUS_ENDPOINT).then(r => r.json()).then(s => {
-  if ($('ai-status')) {
-    $('ai-status').textContent = s.aiConfigured ? '● AI Ready' : '● Local Rules Only';
-    $('ai-status').className = `status-pill ${s.aiConfigured ? 'status-ready' : 'status-local'}`;
-  }
-  if ($('tool-gemini-status')) {
-    $('tool-gemini-status').textContent = s.aiConfigured ? '● Configured (Optional)' : '● Not Configured';
-    $('tool-gemini-status').className = `tool-state ${s.aiConfigured ? 'active' : ''}`;
-  }
-}).catch(() => {
-  if ($('ai-status')) {
-    $('ai-status').textContent = '● Offline';
-    $('ai-status').className = 'status-pill status-local';
-  }
-});
+// API Server Status (handled via updateConnectivityStatus using STATUS_ENDPOINT)
 
 let lastActiveElement = null;
 
@@ -3201,37 +3307,52 @@ async function updateConnectivityStatus() {
   }
 
   try {
-    const res = await fetch(STATUS_ENDPOINT);
-    if (res.ok) {
-      const data = await res.json();
-      if ($('status-srv-val')) {
-        $('status-srv-val').textContent = 'Connected';
-        $('status-srv-val').style.color = '#10B981';
-      }
-      if ($('status-ai-val')) {
-        const aiText = data.aiConfigured ? `Active (${data.model || 'gemini-3.8-flash'})` : 'Not Configured';
-        $('status-ai-val').textContent = aiText;
-        $('status-ai-val').style.color = data.aiConfigured ? '#8B5CF6' : '#94A3B8';
-      }
-      if ($('status-loc-val')) {
-        $('status-loc-val').textContent = 'Ready (Local Rules)';
-        $('status-loc-val').style.color = '#06B6D4';
-      }
-      if ($('ai-status-text')) {
-        $('ai-status-text').textContent = data.aiConfigured ? 'AI Active' : 'Local Rules Ready';
-      }
+    const { res } = await fetchApi('/api/status');
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
     }
-  } catch {
+    const data = await res.json();
     if ($('status-srv-val')) {
-      $('status-srv-val').textContent = 'Offline / Local Only';
+      $('status-srv-val').textContent = 'Connected';
+      $('status-srv-val').style.color = '#10B981';
+    }
+    if ($('status-ai-val')) {
+      const aiText = data.aiConfigured ? `Active (${data.model || 'gemini-3.8-flash'})` : 'Not Configured';
+      $('status-ai-val').textContent = aiText;
+      $('status-ai-val').style.color = data.aiConfigured ? '#8B5CF6' : '#94A3B8';
+    }
+    if ($('status-loc-val')) {
+      $('status-loc-val').textContent = 'Ready (Local Rules)';
+      $('status-loc-val').style.color = '#06B6D4';
+    }
+    if ($('ai-status')) {
+      $('ai-status').className = `status-pill ${data.aiConfigured ? 'status-ready' : 'status-local'}`;
+    }
+    if ($('ai-status-text')) {
+      $('ai-status-text').textContent = data.aiConfigured ? 'AI Ready' : 'Local Rules Only';
+    } else if ($('ai-status')) {
+      $('ai-status').textContent = data.aiConfigured ? '● AI Ready' : '● Local Rules Only';
+    }
+    if ($('tool-gemini-status')) {
+      $('tool-gemini-status').textContent = data.aiConfigured ? '● Configured (Optional)' : '● Not Configured';
+      $('tool-gemini-status').className = `tool-state ${data.aiConfigured ? 'active' : ''}`;
+    }
+  } catch (statusErr) {
+    if ($('status-srv-val')) {
+      $('status-srv-val').textContent = statusErr?.message ? `Unreachable (${statusErr.message})` : 'Offline / Local Only';
       $('status-srv-val').style.color = '#F59E0B';
     }
     if ($('status-ai-val')) {
       $('status-ai-val').textContent = 'Unavailable';
       $('status-ai-val').style.color = '#94A3B8';
     }
+    if ($('ai-status')) {
+      $('ai-status').className = 'status-pill status-local';
+    }
     if ($('ai-status-text')) {
       $('ai-status-text').textContent = isOnline ? 'Local Engine' : 'Offline';
+    } else if ($('ai-status')) {
+      $('ai-status').textContent = '● Offline';
     }
   }
 }
@@ -3259,11 +3380,23 @@ function initConnectivityMonitor() {
   });
 }
 
+function dismissSplash() {
+  const splash = $('app-splash');
+  if (!splash) return;
+  setTimeout(() => {
+    splash.classList.add('fade-out');
+    setTimeout(() => {
+      splash.hidden = true;
+    }, 450);
+  }, 350);
+}
+
 // App Initialization — parse initial hash (supports #scan/TYPE for direct links and refresh)
 initModuleInteractions();
 initConnectivityMonitor();
 navigateFromHash();
 updateAllStats();
+dismissSplash();
 
 // Lifecycle Handlers
 document.addEventListener('visibilitychange', () => {
@@ -3277,4 +3410,8 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('beforeunload', stopCamera);
 window.addEventListener('pagehide', stopCamera);
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { });
+if ('serviceWorker' in navigator && (window.location?.protocol === 'http:' || window.location?.protocol === 'https:')) {
+  navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(reg => {
+    reg.update().catch(() => {});
+  }).catch(() => {});
+}

@@ -1,1 +1,57 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192"><rect width="192" height="192" rx="40" fill="#123b34"/><path d="M96 33 145 53v44c0 30-24 49-49 62-25-13-49-32-49-62V53Z" fill="none" stroke="#c1e6bc" stroke-width="9"/><path d="m70 94 18 18 36-40" fill="none" stroke="#c1e6bc" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="shieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C026FF"/>
+      <stop offset="50%" stop-color="#7C3AED"/>
+      <stop offset="100%" stop-color="#00E5FF"/>
+    </linearGradient>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#090D1B"/>
+      <stop offset="100%" stop-color="#050817"/>
+    </linearGradient>
+    <linearGradient id="sGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="50%" stop-color="#E0E7FF"/>
+      <stop offset="100%" stop-color="#A5B4FC"/>
+    </linearGradient>
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="10" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+  <!-- Background -->
+  <rect width="512" height="512" rx="100" fill="url(#bgGrad)"/>
+  <rect width="504" height="504" x="4" y="4" rx="96" fill="none" stroke="url(#shieldGrad)" stroke-width="3" opacity="0.4"/>
+  
+  <!-- Outer Orbit Ring -->
+  <ellipse cx="256" cy="235" rx="190" ry="50" fill="none" stroke="url(#shieldGrad)" stroke-width="6" opacity="0.75" transform="rotate(-15 256 235)" filter="url(#glow)"/>
+  
+  <!-- Main Cyberpunk Shield -->
+  <path d="M256 60 L395 125 V255 C395 348 256 425 256 425 C256 425 117 348 117 255 V125 Z" fill="#090D1B" stroke="url(#shieldGrad)" stroke-width="14" stroke-linejoin="round" filter="url(#glow)"/>
+  
+  <!-- Inner Shield Glow & Globe grid lines -->
+  <path d="M256 85 L370 140 V248 C370 324 256 390 256 390 C256 390 142 324 142 248 V140 Z" fill="#060A1A" stroke="#00E5FF" stroke-width="2" opacity="0.5"/>
+  <ellipse cx="256" cy="180" rx="65" ry="65" fill="none" stroke="#7C3AED" stroke-width="2" opacity="0.4" stroke-dasharray="4 4"/>
+  <ellipse cx="256" cy="180" rx="35" ry="65" fill="none" stroke="#00E5FF" stroke-width="1.5" opacity="0.3"/>
+  
+  <!-- Metallic S Symbol -->
+  <path d="M305 160 C305 135 285 125 256 125 C220 125 200 142 200 168 C200 205 242 215 268 226 C298 238 316 254 316 288 C316 325 286 345 250 345 C208 345 190 322 190 295 L225 293 C226 310 236 320 252 320 C270 320 282 308 282 290 C282 268 254 256 226 244 C198 232 168 214 168 174 C168 138 198 100 254 100 C302 100 338 126 338 160 Z" fill="url(#sGrad)" filter="url(#glow)"/>
+  
+  <!-- AI Chip Badge at Shield Base -->
+  <rect x="234" y="348" width="44" height="34" rx="6" fill="#090D1B" stroke="#00E5FF" stroke-width="3"/>
+  <line x1="240" y1="344" x2="240" y2="348" stroke="#00E5FF" stroke-width="2"/>
+  <line x1="248" y1="344" x2="248" y2="348" stroke="#00E5FF" stroke-width="2"/>
+  <line x1="256" y1="344" x2="256" y2="348" stroke="#00E5FF" stroke-width="2"/>
+  <line x1="264" y1="344" x2="264" y2="348" stroke="#00E5FF" stroke-width="2"/>
+  <line x1="272" y1="344" x2="272" y2="348" stroke="#00E5FF" stroke-width="2"/>
+  <line x1="240" y1="382" x2="240" y2="386" stroke="#00E5FF" stroke-width="2"/>
+  <line x1="248" y1="382" x2="248" y2="386" stroke="#00E5FF" stroke-width="2"/>
+  <line x1="256" y1="382" x2="256" y2="386" stroke="#00E5FF" stroke-width="2"/>
+  <line x1="264" y1="382" x2="264" y2="386" stroke="#00E5FF" stroke-width="2"/>
+  <line x1="272" y1="382" x2="272" y2="386" stroke="#00E5FF" stroke-width="2"/>
+  <text x="256" y="371" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="14" font-weight="900" fill="#00E5FF" text-anchor="middle" letter-spacing="1">AI</text>
+  
+  <!-- Security Checkmark Shield Mini Badge -->
+  <path d="M375 110 L415 130 V165 C415 195 375 215 375 215 C375 215 335 195 335 165 V130 Z" fill="#090D1B" stroke="#00E5FF" stroke-width="4"/>
+  <polyline points="355 160 370 175 395 145" fill="none" stroke="#00E5FF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
