@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://scamsheild-ai-jhga.onrender.com/sitemap.xml

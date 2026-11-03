@@ -304,7 +304,21 @@ export const server = http.createServer(async (req,res) => {
     const pathname=decodeURIComponent(url.pathname), file=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
     if(!file.startsWith(root+path.sep))return json(res,403,{error:'Forbidden.'});
     let bytes;try{bytes=await readFile(file);}catch{return json(res,404,{error:'Not found.'});}
-    const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'}[path.extname(file)]||'application/octet-stream';
+    const mime={
+      '.html':'text/html',
+      '.css':'text/css',
+      '.js':'text/javascript',
+      '.svg':'image/svg+xml',
+      '.webmanifest':'application/manifest+json',
+      '.xml':'application/xml',
+      '.txt':'text/plain',
+      '.ico':'image/x-icon',
+      '.png':'image/png',
+      '.jpg':'image/jpeg',
+      '.jpeg':'image/jpeg',
+      '.webp':'image/webp',
+      '.json':'application/json'
+    }[path.extname(file)]||'application/octet-stream';
     res.writeHead(200,{'Content-Type':mime,'Cache-Control':file.endsWith('sw.js')?'no-cache':'no-cache'});res.end(req.method==='HEAD'?undefined:bytes);
   }catch(error){json(res,error.message?.startsWith('Enter ')?400:500,{error:error.message?.startsWith('Enter ')?error.message:'Unable to process this request.'});}
 });
