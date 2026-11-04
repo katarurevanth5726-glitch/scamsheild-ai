@@ -285,7 +285,7 @@ button, a {
   display: block;
 }
 
-h1 {
+h1, .page-title {
   font-size: 26px;
   font-weight: 700;
   letter-spacing: -0.5px;
@@ -4588,6 +4588,293 @@ mark.threat-highlight {
   margin-bottom: 10px;
   opacity: 0.9;
   filter: drop-shadow(0 0 10px rgba(124, 58, 237, 0.5));
+}
+
+/* ==========================================================================
+   HOMEPAGE SEO OPTIMIZATION & ENHANCED SECTIONS
+   ========================================================================== */
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 14px;
+}
+
+.seo-features-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.seo-feature-card {
+  background: linear-gradient(135deg, rgba(9, 13, 27, 0.95), rgba(15, 23, 46, 0.85));
+  border: 1px solid rgba(124, 58, 237, 0.25);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  transition: all 0.2s ease;
+}
+
+.seo-feature-card:hover {
+  border-color: rgba(0, 229, 255, 0.45);
+  box-shadow: 0 8px 30px rgba(5, 8, 23, 0.8), 0 0 16px rgba(0, 229, 255, 0.15);
+  transform: translateY(-2px);
+}
+
+.feature-card-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.feature-eyebrow {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  color: #00E5FF;
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 2px;
+}
+
+.feature-card-header h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+}
+
+.feature-desc {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+
+.feature-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.feature-tag {
+  font-size: 11px;
+  font-weight: 600;
+  color: #A5B4FC;
+  background: rgba(124, 58, 237, 0.14);
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(124, 58, 237, 0.25);
+}
+
+.btn-feature-cta {
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.25), rgba(0, 229, 255, 0.2));
+  color: #00E5FF;
+  border: 1px solid rgba(0, 229, 255, 0.4);
+  border-radius: var(--radius-md);
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-feature-cta:hover {
+  background: linear-gradient(135deg, #7C3AED, #00E5FF);
+  color: #050817;
+  border-color: transparent;
+  box-shadow: 0 4px 14px rgba(0, 229, 255, 0.4);
+}
+
+.steps-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.step-card {
+  position: relative;
+  padding: 18px 18px 18px 60px;
+  background: linear-gradient(135deg, rgba(9, 13, 27, 0.95), rgba(14, 20, 42, 0.85));
+  border: 1px solid rgba(124, 58, 237, 0.22);
+  border-radius: var(--radius-lg);
+}
+
+.step-badge {
+  position: absolute;
+  left: 16px;
+  top: 18px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #7C3AED 0%, #090D1B 100%);
+  border: 1.5px solid #00E5FF;
+  color: #00E5FF;
+  font-size: 14px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 12px rgba(0, 229, 255, 0.4);
+}
+
+.step-card h3 {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+
+.step-card p {
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.why-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.why-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 16px;
+  background: linear-gradient(135deg, rgba(9, 13, 27, 0.95), rgba(14, 20, 40, 0.85));
+  border: 1px solid rgba(124, 58, 237, 0.2);
+  border-radius: var(--radius-md);
+}
+
+.why-icon-box {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(124, 58, 237, 0.15);
+  border: 1px solid rgba(124, 58, 237, 0.3);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.why-text h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.why-text p {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.privacy-card {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: linear-gradient(135deg, rgba(9, 13, 27, 0.95), rgba(12, 18, 36, 0.9));
+  border: 1px solid rgba(0, 229, 255, 0.25);
+}
+
+.privacy-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.privacy-bullet-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #00E5FF;
+  box-shadow: 0 0 8px #00E5FF;
+  margin-top: 6px;
+  flex-shrink: 0;
+}
+
+.privacy-item h4 {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #F5F3FF;
+  margin-bottom: 3px;
+}
+
+.privacy-item p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.faq-card {
+  background: linear-gradient(135deg, rgba(9, 13, 27, 0.95), rgba(14, 20, 42, 0.85));
+  border: 1px solid rgba(124, 58, 237, 0.22);
+  border-radius: var(--radius-md);
+  padding: 0;
+  overflow: hidden;
+  transition: border-color 0.2s ease;
+}
+
+.faq-card[open] {
+  border-color: rgba(0, 229, 255, 0.4);
+  box-shadow: 0 4px 20px rgba(5, 8, 23, 0.6), 0 0 12px rgba(0, 229, 255, 0.1);
+}
+
+.faq-question {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 18px;
+  cursor: pointer;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+  list-style: none;
+  user-select: none;
+  transition: color 0.15s ease;
+}
+
+.faq-question::-webkit-details-marker {
+  display: none;
+}
+
+.faq-question:hover {
+  color: #00E5FF;
+}
+
+.faq-card[open] .chevron-arrow {
+  transform: rotate(180deg);
+}
+
+.faq-answer {
+  padding: 0 18px 16px 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  margin-top: 4px;
+  padding-top: 12px;
+}
+
+.faq-answer p {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--text-muted);
+  margin: 0;
 }
 
 

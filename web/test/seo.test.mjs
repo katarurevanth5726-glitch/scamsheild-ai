@@ -69,6 +69,64 @@ test('Google Search Console verification HTML file returns HTTP 200', async () =
   assert.equal(text.trim(), 'google-site-verification: google5aafa56fd5d31176.html');
 });
 
+test('Homepage SEO metadata, headings, and JSON-LD structured data', async () => {
+  const r = await fetch(base + '/');
+  assert.equal(r.status, 200);
+  const html = await r.text();
+
+  // Exactly one H1 tag
+  const h1Matches = [...html.matchAll(/<h1[^>]*>([\s\S]*?)<\/h1>/gi)];
+  assert.equal(h1Matches.length, 1, `Expected exactly 1 H1 tag on homepage, found ${h1Matches.length}`);
+  assert.match(h1Matches[0][1], /Detect Online Scams Before They Harm You with ScamShield AI/i);
+
+  // Title & Meta Description
+  assert.match(html, /<title>\s*ScamShield AI – AI Scam Detector \| UPI, QR &amp; Phishing Protection\s*<\/title>/i);
+  assert.match(html, /<meta\s+name=["']description["']\s+content=["']Detect suspicious UPI payment requests, phishing links, scam messages and malicious QR codes with ScamShield AI\. Analyse potential online threats using AI\.["']/i);
+
+  // Canonical & Sitemap
+  assert.match(html, /<link\s+rel=["']canonical["']\s+href=["']https:\/\/scamsheild-ai-jhga\.onrender\.com\/["']/i);
+  assert.match(html, /<link\s+rel=["']sitemap["'][^>]*href=["']\/sitemap\.xml["']/i);
+
+  // Open Graph & Twitter Cards
+  assert.match(html, /<meta\s+property=["']og:title["']/i);
+  assert.match(html, /<meta\s+property=["']og:description["']/i);
+  assert.match(html, /<meta\s+property=["']og:image["']/i);
+  assert.match(html, /<meta\s+name=["']twitter:card["']\s+content=["']summary_large_image["']/i);
+
+  // JSON-LD Structured Data
+  const jsonLdMatch = html.match(/<script\s+type=["']application\/ld\+json["']>([\s\S]*?)<\/script>/i);
+  assert.ok(jsonLdMatch, 'Page must contain JSON-LD structured data');
+  const schema = JSON.parse(jsonLdMatch[1]);
+  assert.equal(schema['@context'], 'https://schema.org');
+  assert.ok(Array.isArray(schema['@graph']), '@graph array must be present');
+
+  const types = schema['@graph'].map(item => item['@type']);
+  assert.ok(types.includes('WebSite'), 'Must include WebSite schema');
+  assert.ok(types.includes('Organization'), 'Must include Organization schema');
+  assert.ok(types.includes('SoftwareApplication'), 'Must include SoftwareApplication schema');
+  assert.ok(types.includes('FAQPage'), 'Must include FAQPage schema');
+
+  // Verify all 7 FAQs in JSON-LD match visible FAQ content
+  const faqSchema = schema['@graph'].find(item => item['@type'] === 'FAQPage');
+  assert.equal(faqSchema.mainEntity.length, 7, 'FAQPage must contain exactly 7 questions');
+  for (const q of faqSchema.mainEntity) {
+    assert.ok(html.includes(q.name), `Visible HTML must include question: "${q.name}"`);
+  }
+
+  // Verify 5 specialized feature cards and working CTAs
+  assert.match(html, /id="features-section"/);
+  assert.match(html, /UPI &amp; Suspicious Payment Checker/i);
+  assert.match(html, /Phishing Link &amp; Domain Analyzer/i);
+  assert.match(html, /SMS &amp; Message Scam Detection/i);
+  assert.match(html, /Screenshot &amp; Image Analyzer/i);
+  assert.match(html, /QR Code Scam Detection/i);
+  assert.match(html, /data-target-type="PAYMENT"/);
+  assert.match(html, /data-target-type="URL"/);
+  assert.match(html, /data-target-type="MESSAGE"/);
+  assert.match(html, /data-target-type="IMAGE"/);
+  assert.match(html, /data-target-type="QR_CODE"/);
+});
+
 test('Existing API endpoints (/api/status and /api/analyze) continue to function', async () => {
   const statusRes = await fetch(base + '/api/status');
   assert.equal(statusRes.status, 200);

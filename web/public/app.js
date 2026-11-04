@@ -1553,6 +1553,10 @@ function exitDemoMode() {
 on('btn-welcome-demo', 'click', () => startDemoMode());
 on('btn-exit-demo', 'click', () => exitDemoMode());
 on('btn-hero-scan', 'click', () => navigateTo('scan'));
+on('btn-hero-features', 'click', () => {
+  const target = $('features-section');
+  if (target) target.scrollIntoView({ behavior: 'smooth' });
+});
 on('btn-header-profile', 'click', () => navigateTo('profile'));
 on('btn-goto-history', 'click', () => navigateTo('history'));
 
