@@ -1,0 +1,113 @@
+/**
+ * ScamShield AI - Threat Record Schema & Validation
+ * Defines document structure and validation rules for the threat_records collection.
+ */
+
+export const THREAT_TYPES = Object.freeze([
+  'PAYMENT',
+  'URL',
+  'MESSAGE',
+  'QR_CODE',
+  'IMAGE'
+]);
+
+export const THREAT_CATEGORIES = Object.freeze({
+  UPI_FRAUD: 'UPI_FRAUD',
+  PHISHING_DOMAIN: 'PHISHING_DOMAIN',
+  IMPERSONATION: 'IMPERSONATION',
+  ADVANCE_FEE: 'ADVANCE_FEE',
+  MALICIOUS_APK: 'MALICIOUS_APK',
+  MALICIOUS_QR: 'MALICIOUS_QR',
+  CREDENTIAL_THEFT: 'CREDENTIAL_THEFT',
+  INVESTMENT_SCAM: 'INVESTMENT_SCAM',
+  JOB_SCAM: 'JOB_SCAM'
+});
+
+export const THREAT_STATUSES = Object.freeze([
+  'ACTIVE',
+  'RESOLVED',
+  'SUSPENDED',
+  'UNDER_REVIEW'
+]);
+
+/**
+ * Validates a threat record candidate before database insertion.
+ * @param {Record<string, any>} candidate
+ * @returns {{ valid: boolean, errors: string[] }}
+ */
+export function validateThreatRecord(candidate) {
+  const errors = [];
+
+  if (!candidate || typeof candidate !== 'object') {
+    return { valid: false, errors: ['Threat record must be an object.'] };
+  }
+
+  // Type validation
+  if (!candidate.type || !THREAT_TYPES.includes(candidate.type)) {
+    errors.push(`Type must be one of: ${THREAT_TYPES.join(', ')}.`);
+  }
+
+  // Key validation (the normalized lookup key)
+  if (!candidate.key || typeof candidate.key !== 'string' || candidate.key.trim().length === 0) {
+    errors.push('Key is required and must be a non-empty string.');
+  } else if (candidate.key.length > 500) {
+    errors.push('Key cannot exceed 500 characters.');
+  }
+
+  // Risk score validation (0 to 5)
+  if (typeof candidate.riskScore !== 'number' || candidate.riskScore < 0 || candidate.riskScore > 5) {
+    errors.push('riskScore must be a number between 0 and 5.');
+  }
+
+  // Category validation
+  if (!candidate.category || typeof candidate.category !== 'string') {
+    errors.push('category is required.');
+  }
+
+  // Title & description validation
+  if (!candidate.title || typeof candidate.title !== 'string' || candidate.title.trim().length === 0) {
+    errors.push('title is required.');
+  }
+  if (!candidate.description || typeof candidate.description !== 'string' || candidate.description.trim().length === 0) {
+    errors.push('description is required.');
+  }
+
+  // Status validation
+  if (candidate.status && !THREAT_STATUSES.includes(candidate.status)) {
+    errors.push(`Status must be one of: ${THREAT_STATUSES.join(', ')}.`);
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors
+  };
+}
+
+/**
+ * Sanitizes and provides defaults for a validated threat record.
+ * @param {Record<string, any>} input
+ * @returns {Record<string, any>}
+ */
+export function sanitizeThreatRecord(input) {
+  const now = new Date();
+  const riskScore = Number(input.riskScore) || 5;
+  const riskLevel = input.riskLevel || (riskScore >= 4 ? 'HIGH_RISK' : riskScore >= 2 ? 'SUSPICIOUS' : 'LOW');
+
+  return {
+    type: String(input.type).toUpperCase().trim(),
+    key: String(input.key).trim(),
+    riskScore,
+    riskLevel,
+    category: String(input.category).toUpperCase().trim(),
+    title: String(input.title).trim(),
+    description: String(input.description).trim(),
+    source: input.source ? String(input.source).trim() : 'intelligence_feed',
+    status: input.status && THREAT_STATUSES.includes(input.status) ? input.status : 'ACTIVE',
+    verified: input.verified !== undefined ? Boolean(input.verified) : true,
+    tags: Array.isArray(input.tags) ? input.tags.map(t => String(t).trim()).filter(Boolean) : [],
+    metadata: typeof input.metadata === 'object' && input.metadata !== null ? { ...input.metadata } : {},
+    createdAt: input.createdAt instanceof Date ? input.createdAt : now,
+    updatedAt: now
+  };
+}
+

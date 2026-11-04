@@ -2,6 +2,13 @@ export const types = ['MESSAGE', 'URL', 'IMAGE', 'QR_CODE', 'PAYMENT'];
 
 export const INDICATOR_CATALOGUE = Object.freeze({
   // Category CRITICAL (Level 4/5 trigger)
+  KNOWN_SCAM_DATABASE_MATCH: {
+    code: 'KNOWN_SCAM_DATABASE_MATCH',
+    category: 'CRITICAL',
+    defaultSeverity: 'CRITICAL',
+    name: 'Verified scam database match',
+    description: 'Matches a confirmed fraudulent identifier or phishing record in the ScamShield Intelligence Database.'
+  },
   CREDENTIAL_DISCLOSURE_REQUEST: {
     code: 'CREDENTIAL_DISCLOSURE_REQUEST',
     category: 'CRITICAL',
