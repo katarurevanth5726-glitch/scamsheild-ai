@@ -30,11 +30,52 @@ export function getDb() {
 
 /**
  * Returns the threat_records collection or null if offline.
+ * @param {import('mongodb').Db} [targetDb]
  * @returns {import('mongodb').Collection | null}
  */
-export function getThreatCollection() {
-  const activeDb = getDb();
+export function getThreatCollection(targetDb) {
+  const activeDb = targetDb || getDb();
   return activeDb ? activeDb.collection('threat_records') : null;
+}
+
+/**
+ * Returns the training_examples collection or null if offline.
+ * @param {import('mongodb').Db} [targetDb]
+ * @returns {import('mongodb').Collection | null}
+ */
+export function getTrainingExamplesCollection(targetDb) {
+  const activeDb = targetDb || getDb();
+  return activeDb ? activeDb.collection('training_examples') : null;
+}
+
+/**
+ * Returns the community_reports collection or null if offline.
+ * @param {import('mongodb').Db} [targetDb]
+ * @returns {import('mongodb').Collection | null}
+ */
+export function getCommunityReportsCollection(targetDb) {
+  const activeDb = targetDb || getDb();
+  return activeDb ? activeDb.collection('community_reports') : null;
+}
+
+/**
+ * Returns the feed_sources collection or null if offline.
+ * @param {import('mongodb').Db} [targetDb]
+ * @returns {import('mongodb').Collection | null}
+ */
+export function getFeedSourcesCollection(targetDb) {
+  const activeDb = targetDb || getDb();
+  return activeDb ? activeDb.collection('feed_sources') : null;
+}
+
+/**
+ * Returns the ingestion_logs collection or null if offline.
+ * @param {import('mongodb').Db} [targetDb]
+ * @returns {import('mongodb').Collection | null}
+ */
+export function getIngestionLogsCollection(targetDb) {
+  const activeDb = targetDb || getDb();
+  return activeDb ? activeDb.collection('ingestion_logs') : null;
 }
 
 /**
@@ -114,7 +155,9 @@ export async function connectMongo(customUri, customOptions = {}) {
 }
 
 /**
- * Ensures indexes on the threat_records collection.
+ * Ensures indexes on threat_records and associated threat intelligence collections.
+ * Applies Day 3 non-destructive safe expiry policy: TTL index applies ONLY to ephemeral unverified records.
+ * 
  * @param {import('mongodb').Db} [targetDb]
  * @returns {Promise<boolean>}
  */
@@ -123,27 +166,106 @@ export async function ensureThreatIndexes(targetDb) {
   if (!target) return false;
 
   try {
-    const col = target.collection('threat_records');
-    await col.createIndex(
+    // 1. threat_records
+    const threatCol = target.collection('threat_records');
+    await threatCol.createIndex(
       { type: 1, key: 1 },
       { unique: true, name: 'idx_threat_type_key' }
     );
-    await col.createIndex(
+    await threatCol.createIndex(
       { status: 1 },
       { name: 'idx_threat_status' }
     );
-    await col.createIndex(
+    await threatCol.createIndex(
       { category: 1 },
       { name: 'idx_threat_category' }
     );
-    await col.createIndex(
+    await threatCol.createIndex(
       { createdAt: -1 },
       { name: 'idx_threat_created_at' }
     );
+    await threatCol.createIndex(
+      { lastSeen: -1 },
+      { name: 'idx_threat_last_seen' }
+    );
+    // Non-destructive safe TTL: only purges explicitly flagged ephemeral unverified records
+    await threatCol.createIndex(
+      { expiresAt: 1 },
+      {
+        expireAfterSeconds: 0,
+        partialFilterExpression: {
+          expiresAt: { $type: 'date' },
+          isEphemeral: true,
+          verified: false
+        },
+        name: 'idx_threat_safe_ttl'
+      }
+    );
+
+    // 2. training_examples
+    const trainingCol = target.collection('training_examples');
+    await trainingCol.createIndex(
+      { exampleId: 1 },
+      { unique: true, name: 'idx_training_example_id' }
+    );
+    await trainingCol.createIndex(
+      { type: 1, label: 1 },
+      { name: 'idx_training_type_label' }
+    );
+    await trainingCol.createIndex(
+      { isSynthetic: 1 },
+      { name: 'idx_training_synthetic' }
+    );
+
+    // 3. community_reports
+    const reportsCol = target.collection('community_reports');
+    await reportsCol.createIndex(
+      { reportId: 1 },
+      { unique: true, name: 'idx_community_report_id' }
+    );
+    await reportsCol.createIndex(
+      { normalizedKey: 1 },
+      { name: 'idx_community_normalized_key' }
+    );
+    await reportsCol.createIndex(
+      { status: 1 },
+      { name: 'idx_community_status' }
+    );
+    await reportsCol.createIndex(
+      { source: 1 },
+      { name: 'idx_community_source' }
+    );
+
+    // 4. feed_sources
+    const sourcesCol = target.collection('feed_sources');
+    await sourcesCol.createIndex(
+      { sourceId: 1 },
+      { unique: true, name: 'idx_feed_source_id' }
+    );
+    await sourcesCol.createIndex(
+      { active: 1 },
+      { name: 'idx_feed_source_active' }
+    );
+
+    // 5. ingestion_logs
+    const logsCol = target.collection('ingestion_logs');
+    await logsCol.createIndex(
+      { batchId: 1 },
+      { unique: true, name: 'idx_ingestion_batch_id' }
+    );
+    await logsCol.createIndex(
+      { sourceId: 1, startedAt: -1 },
+      { name: 'idx_ingestion_source_time' }
+    );
+    await logsCol.createIndex(
+      { startedAt: -1 },
+      { name: 'idx_ingestion_time' }
+    );
+
     return true;
   } catch (err) {
     if (process.env.NODE_ENV !== 'test') {
-      console.warn('Warning: Could not create threat_records indexes:', err.message);
+      console.warn('Warning: Could not create threat intelligence indexes:', err.message);
     }
     return false;
   }
