@@ -272,32 +272,30 @@ export async function registerThreatRecord(threatDoc) {
  * @returns {Record<string, any>}
  */
 export function buildThreatAssessment(threat, scanType, matchedKey) {
-  const riskScore = typeof threat.riskScore === 'number' ? threat.riskScore : 5;
-  const riskLevel = threat.riskLevel || 'HIGH_RISK';
+  const isVerified = threat.verified !== false;
+  const signal = isVerified
+    ? {
+        code: 'KNOWN_SCAM_DATABASE_MATCH',
+        title: threat.title || 'Verified Scam Intelligence Match',
+        description: threat.description || 'This identifier was verified as fraudulent in the ScamShield Intelligence Database.',
+        severity: 'CRITICAL',
+        evidence: String(matchedKey).slice(0, 500)
+      }
+    : {
+        code: 'SUSPICIOUS_DATABASE_REPORT',
+        title: threat.title || 'Historical scam report on file',
+        description: threat.description || 'Matches an unverified or community-reported threat pattern under active review.',
+        severity: 'WARNING',
+        evidence: String(matchedKey).slice(0, 500)
+      };
 
-  const labelMap = {
-    0: '0/5 - No Warning Indicators',
-    1: '1/5 - Single Weak Indicator',
-    2: '2/5 - Suspicious / Multiple Weak Indicators',
-    3: '3/5 - Suspicious with Coercion / Advance Payment',
-    4: '4/5 - Direct Credential or Control Request',
-    5: '5/5 - Verified Scam Database Match'
-  };
-
-  const signals = [
-    {
-      code: 'KNOWN_SCAM_DATABASE_MATCH',
-      title: threat.title || 'Verified Scam Intelligence Match',
-      description: threat.description || 'This identifier was verified as fraudulent in the ScamShield Intelligence Database.',
-      severity: 'CRITICAL',
-      evidence: String(matchedKey).slice(0, 500)
-    }
-  ];
+  const signals = [signal];
+  const rubric = computeRubricScore(signals);
 
   const technicalDetails = {
-    'Intelligence Match': 'Confirmed Active Threat',
+    'Intelligence Match': isVerified ? 'Confirmed Active Threat' : 'Suspicious Report Under Review',
     'Category': threat.category || 'General Fraud',
-    'Source': threat.source || 'Verified Threat Repository',
+    'Source': threat.source || (isVerified ? 'Verified Threat Repository' : 'Community Threat Report'),
     'Matched Key': String(matchedKey).slice(0, 160)
   };
 
@@ -305,23 +303,149 @@ export function buildThreatAssessment(threat, scanType, matchedKey) {
     technicalDetails['Threat Tags'] = threat.tags.join(', ');
   }
 
+  const recommendations = isVerified
+    ? [
+        'Do not proceed with this transaction or transfer any funds.',
+        'Never enter your UPI PIN, passwords, or one-time passcodes (OTPs).',
+        'Report this threat immediately to the National Cyber Crime Portal at https://cybercrime.gov.in or dial 1930.'
+      ]
+    : [
+        'Exercise caution: this pattern has been reported by users but is not independently verified.',
+        'Verify the recipient or destination independently before proceeding.',
+        'Never share OTPs, UPI PINs, or confidential credentials.'
+      ];
+
+  const explanation = isVerified
+    ? `This ${scanType.toLowerCase()} matches a verified fraudulent entry in the ScamShield Intelligence Database. ${threat.description}`
+    : `This ${scanType.toLowerCase()} matches an unverified threat report in the ScamShield Intelligence Database. ${threat.description}`;
+
   return {
     scanType,
-    riskScore,
-    scoreMax: 5,
-    scoringVersion: 'rubric-v1',
-    riskLevel,
-    scoreLabel: labelMap[riskScore] || `${riskScore}/5 - High Threat Match`,
-    scoreReason: `Level ${riskScore} applied: verified match in ScamShield Intelligence Database (${threat.title}).`,
+    riskScore: rubric.riskScore,
+    scoreMax: rubric.scoreMax,
+    scoringVersion: rubric.scoringVersion,
+    riskLevel: rubric.riskLevel,
+    scoreLabel: rubric.scoreLabel,
+    scoreReason: rubric.scoreReason,
     signals,
     technicalDetails,
-    explanation: `This ${scanType.toLowerCase()} matches a verified fraudulent entry in the ScamShield Intelligence Database. ${threat.description}`,
-    recommendations: [
-      'Do not proceed with this transaction or transfer any funds.',
-      'Never enter your UPI PIN, passwords, or one-time passcodes (OTPs).',
-      'Report this threat immediately to the National Cyber Crime Portal at https://cybercrime.gov.in or dial 1930.'
-    ],
+    explanation,
+    recommendations,
     analysisEngine: 'ScamShield Intelligence Database',
+    assessed: true
+  };
+}
+
+/**
+ * Merges Gemini AI contextual assessment with MongoDB threat intelligence.
+ * Fuses database signals, Gemini signals, source attribution, and computes unified rubric score.
+ * 
+ * Guarantees:
+ * - A database match alone cannot independently inflate the score to Level 5.
+ * - An unverified report cannot inflate to Level 4 or 5 without critical indicators.
+ * - Source attribution is explicit and transparent.
+ * - Existing API response fields are completely preserved.
+ * 
+ * @param {Record<string, any>} aiResult - Result from normalizeAI or fallback assess
+ * @param {Record<string, any> | null} intelMatch - Result from lookupThreat
+ * @param {string} scanType - Scan type
+ * @returns {Record<string, any>} Unified assessment
+ */
+export function mergeIntelligenceAssessment(aiResult, intelMatch, scanType) {
+  if (!intelMatch || !intelMatch.matched || !intelMatch.threat) {
+    return aiResult;
+  }
+
+  const threat = intelMatch.threat;
+  const isVerified = threat.verified !== false;
+  const matchedKey = intelMatch.matchedKey || threat.key;
+
+  // 1. Construct database signal
+  const dbSignal = isVerified
+    ? {
+        code: 'KNOWN_SCAM_DATABASE_MATCH',
+        title: threat.title || 'Verified Scam Intelligence Match',
+        description: threat.description || 'This identifier was verified as fraudulent in the ScamShield Intelligence Database.',
+        severity: 'CRITICAL',
+        evidence: String(matchedKey).slice(0, 500)
+      }
+    : {
+        code: 'SUSPICIOUS_DATABASE_REPORT',
+        title: threat.title || 'Historical scam report on file',
+        description: threat.description || 'Matches an unverified or community-reported threat pattern under active review.',
+        severity: 'WARNING',
+        evidence: String(matchedKey).slice(0, 500)
+      };
+
+  // 2. Deduplicate signals: DB signal at the front
+  const existingSignals = Array.isArray(aiResult.signals) ? aiResult.signals : [];
+  const existingCodes = new Set(existingSignals.map(s => s.code));
+  const mergedSignals = [...existingSignals];
+
+  if (!existingCodes.has(dbSignal.code)) {
+    mergedSignals.unshift(dbSignal);
+  }
+
+  // 3. Compute unified rubric score
+  const rubric = computeRubricScore(mergedSignals);
+
+  // 4. Source attribution in technicalDetails
+  const technicalDetails = {
+    ...(aiResult.technicalDetails || {}),
+    'Intelligence Match': isVerified ? 'Confirmed Active Threat' : 'Suspicious Report Under Review',
+    'Threat Category': threat.category || 'General Fraud',
+    'Matched Key': String(matchedKey).slice(0, 160)
+  };
+  if (threat.source) {
+    technicalDetails['Intelligence Source'] = String(threat.source).slice(0, 100);
+  }
+  if (Array.isArray(threat.tags) && threat.tags.length > 0) {
+    technicalDetails['Threat Tags'] = threat.tags.slice(0, 5).join(', ');
+  }
+
+  // 5. Deduplicate recommendations
+  const baseRecs = Array.isArray(aiResult.recommendations) ? aiResult.recommendations : [];
+  const dbRecs = isVerified
+    ? [
+        'Do not proceed with this transaction or transfer any funds.',
+        'Never enter your UPI PIN, passwords, or one-time passcodes (OTPs).',
+        'Report this threat immediately to the National Cyber Crime Portal at https://cybercrime.gov.in or dial 1930.'
+      ]
+    : [
+        'Exercise caution: this pattern has been reported by users but is not independently verified.',
+        'Verify the recipient or destination independently before proceeding.',
+        'Never share OTPs, UPI PINs, or confidential credentials.'
+      ];
+  const combinedRecommendations = Array.from(new Set([...baseRecs, ...dbRecs])).slice(0, 8);
+
+  // 6. Source attribution in analysisEngine
+  const isAIEngine = aiResult.analysisEngine && aiResult.analysisEngine.toLowerCase().includes('gemini');
+  const analysisEngine = isAIEngine
+    ? 'ScamShield Hybrid Intelligence Engine (Database + Gemini AI)'
+    : 'ScamShield Intelligence Database';
+
+  // 7. Contextual explanation
+  let explanation = aiResult.explanation || '';
+  if (isVerified) {
+    explanation = `Intelligence Alert: Verified match in ScamShield Intelligence Database (${threat.title}). ${explanation}`.trim();
+  } else {
+    explanation = `Intelligence Notice: Unverified report on file (${threat.title}). ${explanation}`.trim();
+  }
+
+  return {
+    ...aiResult,
+    scanType,
+    riskScore: rubric.riskScore,
+    scoreMax: rubric.scoreMax,
+    scoringVersion: rubric.scoringVersion,
+    riskLevel: rubric.riskLevel,
+    scoreLabel: rubric.scoreLabel,
+    scoreReason: rubric.scoreReason,
+    signals: mergedSignals.slice(0, 12),
+    technicalDetails,
+    explanation,
+    recommendations: combinedRecommendations,
+    analysisEngine,
     assessed: true
   };
 }

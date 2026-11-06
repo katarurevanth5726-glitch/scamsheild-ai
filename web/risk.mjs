@@ -24,6 +24,13 @@ export const INDICATOR_CATALOGUE = Object.freeze({
     description: 'Request to install remote access tools (AnyDesk, TeamViewer, QuickSupport) or grant remote device control.'
   },
   // Category SUSPICIOUS (Meaningful suspicious indicators)
+  SUSPICIOUS_DATABASE_REPORT: {
+    code: 'SUSPICIOUS_DATABASE_REPORT',
+    category: 'SUSPICIOUS',
+    defaultSeverity: 'WARNING',
+    name: 'Historical scam report on file',
+    description: 'Matches an unverified or community-reported threat pattern under active review in the ScamShield Intelligence Database.'
+  },
   MISLEADING_URL_CREDENTIALS: {
     code: 'MISLEADING_URL_CREDENTIALS',
     category: 'SUSPICIOUS',
