@@ -77,7 +77,7 @@ export const DEFAULT_SOURCE_SCHEDULES = Object.freeze({
     intervalMinutes: 60, // 1 hour
     adapterClass: TweetFeedAdapter,
     feedUrl: 'https://raw.githubusercontent.com/0xDanielLopez/TweetFeed/master/today.csv',
-    expectedContentType: 'text/csv',
+    expectedContentType: 'text/',
     requiresApiKey: false,
     commercialAllowed: true,
     active: true
@@ -110,7 +110,7 @@ export const DEFAULT_SOURCE_SCHEDULES = Object.freeze({
     intervalMinutes: 720, // 12 hours
     adapterClass: SpamhausDropAdapter,
     feedUrl: 'https://www.spamhaus.org/drop/drop_v4.json',
-    expectedContentType: 'application/json',
+    expectedContentType: 'json',
     requiresApiKey: false,
     commercialAllowed: true,
     active: true
