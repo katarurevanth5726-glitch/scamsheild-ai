@@ -1318,6 +1318,12 @@ function page(id, updateHash = true) {
   document.querySelectorAll('.page').forEach(el => el.hidden = el.id !== id);
   if ($('app-shell')) $('app-shell').hidden = (id === 'welcome');
   document.querySelectorAll('.nav-tab').forEach(el => el.classList.toggle('active', el.dataset.page === id));
+  document.querySelectorAll('.site-nav-link').forEach(el => {
+    const href = el.getAttribute('href') || '';
+    if (href.startsWith('#')) {
+      el.classList.toggle('active', href.slice(1) === id);
+    }
+  });
 
   // When navigating to scan page directly (not via openScanner), show selector view
   if (id === 'scan') {

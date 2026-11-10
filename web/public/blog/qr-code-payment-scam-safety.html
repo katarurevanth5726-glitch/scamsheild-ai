@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#050817">
+  <meta name="robots" content="index, follow">
+  <title>How to Stay Safe from QR Code Payment Scams – Guide | ScamShield AI</title>
+  <meta name="description"
+    content="Learn how to spot and prevent QR code payment scams. Understand quishing, physical sticker swapping on merchant standees, and how to inspect decoded payloads safely.">
+  <meta name="keywords"
+    content="QR code payment scams, Quishing, Fake QR code sticker scam, Inspect QR code payload, Dynamic QR fraud, ScamShield AI">
+  <link rel="canonical" href="https://scamsheild-ai-jhga.onrender.com/blog/qr-code-payment-scam-safety">
+  <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml">
+
+  <!-- Open Graph Metadata -->
+  <meta property="og:type" content="article">
+  <meta property="og:url" content="https://scamsheild-ai-jhga.onrender.com/blog/qr-code-payment-scam-safety">
+  <meta property="og:title" content="How to Stay Safe from QR Code Payment Scams – Guide | ScamShield AI">
+  <meta property="og:description"
+    content="Learn how to spot and prevent QR code payment scams. Understand quishing, physical sticker swapping on merchant standees, and how to inspect decoded payloads safely.">
+  <meta property="og:image" content="https://scamsheild-ai-jhga.onrender.com/assets/branding/logo-full.png">
+  <meta property="og:image:width" content="1000">
+  <meta property="og:image:height" content="800">
+  <meta property="og:image:alt" content="How to Stay Safe from QR Code Payment Scams">
+  <meta property="og:site_name" content="ScamShield AI">
+  <meta property="og:locale" content="en_IN">
+
+  <!-- Twitter Card Metadata -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="How to Stay Safe from QR Code Payment Scams – Guide | ScamShield AI">
+  <meta name="twitter:description"
+    content="Learn how to spot and prevent QR code payment scams. Understand quishing, physical sticker swapping on merchant standees, and how to inspect decoded payloads safely.">
+  <meta name="twitter:image" content="https://scamsheild-ai-jhga.onrender.com/assets/branding/logo-full.png">
+  <meta name="twitter:image:alt" content="How to Stay Safe from QR Code Payment Scams">
+
+  <!-- Favicons and App Manifest -->
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/branding/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/branding/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/branding/apple-touch-icon.png">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preload" href="/style.css" as="style">
+  <link rel="stylesheet" href="/style.css">
+
+  <!-- Structured Data: BreadcrumbList, BlogPosting & FAQPage -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://scamsheild-ai-jhga.onrender.com/blog/qr-code-payment-scam-safety#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://scamsheild-ai-jhga.onrender.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Blog",
+            "item": "https://scamsheild-ai-jhga.onrender.com/blog"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "How to Stay Safe from QR Code Payment Scams",
+            "item": "https://scamsheild-ai-jhga.onrender.com/blog/qr-code-payment-scam-safety"
+          }
+        ]
+      },
+      {
+        "@type": "BlogPosting",
+        "@id": "https://scamsheild-ai-jhga.onrender.com/blog/qr-code-payment-scam-safety#article",
+        "headline": "How to Stay Safe from QR Code Payment Scams",
+        "description": "Essential cybersecurity guide on detecting QR code scams, physical tampering on payment standees, quishing attacks, and safe payload verification.",
+        "datePublished": "2026-11-08T00:00:00+05:30",
+        "dateModified": "2026-11-08T00:00:00+05:30",
+        "mainEntityOfPage": "https://scamsheild-ai-jhga.onrender.com/blog/qr-code-payment-scam-safety",
+        "author": {
+          "@type": "Organization",
+          "name": "ScamShield AI Research Team",
+          "url": "https://scamsheild-ai-jhga.onrender.com/"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "name": "ScamShield AI",
+          "url": "https://scamsheild-ai-jhga.onrender.com/",
+          "logo": "https://scamsheild-ai-jhga.onrender.com/assets/branding/logo-symbol.png"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://scamsheild-ai-jhga.onrender.com/blog/qr-code-payment-scam-safety#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is quishing (QR phishing)?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Quishing is phishing executed via Quick Response (QR) codes. Attackers embed malicious URLs inside QR codes sent through emails, messages, or physical posters, bypassing traditional email text scanners and tricking victims into opening credential-harvesting websites."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do I need to scan a QR code to receive money into my bank account?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Never. In modern payment protocols like UPI, scanning a QR code is exclusively an action to send or authorize funds out of your account. Anyone claiming you must scan a QR code to receive a refund, prize, or payment is attempting fraud."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do criminals physically tamper with merchant QR stands?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Fraudsters print adhesive stickers bearing their own QR payment payload and paste them directly over legitimate retail merchant counter displays or parking meters. When shoppers scan the code, money routes straight into the fraudster's mule account."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How can I safely inspect a QR code without launching its destination?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Use a scanner tool like ScamShield AI that decodes the QR code without automatically opening the target URL in your browser, revealing the raw decoded text or VPA link for security analysis."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <script src="/share.js" defer></script>
+</head>
+
+<body>
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <a class="brand" href="/">
+        <div class="brand-icon-wrap">
+          <img src="/assets/branding/logo-symbol-transparent-64.png" class="brand-logo-img" alt="ScamShield AI Emblem"
+            width="36" height="36" decoding="async">
+        </div>
+        <div class="brand-text">
+          <span class="brand-title">SCAMSHIELD AI</span>
+          <span class="brand-sub">DETECT • UNDERSTAND • STAY SAFE</span>
+        </div>
+      </a>
+      <nav class="site-nav" aria-label="Main Navigation">
+        <a href="/" class="site-nav-link">Home</a>
+        <a href="/#scan" class="site-nav-link">Scanners</a>
+        <a href="/blog" class="site-nav-link active">Blog &amp; Guides</a>
+        <a href="/#safety" class="site-nav-link">Safety Hub</a>
+        <a href="/#profile" class="site-nav-link">About</a>
+      </nav>
+      <div class="header-right">
+        <a href="/#scan/QR_CODE" class="btn-feature-cta" aria-label="Open QR Scanner">Inspect QR Code →</a>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <article class="card article-card" style="padding: 32px 28px;">
+        <!-- Breadcrumb -->
+        <nav class="breadcrumbs" aria-label="Breadcrumb">
+          <a href="/">Home</a>
+          <span class="breadcrumbs-sep">/</span>
+          <a href="/blog">Blog</a>
+          <span class="breadcrumbs-sep">/</span>
+          <span class="breadcrumbs-current">How to Stay Safe from QR Code Payment Scams</span>
+        </nav>
+
+        <header class="article-header">
+          <span class="blog-category-badge">QR Security</span>
+          <h1 class="article-title">How to Stay Safe from QR Code Payment Scams</h1>
+          <div class="article-meta">
+            <span>Published: November 8, 2026</span>
+            <span>•</span>
+            <span>By ScamShield AI Research Team</span>
+            <span>•</span>
+            <span>5 min read</span>
+          </div>
+        </header>
+
+        <div class="article-content">
+          <p class="article-lead">
+            Quick Response (QR) codes have revolutionized daily commerce across retail shops, restaurants, transport hubs, and online payments. Because QR codes are visually opaque machine-readable matrices, the human eye cannot evaluate their destination prior to scanning. Cybercriminals actively exploit this blind spot through fake stickers, deceptive refunds, and malicious payload redirects known as <strong>quishing</strong>.
+          </p>
+
+          <div class="article-callout">
+            <h4>Fundamental Golden Rule of QR Payments</h4>
+            <p><strong>Scanning a QR code always sends money or authorizes an external action.</strong> You never need to scan a QR code or enter your PIN to receive money. Any person or business claiming you must scan a code to receive a refund, lottery prize, or payment is committing fraud.</p>
+          </div>
+
+          <h2>1. Understanding Quishing (QR Phishing)</h2>
+          <p>
+            Quishing combines phishing with QR technology. Email filters and security gateways routinely parse plain text and hyperlinks to block malicious web addresses. Because email filters frequently treat images and QR codes as inert graphical assets, attackers embed phishing links inside QR images to bypass enterprise filters.
+          </p>
+          <p>
+            When an employee or consumer scans the image using their smartphone camera, the device immediately transitions off corporate network protections onto personal cellular data, redirecting the victim to credential harvesting portals imitating Microsoft 365, Google Workspace, or banking login portals.
+          </p>
+
+          <h2>2. Physical Sticker Replacement on Merchant Stands</h2>
+          <p>
+            One of the most widespread physical scam techniques targets street merchants, fuel stations, and parking kiosks. Fraudsters generate a personal or mule account UPI QR code, print identical adhesive labels, and paste them directly on top of legitimate shopkeeper standees during busy hours.
+          </p>
+          <p>
+            When customers make payments, the funds credit the fraudster's account rather than the merchant. Because the merchant receives no audio confirmation or SMS notification, disputes and confusion immediately arise. Always verify that physical QR standees are not covered with freshly pasted or peeling adhesive stickers.
+          </p>
+
+          <h2>3. Dynamic vs Static QR Codes: The Difference in Risk</h2>
+          <p>
+            Understanding the distinction between QR architecture helps users recognize exposure vectors:
+          </p>
+          <ul>
+            <li><strong>Static QR Codes:</strong> The data payload (such as a merchant VPA or static URL) is permanently encoded into the matrix. Once printed, the payload cannot change. However, attackers can overlay their own static sticker over legitimate printed placards.</li>
+            <li><strong>Dynamic QR Codes:</strong> The matrix encodes a short redirect URL pointing to a backend server. The destination can be altered remotely at any time. While useful for commercial analytics, malicious operators can deploy a benign code during initial reviews and subsequently redirect traffic to a malicious exploit payload.</li>
+          </ul>
+
+          <h2>4. The "Scan to Receive Money" Marketplace Scam</h2>
+          <p>
+            Online marketplace platforms (such as OLX, Facebook Marketplace, and classified ads) are prime staging grounds for QR payment scams. When sellers list furniture, electronics, or vehicles, an eager buyer contacts them offering immediate payment via QR code.
+          </p>
+          <p>
+            The fraudster sends an image titled "Scan this to receive ₹15,000 credit". When the victim scans the matrix through their payment app, the app prompts for their 4-digit or 6-digit MPIN. The moment the MPIN is submitted, ₹15,000 is debited from the victim's bank account rather than received.
+          </p>
+
+          <h2>5. How to Inspect Raw QR Payloads Safely</h2>
+          <p>
+            Never rely on default camera apps that automatically launch decoded URLs in your web browser. Instead, inspect the raw decoded payload first:
+          </p>
+          <ul>
+            <li><strong>Inspect the Protocol Scheme:</strong> Ensure payment codes begin with a legitimate scheme like <code>upi://pay?pa=...</code> rather than opening an unfamiliar web browser URL.</li>
+            <li><strong>Validate Payee Name (pn) and VPA (pa):</strong> Verify that the Payee Address matches the exact merchant name displayed at the counter.</li>
+            <li><strong>Check for URL Shorteners:</strong> Be wary of QR codes resolving to shortened links (bit.ly, tinyurl, is.gd) designed to mask malicious landing pages.</li>
+            <li><strong>Look for Typosquatting:</strong> Watch for misleading domain names that substitute characters to impersonate legitimate brands.</li>
+          </ul>
+
+          <!-- Scanner CTA Card -->
+          <div class="card scanner-cta-card" style="margin: 32px 0; padding: 24px; border: 1px solid rgba(0, 229, 255, 0.3); background: rgba(5, 8, 23, 0.85); border-radius: 12px; text-align: center;">
+            <div style="font-size: 28px; margin-bottom: 8px;">📷</div>
+            <h3 style="color: #00E5FF; margin-bottom: 8px; font-size: 18px;">Inspect QR Codes Safely with ScamShield AI</h3>
+            <p style="color: var(--text-dim); font-size: 13.5px; max-width: 520px; margin: 0 auto 16px;">
+              Upload any QR code image or scan payload before executing it. ScamShield AI unpacks the matrix, reveals raw destination URLs, evaluates embedded VPAs, and flags known threat indicators.
+            </p>
+            <a href="/#scan/QR_CODE" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 8px; padding: 10px 22px; text-decoration: none; font-weight: 600;">
+              <span>Open QR Code Scanner</span>
+              <span>→</span>
+            </a>
+          </div>
+
+          <h2>6. Practical Rules for Safe QR Scanning</h2>
+          <ol>
+            <li><strong>Touch Before You Scan:</strong> Lightly feel physical QR displays on counters. If you feel a raised edge or paper overlay, notify the cashier before completing payment.</li>
+            <li><strong>Confirm Payee Identity:</strong> Always verify that the name displayed on your banking screen matches the shop name before entering your MPIN.</li>
+            <li><strong>Do Not Scan QR Codes from Strangers:</strong> Discard any unsolicited QR codes received via WhatsApp, Telegram, or SMS claiming unexpected refunds or rewards.</li>
+            <li><strong>Check Website URLs Decoded from Signs:</strong> When parking meters or public utility boards require web payments, inspect the domain extension carefully to confirm it belongs to the municipal authority.</li>
+          </ol>
+
+          <!-- FAQ Section -->
+          <h2>Frequently Asked Questions</h2>
+          <div class="faq-accordion">
+            <details class="card faq-card">
+              <summary class="faq-question">
+                <span>What is quishing (QR phishing)?</span>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <div class="faq-answer">
+                <p>Quishing is phishing executed via Quick Response (QR) codes. Attackers embed malicious URLs inside QR codes sent through emails, messages, or physical posters, bypassing traditional email text scanners and tricking victims into opening credential-harvesting websites.</p>
+              </div>
+            </details>
+
+            <details class="card faq-card">
+              <summary class="faq-question">
+                <span>Do I need to scan a QR code to receive money into my bank account?</span>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <div class="faq-answer">
+                <p>Never. In modern payment protocols like UPI, scanning a QR code is exclusively an action to send or authorize funds out of your account. Anyone claiming you must scan a QR code to receive a refund, prize, or payment is attempting fraud.</p>
+              </div>
+            </details>
+
+            <details class="card faq-card">
+              <summary class="faq-question">
+                <span>How do criminals physically tamper with merchant QR stands?</span>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <div class="faq-answer">
+                <p>Fraudsters print adhesive stickers bearing their own QR payment payload and paste them directly over legitimate retail merchant counter displays or parking meters. When shoppers scan the code, money routes straight into the fraudster's mule account.</p>
+              </div>
+            </details>
+
+            <details class="card faq-card">
+              <summary class="faq-question">
+                <span>How can I safely inspect a QR code without launching its destination?</span>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <div class="faq-answer">
+                <p>Use a scanner tool like ScamShield AI that decodes the QR code without automatically opening the target URL in your browser, revealing the raw decoded text or VPA link for security analysis.</p>
+              </div>
+            </details>
+          </div>
+
+          <!-- Crosslinks -->
+          <h2>Related Scam Awareness Guides &amp; Scanners</h2>
+          <div class="landing-crosslink-grid">
+            <a href="/qr-code-scam-checker" class="landing-crosslink-card">
+              <div class="landing-crosslink-text">
+                <h4>QR Code Scam Checker Tool</h4>
+                <p>Decode and inspect QR codes safely before opening target destinations.</p>
+              </div>
+              <span class="landing-crosslink-arrow">→</span>
+            </a>
+
+            <a href="/upi-fraud-checker" class="landing-crosslink-card">
+              <div class="landing-crosslink-text">
+                <h4>UPI Fraud Checker Tool</h4>
+                <p>Inspect payee handles and payment requests decoded from QR codes.</p>
+              </div>
+              <span class="landing-crosslink-arrow">→</span>
+            </a>
+
+            <a href="/blog/identify-upi-scams-india" class="landing-crosslink-card">
+              <div class="landing-crosslink-text">
+                <h4>How to Identify UPI Scams in India</h4>
+                <p>Learn how collect request scams and fake screenshots compromise digital payments.</p>
+              </div>
+              <span class="landing-crosslink-arrow">→</span>
+            </a>
+
+            <a href="/blog/identify-fake-websites-phishing-links" class="landing-crosslink-card">
+              <div class="landing-crosslink-text">
+                <h4>How to Identify Fake Websites &amp; Phishing Links</h4>
+                <p>Detect typosquatting domains and counterfeit banking portals.</p>
+              </div>
+              <span class="landing-crosslink-arrow">→</span>
+            </a>
+          </div>
+        </div>
+      </article>
+          <!-- Share & Link-Earning Bar -->
+      <div class="share-guide-bar card">
+        <div class="share-guide-info">
+          <strong>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#00E5FF" stroke-width="2.2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+            Share This Scam Awareness Resource
+          </strong>
+          <p>Help friends, family, and colleagues stay alert to online fraud schemes.</p>
+        </div>
+        <div class="share-guide-actions">
+          <button type="button" class="share-btn" data-url="https://scamsheild-ai-jhga.onrender.com/blog/qr-code-payment-scam-safety" data-title="QR Code Payment Scam Safety Guide – ScamShield AI">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            <span>Share Guide</span>
+          </button>
+          <button type="button" class="share-btn copy-btn" data-url="https://scamsheild-ai-jhga.onrender.com/blog/qr-code-payment-scam-safety">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span>Copy Link</span>
+          </button>
+        </div>
+      </div>
+    </main>
+
+    <!-- Comprehensive Site Footer Navigation -->
+    <footer class="site-footer">
+      <div class="site-footer-inner">
+        <div class="site-footer-grid">
+          <!-- Col 1: Brand & Safety Mission -->
+          <div class="site-footer-col">
+            <div class="site-footer-brand">
+              <img src="/assets/branding/logo-symbol-transparent-64.png" alt="ScamShield AI Emblem" width="28" height="28" loading="lazy" decoding="async">
+              <span class="site-footer-brand-title">SCAMSHIELD AI</span>
+            </div>
+            <p class="site-footer-tagline">AI scam detection and online fraud protection platform. Inspect suspicious payments, links, texts, screenshots, and QR codes before you act.</p>
+            <p class="site-footer-disclaimer">ScamShield AI provides educational threat indicators and heuristic security analysis, not financial guarantees or legal certifications.</p>
+          </div>
+
+          <!-- Col 2: Security Scanners -->
+          <div class="site-footer-col">
+            <h4 class="site-footer-heading">Security Scanners</h4>
+            <ul class="site-footer-links">
+              <li><a href="/phishing-url-checker">Phishing URL Checker</a></li>
+              <li><a href="/upi-fraud-checker">UPI Fraud Checker</a></li>
+              <li><a href="/sms-scam-detector">SMS Scam Detector</a></li>
+              <li><a href="/qr-code-scam-checker">QR Code Scam Checker</a></li>
+              <li><a href="/scam-screenshot-checker">Scam Screenshot Analyzer</a></li>
+              <li><a href="/#scan">Live Scan Center</a></li>
+            </ul>
+          </div>
+
+          <!-- Col 3: Scam Awareness Guides -->
+          <div class="site-footer-col">
+            <h4 class="site-footer-heading">Awareness Guides</h4>
+            <ul class="site-footer-links">
+              <li><a href="/blog">Blog &amp; Knowledge Base</a></li>
+              <li><a href="/blog/identify-upi-scams-india">UPI Scams in India</a></li>
+              <li><a href="/blog/identify-fake-websites-phishing-links">Fake Websites &amp; Phishing</a></li>
+              <li><a href="/blog/identify-sms-whatsapp-scams">SMS &amp; WhatsApp Scams</a></li>
+              <li><a href="/blog/qr-code-payment-scam-safety">QR Payment Safety</a></li>
+              <li><a href="/blog/online-job-internship-scam-awareness">Online Job &amp; Task Scams</a></li>
+            </ul>
+          </div>
+
+          <!-- Col 4: Resources & Safety -->
+          <div class="site-footer-col">
+            <h4 class="site-footer-heading">Resources &amp; Support</h4>
+            <ul class="site-footer-links">
+              <li><a href="/">Home</a></li>
+              <li><a href="/#safety">Safety Hub &amp; Helplines</a></li>
+              <li><a href="/#profile">About ScamShield AI</a></li>
+              <li><a href="/#profile">Privacy &amp; Data Protection</a></li>
+              <li><a href="/#profile">Terms of Use &amp; Disclaimer</a></li>
+              <li><a href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer">Cybercrime Portal (1930) ↗</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- Bottom Copyright Row -->
+        <div class="site-footer-bottom">
+          <p>&copy; 2026 ScamShield AI. All rights reserved. Awareness is your first line of defense.</p>
+          <div class="site-footer-meta-links">
+            <a href="/">Home</a>
+            <span>•</span>
+            <a href="/#scan">Scanners</a>
+            <span>•</span>
+            <a href="/blog">Blog</a>
+            <span>•</span>
+            <a href="/#safety">Safety Hub</a>
+            <span>•</span>
+            <a href="/#profile">Terms</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+</body>
+
+</html>
+

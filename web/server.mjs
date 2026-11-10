@@ -3,6 +3,8 @@ import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 import {setTimeout as sleep} from 'node:timers/promises';
+import {gzipSync} from 'node:zlib';
+import crypto, {createHash} from 'node:crypto';
 import {assess,normalizeAI,types,INDICATOR_CATALOGUE} from './risk.mjs';
 import {validateUrl} from './validators/url.validator.mjs';
 import {validateUpiVpa, validateUpiUri} from './validators/upi.validator.mjs';
@@ -332,25 +334,92 @@ export const server = http.createServer(async (req,res) => {
     }
     if(url.pathname.startsWith('/api/'))return json(res,404,{error:'Unknown API route.'});
     if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'Method not allowed.'});
-    const pathname=decodeURIComponent(url.pathname), file=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
+    const pathname=decodeURIComponent(url.pathname);
+    let file=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
     if(!file.startsWith(root+path.sep))return json(res,403,{error:'Forbidden.'});
-    let bytes;try{bytes=await readFile(file);}catch{return json(res,404,{error:'Not found.'});}
-    const mime={
-      '.html':'text/html',
-      '.css':'text/css',
-      '.js':'text/javascript',
-      '.svg':'image/svg+xml',
-      '.webmanifest':'application/manifest+json',
-      '.xml':'application/xml',
-      '.txt':'text/plain',
-      '.ico':'image/x-icon',
-      '.png':'image/png',
-      '.jpg':'image/jpeg',
-      '.jpeg':'image/jpeg',
-      '.webp':'image/webp',
-      '.json':'application/json'
-    }[path.extname(file)]||'application/octet-stream';
-    res.writeHead(200,{'Content-Type':mime,'Cache-Control':file.endsWith('sw.js')?'no-cache':'no-cache'});res.end(req.method==='HEAD'?undefined:bytes);
+    let bytes;
+    try {
+      bytes=await readFile(file);
+    } catch {
+      if (!path.extname(pathname)) {
+        try {
+          const htmlCandidate = path.resolve(root, '.' + pathname + '.html');
+          if (htmlCandidate.startsWith(root + path.sep)) {
+            bytes = await readFile(htmlCandidate);
+            file = htmlCandidate;
+          }
+        } catch {
+          try {
+            const indexCandidate = path.resolve(root, '.' + pathname, 'index.html');
+            if (indexCandidate.startsWith(root + path.sep)) {
+              bytes = await readFile(indexCandidate);
+              file = indexCandidate;
+            }
+          } catch {}
+        }
+      }
+      if (!bytes) return json(res,404,{error:'Not found.'});
+    }
+    const ext = path.extname(file).toLowerCase();
+    const mime = {
+      '.html': 'text/html; charset=utf-8',
+      '.css': 'text/css; charset=utf-8',
+      '.js': 'text/javascript; charset=utf-8',
+      '.svg': 'image/svg+xml',
+      '.webmanifest': 'application/manifest+json',
+      '.xml': 'application/xml; charset=utf-8',
+      '.txt': 'text/plain; charset=utf-8',
+      '.ico': 'image/x-icon',
+      '.png': 'image/png',
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.webp': 'image/webp',
+      '.json': 'application/json; charset=utf-8',
+      '.woff2': 'font/woff2'
+    }[ext] || 'application/octet-stream';
+
+    const isHtml = ext === '.html';
+    const isSw = path.basename(file) === 'sw.js';
+    const cacheControl = (isHtml || isSw)
+      ? 'no-cache'
+      : (['.png', '.jpg', '.jpeg', '.webp', '.svg', '.ico', '.woff2'].includes(ext))
+        ? 'public, max-age=86400, stale-while-revalidate=604800'
+        : 'public, max-age=3600, stale-while-revalidate=86400';
+
+    const etag = `"${createHash('md5').update(bytes).digest('hex')}"`;
+    const ifNoneMatch = req.headers['if-none-match'];
+    if (ifNoneMatch && (ifNoneMatch === etag || ifNoneMatch.includes(etag))) {
+      res.writeHead(304, {
+        'ETag': etag,
+        'Cache-Control': cacheControl,
+        'Vary': 'Accept-Encoding'
+      });
+      return res.end();
+    }
+
+    const isCompressible = mime.startsWith('text/') ||
+      mime.includes('javascript') ||
+      mime.includes('json') ||
+      mime.includes('xml') ||
+      mime === 'image/svg+xml';
+
+    let responseBytes = bytes;
+    const responseHeaders = {
+      'Content-Type': mime,
+      'Cache-Control': cacheControl,
+      'ETag': etag,
+      'Vary': 'Accept-Encoding'
+    };
+
+    const acceptEncoding = req.headers['accept-encoding'] || '';
+    if (isCompressible && acceptEncoding.includes('gzip') && bytes.length > 256) {
+      responseBytes = gzipSync(bytes);
+      responseHeaders['Content-Encoding'] = 'gzip';
+    }
+    responseHeaders['Content-Length'] = responseBytes.length;
+
+    res.writeHead(200, responseHeaders);
+    res.end(req.method === 'HEAD' ? undefined : responseBytes);
   }catch(error){json(res,error.message?.startsWith('Enter ')?400:500,{error:error.message?.startsWith('Enter ')?error.message:'Unable to process this request.'});}
 });
 const host = process.env.HOST || '0.0.0.0';

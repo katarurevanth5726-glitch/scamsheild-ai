@@ -4877,5 +4877,755 @@ mark.threat-highlight {
   margin: 0;
 }
 
+/* Breadcrumbs Navigation */
+.breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
 
+.breadcrumbs a {
+  color: #00E5FF;
+  text-decoration: none;
+  font-weight: 500;
+  transition: color 0.15s ease;
+}
+
+.breadcrumbs a:hover {
+  text-decoration: underline;
+  color: #F5F3FF;
+}
+
+.breadcrumbs-sep {
+  color: var(--text-dim);
+  font-size: 10px;
+}
+
+.breadcrumbs-current {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* Landing Page Hero & Cross-Navigation */
+.landing-hero {
+  padding: 24px 20px;
+  margin-bottom: 20px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(9, 13, 27, 0.95), rgba(16, 24, 48, 0.85));
+  border: 1px solid rgba(124, 58, 237, 0.35);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 8px 32px rgba(5, 8, 23, 0.8), 0 0 20px rgba(124, 58, 237, 0.15);
+}
+
+.landing-hero-badge {
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #00E5FF;
+  background: rgba(0, 229, 255, 0.1);
+  border: 1px solid rgba(0, 229, 255, 0.3);
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 12px;
+}
+
+.landing-hero-title {
+  font-size: 22px;
+  line-height: 1.25;
+  font-weight: 800;
+  color: #F5F3FF;
+  margin-bottom: 10px;
+}
+
+.landing-hero-desc {
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-muted);
+  margin-bottom: 18px;
+}
+
+.landing-crosslink-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.landing-crosslink-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  text-decoration: none;
+  background: linear-gradient(135deg, rgba(9, 13, 27, 0.95), rgba(14, 20, 42, 0.85));
+  border: 1px solid rgba(124, 58, 237, 0.22);
+  border-radius: var(--radius-md);
+  transition: all 0.2s ease;
+}
+
+.landing-crosslink-card:hover {
+  border-color: rgba(0, 229, 255, 0.45);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 16px rgba(5, 8, 23, 0.6), 0 0 10px rgba(0, 229, 255, 0.1);
+}
+
+.landing-crosslink-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.landing-crosslink-text h4 {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+  margin: 0;
+}
+
+.landing-crosslink-text p {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.landing-crosslink-arrow {
+  color: #00E5FF;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+/* Blog Section & Article Styles */
+.blog-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.blog-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  text-decoration: none;
+  background: linear-gradient(135deg, rgba(9, 13, 27, 0.95), rgba(15, 23, 46, 0.85));
+  border: 1px solid rgba(124, 58, 237, 0.25);
+  border-radius: var(--radius-lg);
+  transition: all 0.2s ease;
+}
+
+.blog-card:hover {
+  border-color: rgba(0, 229, 255, 0.45);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(5, 8, 23, 0.8), 0 0 16px rgba(0, 229, 255, 0.15);
+}
+
+.blog-meta-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--text-dim);
+}
+
+.blog-category-badge {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #00E5FF;
+  background: rgba(0, 229, 255, 0.12);
+  border: 1px solid rgba(0, 229, 255, 0.3);
+  padding: 3px 8px;
+  border-radius: 4px;
+}
+
+.blog-card-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1.4;
+  margin: 0;
+}
+
+.blog-card-excerpt {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.blog-read-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #00E5FF;
+  margin-top: 4px;
+}
+
+/* Article Page Typography & Layout */
+.article-header {
+  margin-bottom: 24px;
+}
+
+.article-title {
+  font-size: 24px;
+  line-height: 1.3;
+  font-weight: 800;
+  color: #F5F3FF;
+  margin-bottom: 12px;
+}
+
+.article-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-muted);
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 20px;
+}
+
+.article-content {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--text-muted);
+}
+
+.article-content h2 {
+  font-size: 18px;
+  font-weight: 700;
+  color: #F5F3FF;
+  margin-top: 10px;
+  margin-bottom: 4px;
+}
+
+.article-content h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: #A5B4FC;
+  margin-top: 6px;
+  margin-bottom: 2px;
+}
+
+.article-content p {
+  margin: 0;
+}
+
+.article-content ul, .article-content ol {
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.article-content li {
+  line-height: 1.6;
+}
+
+.article-content strong {
+  color: #F5F3FF;
+}
+
+.article-callout {
+  padding: 16px 18px;
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.15), rgba(0, 229, 255, 0.08));
+  border-left: 4px solid #00E5FF;
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+/* ==========================================================================
+   Phase 7: Site Navigation Header (Desktop & Mobile)
+   ========================================================================== */
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.site-nav-link {
+  color: var(--text-dim);
+  text-decoration: none;
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.site-nav-link:hover,
+.site-nav-link:focus-visible {
+  color: #00E5FF;
+  background: rgba(0, 229, 255, 0.08);
+  border-color: rgba(0, 229, 255, 0.22);
+}
+
+.site-nav-link.active {
+  color: #00E5FF;
+  background: rgba(0, 229, 255, 0.12);
+  border-color: rgba(0, 229, 255, 0.35);
+  font-weight: 600;
+}
+
+@media (max-width: 768px) {
+  .app-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .site-nav {
+    width: 100%;
+    order: 3;
+    overflow-x: auto;
+    padding: 4px 0 2px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+  }
+  .site-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .site-nav-link {
+    font-size: 11.5px;
+    padding: 4px 9px;
+    background: rgba(255, 255, 255, 0.03);
+    border-color: rgba(255, 255, 255, 0.06);
+  }
+}
+
+/* ==========================================================================
+   Phase 7: Comprehensive Site Footer Navigation
+   ========================================================================== */
+.site-footer {
+  margin-top: 48px;
+  padding: 40px 0 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(5, 8, 23, 0.7);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.site-footer-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.site-footer-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1.2fr 1fr;
+  gap: 32px;
+  margin-bottom: 32px;
+}
+
+.site-footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  color: #F5F3FF;
+}
+
+.site-footer-brand-title {
+  color: #F5F3FF;
+  font-weight: 800;
+}
+
+.site-footer-tagline {
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-dim);
+  margin-bottom: 12px;
+}
+
+.site-footer-disclaimer {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-muted);
+}
+
+.site-footer-heading {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #00E5FF;
+  margin-bottom: 14px;
+  font-weight: 700;
+}
+
+.site-footer-links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.site-footer-links a {
+  color: var(--text-dim);
+  text-decoration: none;
+  font-size: 12.5px;
+  transition: color 0.15s ease, transform 0.15s ease;
+  display: inline-block;
+}
+
+.site-footer-links a:hover,
+.site-footer-links a:focus-visible {
+  color: #00E5FF;
+  transform: translateX(2px);
+}
+
+.site-footer-bottom {
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.site-footer-meta-links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.site-footer-meta-links a {
+  color: var(--text-dim);
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.site-footer-meta-links a:hover {
+  color: #00E5FF;
+}
+
+@media (max-width: 900px) {
+  .site-footer-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 28px;
+  }
+}
+
+@media (max-width: 600px) {
+  .site-footer-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .site-footer-bottom {
+    flex-direction: column;
+    text-align: center;
+  }
+  .site-footer-meta-links {
+    justify-content: center;
+  }
+}
+
+/* ==========================================================================
+   Phase 7: Scanner Directory Component
+   ========================================================================== */
+.scanner-directory-card {
+  padding: 24px;
+  margin-top: 24px;
+  background: rgba(12, 18, 38, 0.85);
+  border: 1px solid rgba(0, 229, 255, 0.22);
+  border-radius: var(--radius-md);
+}
+
+.scanner-directory-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.scanner-directory-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: #F5F3FF;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.scanner-directory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.scanner-directory-item {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: var(--radius-sm);
+  text-decoration: none;
+  transition: all 0.2s ease;
+}
+
+.scanner-directory-item:hover,
+.scanner-directory-item:focus-visible {
+  background: rgba(0, 229, 255, 0.08);
+  border-color: rgba(0, 229, 255, 0.35);
+  transform: translateY(-2px);
+}
+
+.scanner-directory-item strong {
+  font-size: 13px;
+  color: #F5F3FF;
+  margin-bottom: 4px;
+}
+
+.scanner-directory-item span {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+
+
+
+
+
+
+/* ==========================================================================
+   Phase 8: Performance, Core Web Vitals & Mobile Optimization
+   ========================================================================== */
+
+/* 1. CLS & Media Aspect Ratio Safeguards */
+img, svg, video, canvas {
+  max-width: 100%;
+}
+
+.splash-logo {
+  aspect-ratio: 5 / 4;
+}
+
+.about-brand-img {
+  aspect-ratio: 5 / 4;
+}
+
+.hero-brand-watermark {
+  aspect-ratio: 1 / 1;
+}
+
+/* 2. Reduced Motion (Accessibility & Battery/CPU Optimization) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 3. iOS Safari Form Zoom Prevention (Inputs < 16px cause auto-zoom) */
+@media (max-width: 768px) {
+  textarea,
+  input[type="text"],
+  input[type="url"],
+  input[type="search"],
+  input[type="tel"],
+  input[type="email"],
+  input[type="number"],
+  input[type="password"],
+  select,
+  .cyber-text-input {
+    font-size: 16px !important;
+  }
+}
+
+/* 4. Touch Targets & Safe Mobile Interactions (WCAG 2.5.5 / 2.5.8) */
+.btn-primary,
+.btn-secondary,
+.btn-ghost,
+.btn-outline,
+.btn-scan,
+.action-btn {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* 5. Responsive Breakpoints: Small Mobiles (320px, 360px, 375px) */
+@media (max-width: 380px) {
+  .app-container {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  .quick-grid.row-3 {
+    grid-template-columns: 1fr !important;
+    gap: 8px !important;
+  }
+
+  .hero-title {
+    font-size: 1.45rem !important;
+    word-break: break-word;
+  }
+
+  .hero-actions .btn-primary,
+  .hero-actions .btn-secondary,
+  .hero-actions .btn-outline {
+    width: 100% !important;
+  }
+
+  .scanner-directory-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* 6. Responsive Breakpoints: Standard & Large Mobiles (390px, 430px, 480px) */
+@media (max-width: 480px) {
+  .hero-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hero-actions button,
+  .hero-actions a {
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+  }
+
+  .section-head h2,
+  .section-head .section-title {
+    font-size: 1.3rem;
+    word-break: break-word;
+  }
+
+  .site-nav-link {
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+/* 7. Overflow Protection for Code & Tables Across All Mobile Screens */
+pre, code, table {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ==========================================================================
+   Phase 9: Link-Earning Share & Citation Components
+   ========================================================================== */
+.share-guide-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px;
+  margin: 32px 0 24px;
+  background: rgba(12, 18, 38, 0.85);
+  border: 1px solid rgba(0, 229, 255, 0.25);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 20px rgba(5, 8, 23, 0.5);
+}
+
+.share-guide-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.share-guide-info strong {
+  font-size: 14px;
+  color: #F5F3FF;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.share-guide-info p {
+  font-size: 12px;
+  color: var(--text-dim);
+  margin: 0;
+}
+
+.share-guide-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.share-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid rgba(0, 229, 255, 0.35);
+  background: rgba(0, 229, 255, 0.08);
+  color: #00E5FF;
+}
+
+.share-btn:hover,
+.share-btn:focus-visible {
+  background: rgba(0, 229, 255, 0.18);
+  border-color: #00E5FF;
+  box-shadow: 0 0 12px rgba(0, 229, 255, 0.3);
+}
+
+.share-btn.copied {
+  background: rgba(16, 185, 129, 0.2) !important;
+  border-color: #10B981 !important;
+  color: #10B981 !important;
+}
+
+@media (max-width: 640px) {
+  .share-guide-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .share-guide-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .share-btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
 
