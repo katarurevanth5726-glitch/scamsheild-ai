@@ -10,7 +10,7 @@ import {validateUrl} from './validators/url.validator.mjs';
 import {validateUpiVpa, validateUpiUri} from './validators/upi.validator.mjs';
 import {validateImageBase64} from './validators/image.validator.mjs';
 import {buildGeminiPrompt} from './services/gemini.service.mjs';
-import {connectMongo, isMongoConnected} from './db/mongo.mjs';
+import {connectMongo, isMongoConnected, pingMongo} from './db/mongo.mjs';
 import {lookupThreat, buildThreatAssessment, mergeIntelligenceAssessment} from './services/intelligence.service.mjs';
 const root = path.resolve(fileURLToPath(new URL('./public/',import.meta.url)));
 const key = process.env.GEMINI_API_KEY;
@@ -83,10 +83,11 @@ export const server = http.createServer(async (req,res) => {
       return res.end();
     }
     if (url.pathname === '/api/status' && req.method === 'GET') {
+      const dbOnline = await pingMongo();
       return json(res, 200, {
         aiConfigured: !!key,
         backendOnline: true,
-        databaseOnline: isMongoConnected(),
+        databaseOnline: dbOnline,
         model,
         fallbackModel,
         localScanningAvailable: true

@@ -9,8 +9,30 @@ let client = null;
 let db = null;
 let isConnected = false;
 let connectionPromise = null;
+let lastConnectionError = null;
 
 const DEFAULT_TIMEOUT_MS = 2500;
+
+/**
+ * Sanitizes MongoDB error messages and strings to prevent leaking credentials or connection strings.
+ * @param {any} err
+ * @returns {string}
+ */
+export function sanitizeMongoErrorMessage(err) {
+  if (!err) return 'Unknown database error';
+  const raw = typeof err === 'string' ? err : (err.message || String(err));
+  return raw
+    .replace(/mongodb(\+srv)?:\/\/[^@\s]+@/gi, 'mongodb$1://***:***@')
+    .replace(/(password|pwd|auth)=[^&\s]+/gi, '$1=***');
+}
+
+/**
+ * Returns the sanitized message of the latest connection or ping failure.
+ * @returns {string | null}
+ */
+export function getLastMongoError() {
+  return lastConnectionError;
+}
 
 /**
  * Returns current MongoDB connectivity status.
@@ -18,6 +40,48 @@ const DEFAULT_TIMEOUT_MS = 2500;
  */
 export function isMongoConnected() {
   return isConnected && !!db;
+}
+
+/**
+ * Performs an active ping to verify live database responsiveness.
+ * Accurately updates internal connectivity state based on live command result.
+ * Designed to FAIL OPEN: never throws, returns false if offline.
+ * 
+ * @param {import('mongodb').Db} [targetDb]
+ * @returns {Promise<boolean>}
+ */
+export async function pingMongo(targetDb) {
+  let activeDb = targetDb || db;
+
+  if (!activeDb) {
+    if (process.env.MONGODB_URI) {
+      try {
+        activeDb = await connectMongo();
+      } catch (connErr) {
+        lastConnectionError = sanitizeMongoErrorMessage(connErr);
+        isConnected = false;
+        return false;
+      }
+    }
+    if (!activeDb) {
+      isConnected = false;
+      return false;
+    }
+  }
+
+  try {
+    await activeDb.command({ ping: 1 }, { maxTimeMS: 1500 });
+    if (targetDb && !db) {
+      db = targetDb;
+    }
+    isConnected = true;
+    lastConnectionError = null;
+    return true;
+  } catch (err) {
+    isConnected = false;
+    lastConnectionError = sanitizeMongoErrorMessage(err);
+    return false;
+  }
 }
 
 /**
@@ -134,16 +198,18 @@ export async function connectMongo(customUri, customOptions = {}) {
         console.log(`ScamShield MongoDB: connected to database "${dbName}"`);
       }
 
+      lastConnectionError = null;
       return db;
     } catch (err) {
       isConnected = false;
       db = null;
+      lastConnectionError = sanitizeMongoErrorMessage(err);
       if (client) {
         try { await client.close(); } catch {}
         client = null;
       }
       if (process.env.NODE_ENV !== 'test') {
-        console.warn('ScamShield MongoDB offline (failing open to local/Gemini scanners):', err.message);
+        console.warn('ScamShield MongoDB offline (failing open to local/Gemini scanners):', lastConnectionError);
       }
       return null;
     } finally {
@@ -295,7 +361,8 @@ export function getMongoHealth() {
   return {
     connected: isMongoConnected(),
     uriConfigured: !!(process.env.MONGODB_URI),
-    dbName: isConnected && db ? db.databaseName : null
+    dbName: isConnected && db ? db.databaseName : null,
+    lastError: lastConnectionError
   };
 }
 

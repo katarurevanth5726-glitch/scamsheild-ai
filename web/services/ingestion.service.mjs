@@ -94,14 +94,27 @@ export async function ingestThreatRecord(candidate, customDb, options = {}) {
     };
   }
 
-  const existing = await collection.findOne({ type: sanitized.type, key: sanitized.key });
+  let existing = await collection.findOne({ type: sanitized.type, key: sanitized.key });
 
   if (!existing) {
     if (isDryRun) {
       return { action: 'INSERTED', record: sanitized, dryRun: true };
     }
-    await collection.insertOne(sanitized);
-    return { action: 'INSERTED', record: sanitized };
+    try {
+      await collection.insertOne(sanitized);
+      return { action: 'INSERTED', record: sanitized };
+    } catch (insertErr) {
+      if (insertErr.code === 11000) {
+        // Concurrency race condition recovery: Another worker or batch thread inserted this key
+        // moments ago. Gracefully recover by refetching and falling through to provenance merge.
+        existing = await collection.findOne({ type: sanitized.type, key: sanitized.key });
+        if (!existing) {
+          throw insertErr;
+        }
+      } else {
+        throw insertErr;
+      }
+    }
   }
 
   // Duplicate indicator arrived: Deduplicate and preserve provenance (Safeguard 1 & 2)
