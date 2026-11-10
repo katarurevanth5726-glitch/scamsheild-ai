@@ -35,6 +35,9 @@ import {
   sanitizeIngestionLog
 } from '../db/intelligence-collections.schema.mjs';
 
+export const DEFAULT_CHUNK_SIZE = 250;
+export const MAX_CHUNK_SIZE = 250;
+
 /**
  * Generates a unique batch execution identifier.
  * @returns {string}
@@ -45,16 +48,22 @@ export function generateBatchId() {
 
 /**
  * Ingests a single threat indicator candidate into threat_records with deduplication & provenance preservation.
+ * Supports dry-run mode (validates and determines inserted/updated without database mutations).
  * 
  * Safeguard 1: Never downgrade verified records to unverified.
  * Safeguard 2: Preserve multiple sources and provenance.
  * Safeguard 7: Synthetic examples rejected.
  * 
  * @param {Record<string, any>} candidate
- * @param {import('mongodb').Db} [customDb]
- * @returns {Promise<{ action: 'INSERTED' | 'UPDATED' | 'SKIPPED', record?: Record<string, any>, reason?: string }>}
+ * @param {import('mongodb').Db|Object} [customDb]
+ * @param {Object} [options]
+ * @param {boolean} [options.dryRun=false]
+ * @returns {Promise<{ action: 'INSERTED' | 'UPDATED' | 'SKIPPED', record?: Record<string, any>, reason?: string, dryRun?: boolean }>}
  */
-export async function ingestThreatRecord(candidate, customDb) {
+export async function ingestThreatRecord(candidate, customDb, options = {}) {
+  const isDryRun = Boolean(options.dryRun || (customDb && customDb.dryRun));
+  const targetDb = customDb && typeof customDb.collection === 'function' ? customDb : (customDb?.customDb || null);
+
   // Safeguard 7: Strict isolation of synthetic examples
   if (candidate?.isSynthetic === true) {
     return {
@@ -72,10 +81,13 @@ export async function ingestThreatRecord(candidate, customDb) {
   }
 
   const sanitized = sanitizeThreatRecord(candidate);
-  const collection = getThreatCollection(customDb);
 
-  // Fail-open if DB offline
+  // In dryRun without a DB connection, report as inserted simulation
+  const collection = getThreatCollection(targetDb);
   if (!collection) {
+    if (isDryRun) {
+      return { action: 'INSERTED', record: sanitized, dryRun: true };
+    }
     return {
       action: 'SKIPPED',
       reason: 'Database is offline or not configured'
@@ -85,7 +97,9 @@ export async function ingestThreatRecord(candidate, customDb) {
   const existing = await collection.findOne({ type: sanitized.type, key: sanitized.key });
 
   if (!existing) {
-    // New threat indicator insert
+    if (isDryRun) {
+      return { action: 'INSERTED', record: sanitized, dryRun: true };
+    }
     await collection.insertOne(sanitized);
     return { action: 'INSERTED', record: sanitized };
   }
@@ -135,6 +149,10 @@ export async function ingestThreatRecord(candidate, customDb) {
 
   // Merge tags
   const mergedTags = Array.from(new Set([...(existing.tags || []), ...(sanitized.tags || [])]));
+
+  if (isDryRun) {
+    return { action: 'UPDATED', record: { ...existing, sources: mergedSources, verified }, dryRun: true };
+  }
 
   // Update in place
   await collection.updateOne(
@@ -262,6 +280,7 @@ export async function runIngestionBatch(adapter, rawFeedData, options = {}) {
   const startedAt = new Date();
   const isCommercial = options.isCommercialProduction !== false;
   const targetDb = options.customDb;
+  const isDryRun = Boolean(options.dryRun);
 
   let status = 'SUCCESS';
   let fetchedCount = 0;
@@ -276,13 +295,15 @@ export async function runIngestionBatch(adapter, rawFeedData, options = {}) {
     adapter.checkLicensing(isCommercial);
 
     // 2. Parse payload into threat candidates (Safeguard 8: URL parsing only, no network calls)
-    const candidates = await adapter.parse(rawFeedData);
+    const candidates = (Array.isArray(rawFeedData) && rawFeedData.length > 0 && rawFeedData[0]?.type && rawFeedData[0]?.key)
+      ? rawFeedData
+      : await adapter.parse(rawFeedData);
     fetchedCount = Array.isArray(candidates) ? candidates.length : 0;
 
     // 3. Ingest candidates with deduplication and provenance preservation (Safeguard 1 & 2)
     for (const cand of candidates) {
       try {
-        const result = await ingestThreatRecord(cand, targetDb);
+        const result = await ingestThreatRecord(cand, targetDb, options);
         if (result.action === 'INSERTED') insertedCount++;
         else if (result.action === 'UPDATED') updatedCount++;
         else {
@@ -297,7 +318,7 @@ export async function runIngestionBatch(adapter, rawFeedData, options = {}) {
       }
     }
 
-    if (errorCount > 0 && (insertedCount > 0 || updatedCount > 0)) {
+    if ((errorCount > 0 || skippedCount > 0) && (insertedCount > 0 || updatedCount > 0)) {
       status = 'PARTIAL';
     } else if (errorCount > 0 && insertedCount === 0 && updatedCount === 0) {
       status = 'FAILED';
@@ -311,7 +332,7 @@ export async function runIngestionBatch(adapter, rawFeedData, options = {}) {
   const completedAt = new Date();
   const durationMs = completedAt.getTime() - startedAt.getTime();
 
-  // 4. Record Ingestion Log
+  // 4. Record Ingestion Log (Skipped in dry-run mode to avoid database pollution)
   const logCandidate = {
     batchId,
     sourceId: adapter.sourceId,
@@ -324,36 +345,92 @@ export async function runIngestionBatch(adapter, rawFeedData, options = {}) {
     updatedCount,
     skippedCount,
     errorCount,
-    errors
+    errors,
+    dryRun: isDryRun
   };
 
-  const logsCollection = getIngestionLogsCollection(targetDb);
-  if (logsCollection) {
-    try {
-      const sanitizedLog = sanitizeIngestionLog(logCandidate);
-      await logsCollection.insertOne(sanitizedLog);
-    } catch {}
-  }
+  if (!isDryRun) {
+    const logsCollection = getIngestionLogsCollection(targetDb);
+    if (logsCollection) {
+      try {
+        const sanitizedLog = sanitizeIngestionLog(logCandidate);
+        await logsCollection.insertOne(sanitizedLog);
+      } catch {}
+    }
 
-  // 5. Update Feed Source stats
-  const sourcesCollection = getFeedSourcesCollection(targetDb);
-  if (sourcesCollection) {
-    try {
-      await sourcesCollection.updateOne(
-        { sourceId: adapter.sourceId },
-        {
-          $set: {
-            lastFetchedAt: startedAt,
-            ...(status !== 'FAILED' ? { lastSuccessAt: completedAt } : {}),
-            updatedAt: completedAt
+    // 5. Update Feed Source stats
+    const sourcesCollection = getFeedSourcesCollection(targetDb);
+    if (sourcesCollection) {
+      try {
+        await sourcesCollection.updateOne(
+          { sourceId: adapter.sourceId },
+          {
+            $set: {
+              lastFetchedAt: startedAt,
+              ...(status !== 'FAILED' ? { lastSuccessAt: completedAt } : {}),
+              updatedAt: completedAt
+            },
+            $inc: { totalRecordsIngested: insertedCount }
           },
-          $inc: { totalRecordsIngested: insertedCount }
-        },
-        { upsert: true }
-      );
-    } catch {}
+          { upsert: true }
+        );
+      } catch {}
+    }
   }
 
   return logCandidate;
+}
+
+/**
+ * Executes bulk threat ingestion divided into manageable batches of 250 records.
+ * Supports unified logging, dry-run simulation, and partial-batch error containment.
+ * 
+ * @param {import('./adapters/base.adapter.mjs').BaseFeedAdapter} adapter
+ * @param {Array<Record<string, any>>} candidates - Pre-parsed candidate array (e.g. up to 2500)
+ * @param {Object} [options]
+ * @param {number} [options.batchSize=250]
+ * @param {boolean} [options.dryRun=false]
+ * @param {import('mongodb').Db} [options.customDb]
+ * @returns {Promise<{ totalFetched: number, totalInserted: number, totalUpdated: number, totalSkipped: number, totalErrors: number, chunksCount: number, batchSummaries: Array<Record<string, any>>, dryRun: boolean, durationMs: number }>}
+ */
+export async function runChunkedIngestion(adapter, candidates, options = {}) {
+  const list = Array.isArray(candidates) ? candidates : [];
+  const batchSize = Math.max(1, Math.min(MAX_CHUNK_SIZE, Number.isInteger(options.batchSize) && options.batchSize > 0 ? options.batchSize : DEFAULT_CHUNK_SIZE));
+  const startedAt = new Date();
+  const isDryRun = Boolean(options.dryRun);
+
+  let totalFetched = list.length;
+  let totalInserted = 0;
+  let totalUpdated = 0;
+  let totalSkipped = 0;
+  let totalErrors = 0;
+  const batchSummaries = [];
+
+  // Slice candidate array into chunks of batchSize (default 250)
+  for (let i = 0; i < list.length; i += batchSize) {
+    const chunk = list.slice(i, i + batchSize);
+    const summary = await runIngestionBatch(adapter, chunk, options);
+    batchSummaries.push(summary);
+
+    totalInserted += summary.insertedCount;
+    totalUpdated += summary.updatedCount;
+    totalSkipped += summary.skippedCount;
+    totalErrors += summary.errorCount;
+  }
+
+  const completedAt = new Date();
+  const durationMs = completedAt.getTime() - startedAt.getTime();
+
+  return {
+    totalFetched,
+    totalInserted,
+    totalUpdated,
+    totalSkipped,
+    totalErrors,
+    chunksCount: batchSummaries.length,
+    batchSummaries,
+    dryRun: isDryRun,
+    durationMs
+  };
 }
 
