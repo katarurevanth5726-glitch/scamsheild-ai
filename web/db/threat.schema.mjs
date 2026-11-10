@@ -27,13 +27,50 @@ export const THREAT_STATUSES = Object.freeze([
   'ACTIVE',
   'RESOLVED',
   'SUSPENDED',
-  'UNDER_REVIEW'
+  'UNDER_REVIEW',
+  'NEWLY_DISCOVERED',
+  'UNVERIFIED',
+  'SUSPICIOUS',
+  'CORROBORATED',
+  'VERIFIED',
+  'STALE',
+  'EXPIRED',
+  'REVOKED',
+  'FALSE_POSITIVE',
+  'ARCHIVED'
 ]);
 
 export const VERIFICATION_STATUSES = Object.freeze([
   'VERIFIED',
   'UNVERIFIED',
+  'SUSPICIOUS',
+  'CONFIRMED',
+  'REJECTED',
+  'EXPIRED',
+  'FALSE_POSITIVE',
+  'REVOKED',
   'DISPUTED'
+]);
+
+export const LIFECYCLE_STATUSES = Object.freeze([
+  'NEWLY_DISCOVERED',
+  'UNVERIFIED',
+  'SUSPICIOUS',
+  'CORROBORATED',
+  'VERIFIED',
+  'ACTIVE',
+  'STALE',
+  'EXPIRED',
+  'REVOKED',
+  'FALSE_POSITIVE',
+  'ARCHIVED'
+]);
+
+export const RISK_LEVELS = Object.freeze([
+  'HIGH_RISK',
+  'SUSPICIOUS',
+  'LOW',
+  'SAFE'
 ]);
 
 /**
@@ -98,6 +135,22 @@ export function validateThreatRecord(candidate) {
   // Verification status validation
   if (candidate.verificationStatus && !VERIFICATION_STATUSES.includes(candidate.verificationStatus)) {
     errors.push(`verificationStatus must be one of: ${VERIFICATION_STATUSES.join(', ')}.`);
+  }
+
+  // Risk level validation
+  if (candidate.riskLevel && !RISK_LEVELS.includes(candidate.riskLevel)) {
+    errors.push(`riskLevel must be one of: ${RISK_LEVELS.join(', ')}.`);
+  }
+
+  // Safe expiry validation
+  if (candidate.isEphemeral !== undefined && typeof candidate.isEphemeral !== 'boolean') {
+    errors.push('isEphemeral must be a boolean if provided.');
+  }
+
+  if (candidate.expiresAt !== undefined && candidate.expiresAt !== null) {
+    if (!(candidate.expiresAt instanceof Date) && isNaN(new Date(candidate.expiresAt).getTime())) {
+      errors.push('expiresAt must be a valid Date or ISO string if provided.');
+    }
   }
 
   return {
@@ -165,6 +218,12 @@ export function sanitizeThreatRecord(input) {
     verified,
     verificationStatus,
     confidence,
+    lifecycleStatus: input.lifecycleStatus && LIFECYCLE_STATUSES.includes(input.lifecycleStatus)
+      ? input.lifecycleStatus
+      : (verified ? 'VERIFIED' : 'UNVERIFIED'),
+    verificationHistory: Array.isArray(input.verificationHistory) ? [...input.verificationHistory] : [],
+    falsePositiveHistory: Array.isArray(input.falsePositiveHistory) ? [...input.falsePositiveHistory] : [],
+    isArchived: Boolean(input.isArchived),
     isEphemeral: Boolean(input.isEphemeral), // Safe expiry flag: non-destructive TTL safeguard
     collectedAt,
     lastSeen,

@@ -12,6 +12,22 @@ import {validateImageBase64} from './validators/image.validator.mjs';
 import {buildGeminiPrompt} from './services/gemini.service.mjs';
 import {connectMongo, isMongoConnected, pingMongo} from './db/mongo.mjs';
 import {lookupThreat, buildThreatAssessment, mergeIntelligenceAssessment} from './services/intelligence.service.mjs';
+import {isSchedulerRunning, executeScheduledSync, setScheduleEnabled, updateScheduleInterval, startScheduler, stopScheduler} from './services/scheduler.service.mjs';
+import {getFeedHealthOverview, getIngestionStatistics, getRecentIngestionLogs} from './services/ingestion-monitor.service.mjs';
+import {listAllLocks, releaseLock} from './services/distributed-lock.service.mjs';
+import {transitionVerificationStatus} from './services/verification.service.mjs';
+import {calculateSourceReliability, suspendSource, reinstateSource} from './services/source-reliability.service.mjs';
+import {submitFalsePositiveReport, resolveFalsePositiveReport} from './services/false-positive.service.mjs';
+import {runThreatQualityAudit} from './services/quality-audit.service.mjs';
+import {executeSafeLifecycleRetention} from './services/lifecycle.service.mjs';
+import {getThreatCollection, getFalsePositiveReportsCollection, getFeedSourcesCollection} from './db/mongo.mjs';
+import {getDatabaseHealth} from './services/database-health.service.mjs';
+import {getCollectionAnalytics} from './services/collection-analytics.service.mjs';
+import {getThreatDashboardOverview} from './services/threat-dashboard.service.mjs';
+import {evaluateDatabaseCapacity} from './services/capacity-management.service.mjs';
+import {threatIntelligenceCache} from './services/intelligence-cache.service.mjs';
+import {operationalAlerts} from './services/alerting.service.mjs';
+import {generateOperationalReport} from './services/operational-reports.service.mjs';
 const root = path.resolve(fileURLToPath(new URL('./public/',import.meta.url)));
 const key = process.env.GEMINI_API_KEY;
 export const sanitizeModel = (m) => {
@@ -92,6 +108,229 @@ export const server = http.createServer(async (req,res) => {
         fallbackModel,
         localScanningAvailable: true
       });
+    }
+
+    // Admin Feed & Ingestion Controls (Task 11)
+    if (url.pathname.startsWith('/api/admin/')) {
+      const adminKey = process.env.ADMIN_API_KEY || process.env.SCAMSHIELD_ADMIN_KEY || (process.env.NODE_ENV === 'test' ? 'test-admin-key' : null);
+      const reqKey = req.headers['x-admin-key'];
+
+      if (!adminKey || reqKey !== adminKey) {
+        return json(res, 401, { error: 'Unauthorized. Valid x-admin-key header required.' });
+      }
+
+      const parseJsonBody = async () => {
+        let text = '';
+        for await (const chunk of req) text += chunk;
+        try { return JSON.parse(text); } catch { return {}; }
+      };
+
+      // 1. GET /api/admin/feed-status
+      if (url.pathname === '/api/admin/feed-status' && req.method === 'GET') {
+        const overview = await getFeedHealthOverview();
+        const statistics = await getIngestionStatistics();
+        return json(res, 200, {
+          feeds: overview,
+          statistics,
+          schedulerRunning: isSchedulerRunning()
+        });
+      }
+
+      // 2. POST /api/admin/feed-sync
+      if (url.pathname === '/api/admin/feed-sync' && req.method === 'POST') {
+        const body = await parseJsonBody();
+        const sourceId = body.sourceId;
+        const dryRun = Boolean(body.dryRun);
+        const result = await executeScheduledSync(sourceId, { dryRun, force: true });
+        return json(res, 200, result);
+      }
+
+      // 3. POST /api/admin/feed-toggle
+      if (url.pathname === '/api/admin/feed-toggle' && req.method === 'POST') {
+        const body = await parseJsonBody();
+        const { sourceId, active } = body;
+        const result = await setScheduleEnabled(sourceId, active);
+        return json(res, 200, result);
+      }
+
+      // 4. POST /api/admin/feed-interval
+      if (url.pathname === '/api/admin/feed-interval' && req.method === 'POST') {
+        const body = await parseJsonBody();
+        const { sourceId, intervalMinutes } = body;
+        const result = await updateScheduleInterval(sourceId, intervalMinutes);
+        return json(res, 200, result);
+      }
+
+      // 5. GET /api/admin/ingestion-history
+      if (url.pathname === '/api/admin/ingestion-history' && req.method === 'GET') {
+        const sourceId = url.searchParams.get('sourceId') || undefined;
+        const limit = Number(url.searchParams.get('limit')) || 50;
+        const logs = await getRecentIngestionLogs(null, { sourceId, limit });
+        return json(res, 200, { logs });
+      }
+
+      // 6. GET /api/admin/locks
+      if (url.pathname === '/api/admin/locks' && req.method === 'GET') {
+        const locks = await listAllLocks();
+        return json(res, 200, { locks });
+      }
+
+      // 7. POST /api/admin/unlock
+      if (url.pathname === '/api/admin/unlock' && req.method === 'POST') {
+        const body = await parseJsonBody();
+        const lockKey = body.lockKey;
+        const result = await releaseLock(lockKey, { force: true });
+        return json(res, 200, result);
+      }
+
+      // 8. POST /api/admin/verification/review (Phase 6 Quality & Verification Workflow)
+      if (url.pathname === '/api/admin/verification/review' && req.method === 'POST') {
+        const body = await parseJsonBody();
+        const { indicatorKey, status, reason, reviewer, evidence, allowDowngrade } = body;
+        const collection = getThreatCollection();
+        if (!collection) return json(res, 503, { error: 'Database is offline.' });
+        const existing = await collection.findOne({ key: indicatorKey });
+        if (!existing) return json(res, 404, { error: 'Indicator not found in threat database.' });
+        const result = await transitionVerificationStatus(
+          existing,
+          status,
+          {
+            reason,
+            reviewer: reviewer || 'admin',
+            evidence,
+            allowDowngrade: Boolean(allowDowngrade)
+          }
+        );
+        if (!result.success) return json(res, 400, { error: result.error });
+        return json(res, 200, result);
+      }
+
+      // 9. POST /api/admin/false-positive/submit
+      if (url.pathname === '/api/admin/false-positive/submit' && req.method === 'POST') {
+        const body = await parseJsonBody();
+        const result = await submitFalsePositiveReport(body);
+        if (!result.success) return json(res, 400, { error: result.error });
+        return json(res, 201, result);
+      }
+
+      // 10. POST /api/admin/false-positive/resolve
+      if (url.pathname === '/api/admin/false-positive/resolve' && req.method === 'POST') {
+        const body = await parseJsonBody();
+        const result = await resolveFalsePositiveReport(body);
+        if (!result.success) return json(res, 400, { error: result.error });
+        return json(res, 200, result);
+      }
+
+      // 11. GET /api/admin/false-positive/list
+      if (url.pathname === '/api/admin/false-positive/list' && req.method === 'GET') {
+        const fpCol = getFalsePositiveReportsCollection();
+        if (!fpCol) return json(res, 200, { reports: [] });
+        const statusFilter = url.searchParams.get('status') || undefined;
+        const query = statusFilter ? { status: statusFilter } : {};
+        const reports = await fpCol.find(query).sort({ createdAt: -1 }).limit(50).toArray();
+        return json(res, 200, { reports });
+      }
+
+      // 12. GET /api/admin/quality-audit & POST /api/admin/quality-audit/remediate
+      if (url.pathname === '/api/admin/quality-audit' && req.method === 'GET') {
+        const result = await runThreatQualityAudit(null, { dryRun: true });
+        return json(res, 200, result);
+      }
+      if (url.pathname === '/api/admin/quality-audit/remediate' && req.method === 'POST') {
+        const result = await runThreatQualityAudit(null, { remediate: true });
+        return json(res, 200, result);
+      }
+
+      // 13. GET /api/admin/sources/reliability & POST /api/admin/sources/status
+      if (url.pathname === '/api/admin/sources/reliability' && req.method === 'GET') {
+        const feedSourcesCol = getFeedSourcesCollection();
+        let sources = [];
+        if (feedSourcesCol) {
+          sources = await feedSourcesCol.find({}).toArray();
+        }
+        const reliabilityReport = sources.map(src => ({
+          sourceId: src.sourceId,
+          name: src.name,
+          ...calculateSourceReliability(src)
+        }));
+        return json(res, 200, { sources: reliabilityReport });
+      }
+      if (url.pathname === '/api/admin/sources/status' && req.method === 'POST') {
+        const body = await parseJsonBody();
+        const { sourceId, action, reason, adminId } = body;
+        let result;
+        if (action === 'SUSPEND') {
+          result = await suspendSource(sourceId, reason, adminId || 'admin');
+        } else if (action === 'REINSTATE') {
+          result = await reinstateSource(sourceId, adminId || 'admin', reason);
+        } else {
+          return json(res, 400, { error: 'Invalid action. Must be SUSPEND or REINSTATE.' });
+        }
+        if (!result.success) return json(res, 400, { error: result.error });
+        return json(res, 200, result);
+      }
+
+      // 14. POST /api/admin/lifecycle/archive
+      if (url.pathname === '/api/admin/lifecycle/archive' && req.method === 'POST') {
+        const body = await parseJsonBody();
+        const dryRun = body.dryRun !== false;
+        const result = await executeSafeLifecycleRetention(null, { dryRun });
+        return json(res, 200, result);
+      }
+
+      // 15. GET /api/admin/health/database (Phase 7 Database Health & Latency)
+      if (url.pathname === '/api/admin/health/database' && req.method === 'GET') {
+        const health = await getDatabaseHealth();
+        return json(res, 200, health);
+      }
+
+      // 16. GET /api/admin/analytics/collections
+      if (url.pathname === '/api/admin/analytics/collections' && req.method === 'GET') {
+        const bypassCache = url.searchParams.get('bypassCache') === 'true';
+        const analytics = await getCollectionAnalytics(null, { bypassCache });
+        return json(res, 200, analytics);
+      }
+
+      // 17. GET /api/admin/analytics/dashboard
+      if (url.pathname === '/api/admin/analytics/dashboard' && req.method === 'GET') {
+        const dashboard = await getThreatDashboardOverview();
+        return json(res, 200, dashboard);
+      }
+
+      // 18. GET /api/admin/analytics/capacity
+      if (url.pathname === '/api/admin/analytics/capacity' && req.method === 'GET') {
+        const capacity = await evaluateDatabaseCapacity();
+        return json(res, 200, capacity);
+      }
+
+      // 19. GET /api/admin/analytics/cache & POST /api/admin/analytics/cache/clear
+      if (url.pathname === '/api/admin/analytics/cache' && req.method === 'GET') {
+        return json(res, 200, threatIntelligenceCache.getStats());
+      }
+      if (url.pathname === '/api/admin/analytics/cache/clear' && req.method === 'POST') {
+        threatIntelligenceCache.clear();
+        return json(res, 200, { success: true, message: 'Threat intelligence cache cleared.' });
+      }
+
+      // 20. GET /api/admin/alerts & POST /api/admin/alerts/trigger
+      if (url.pathname === '/api/admin/alerts' && req.method === 'GET') {
+        const limit = Number(url.searchParams.get('limit')) || 50;
+        return json(res, 200, { alerts: operationalAlerts.getRecentAlerts(limit) });
+      }
+      if (url.pathname === '/api/admin/alerts/trigger' && req.method === 'POST') {
+        const body = await parseJsonBody();
+        const result = operationalAlerts.triggerAlert(body);
+        return json(res, 200, result);
+      }
+
+      // 21. GET /api/admin/reports/operational
+      if (url.pathname === '/api/admin/reports/operational' && req.method === 'GET') {
+        const scope = (url.searchParams.get('scope') || 'DAILY').toUpperCase();
+        const report = await generateOperationalReport(scope);
+        return json(res, 200, report);
+      }
+
+      return json(res, 404, { error: 'Unknown admin endpoint.' });
     }
     if (url.pathname === '/api/analyze' && req.method === 'POST') {
       if (rawOrigin && !isAllowedOrigin(rawOrigin, host)) return json(res,403,{error:'Cross-origin requests are not allowed.'});
@@ -429,7 +668,18 @@ if (process.env.NODE_ENV !== 'test') {
   server.listen(port, host, () => {
     console.log(`ScamShield: http://${host}:${port}`);
     if (process.env.MONGODB_URI) {
-      connectMongo().catch(() => {});
+      connectMongo().then(() => {
+        if (process.env.ENABLE_BACKGROUND_SCHEDULER === 'true') {
+          startScheduler();
+        }
+      }).catch(() => {});
     }
   });
+
+  const handleShutdown = () => {
+    stopScheduler();
+    server.close(() => process.exit(0));
+  };
+  process.on('SIGTERM', handleShutdown);
+  process.on('SIGINT', handleShutdown);
 }

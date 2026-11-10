@@ -9,6 +9,20 @@ export const INDICATOR_CATALOGUE = Object.freeze({
     name: 'Verified scam database match',
     description: 'Matches a confirmed fraudulent identifier or phishing record in the ScamShield Intelligence Database.'
   },
+  MALICIOUS_NETWORK_RANGE_MATCH: {
+    code: 'MALICIOUS_NETWORK_RANGE_MATCH',
+    category: 'CRITICAL',
+    defaultSeverity: 'CRITICAL',
+    name: 'Malicious network range match',
+    description: 'Target IP belongs to a cybercrime, hijacked, or bulletproof hosting network CIDR range.'
+  },
+  MALWARE_PAYLOAD_MATCH: {
+    code: 'MALWARE_PAYLOAD_MATCH',
+    category: 'CRITICAL',
+    defaultSeverity: 'CRITICAL',
+    name: 'Malware payload indicator match',
+    description: 'Target identifier or file hash matches a known malware distribution payload or C2 endpoint.'
+  },
   CREDENTIAL_DISCLOSURE_REQUEST: {
     code: 'CREDENTIAL_DISCLOSURE_REQUEST',
     category: 'CRITICAL',

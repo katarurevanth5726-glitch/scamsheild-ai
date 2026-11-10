@@ -21,9 +21,12 @@ import {
   getCommunityReportsCollection,
   getFeedSourcesCollection,
   getIngestionLogsCollection,
+  getNetworkRangesCollection,
   isMongoConnected
 } from '../db/mongo.mjs';
 import { validateThreatRecord, sanitizeThreatRecord } from '../db/threat.schema.mjs';
+import { evaluateCorroboration } from './threat-corroboration.service.mjs';
+import { threatIntelligenceCache } from './intelligence-cache.service.mjs';
 import {
   validateCommunityReport,
   sanitizeCommunityReport,
@@ -100,9 +103,12 @@ export async function ingestThreatRecord(candidate, customDb, options = {}) {
     if (isDryRun) {
       return { action: 'INSERTED', record: sanitized, dryRun: true };
     }
+    const docToInsert = options.batchId
+      ? { ...sanitized, metadata: { ...(sanitized.metadata || {}), batchId: options.batchId } }
+      : sanitized;
     try {
-      await collection.insertOne(sanitized);
-      return { action: 'INSERTED', record: sanitized };
+      await collection.insertOne(docToInsert);
+      return { action: 'INSERTED', record: docToInsert };
     } catch (insertErr) {
       if (insertErr.code === 11000) {
         // Concurrency race condition recovery: Another worker or batch thread inserted this key
@@ -163,8 +169,20 @@ export async function ingestThreatRecord(candidate, customDb, options = {}) {
   // Merge tags
   const mergedTags = Array.from(new Set([...(existing.tags || []), ...(sanitized.tags || [])]));
 
+  // Multi-Source Corroboration (Phase 6 Task 4)
+  const corroboration = evaluateCorroboration(mergedSources);
+  let updatedVerificationStatus = verificationStatus;
+  let updatedVerified = verified;
+  let updatedLifecycleStatus = existing.lifecycleStatus || (verified ? 'VERIFIED' : 'UNVERIFIED');
+
+  if (corroboration.isCorroborated && !verified) {
+    updatedVerificationStatus = 'VERIFIED';
+    updatedVerified = true;
+    updatedLifecycleStatus = 'CORROBORATED';
+  }
+
   if (isDryRun) {
-    return { action: 'UPDATED', record: { ...existing, sources: mergedSources, verified }, dryRun: true };
+    return { action: 'UPDATED', record: { ...existing, sources: mergedSources, verified: updatedVerified }, dryRun: true };
   }
 
   // Update in place
@@ -172,8 +190,9 @@ export async function ingestThreatRecord(candidate, customDb, options = {}) {
     { _id: existing._id },
     {
       $set: {
-        verified,
-        verificationStatus,
+        verified: updatedVerified,
+        verificationStatus: updatedVerificationStatus,
+        lifecycleStatus: updatedLifecycleStatus,
         riskScore,
         riskLevel,
         sources: mergedSources,
@@ -185,7 +204,9 @@ export async function ingestThreatRecord(candidate, customDb, options = {}) {
     }
   );
 
-  return { action: 'UPDATED', record: { ...existing, sources: mergedSources, verified } };
+  threatIntelligenceCache.invalidate(sanitized.type, sanitized.key);
+
+  return { action: 'UPDATED', record: { ...existing, sources: mergedSources, verified: updatedVerified } };
 }
 
 /**
@@ -278,6 +299,107 @@ export async function ingestTrainingExamples(examples, customDb) {
 }
 
 /**
+ * Ingests network CIDR ranges into the network_ranges collection with deduplication and provenance merging.
+ * Phase 4 Advanced Network Intelligence.
+ * 
+ * @param {Array<Record<string, any>>} ranges
+ * @param {import('mongodb').Db} [customDb]
+ * @param {Object} [options]
+ * @param {boolean} [options.dryRun=false]
+ * @returns {Promise<{ insertedCount: number, updatedCount: number, skippedCount: number, errors: string[] }>}
+ */
+export async function ingestNetworkRanges(ranges, customDb, options = {}) {
+  const collection = getNetworkRangesCollection(customDb);
+  const isDryRun = Boolean(options.dryRun);
+
+  if (!collection) {
+    if (isDryRun) {
+      return { insertedCount: ranges.length, updatedCount: 0, skippedCount: 0, errors: [] };
+    }
+    return { insertedCount: 0, updatedCount: 0, skippedCount: ranges.length, errors: ['Database offline'] };
+  }
+
+  let insertedCount = 0;
+  let updatedCount = 0;
+  let skippedCount = 0;
+  const errors = [];
+  const now = new Date();
+
+  for (const range of ranges) {
+    if (!range || !range.cidr) {
+      skippedCount++;
+      continue;
+    }
+
+    try {
+      const existing = await collection.findOne({ cidr: range.cidr });
+
+      if (!existing) {
+        if (!isDryRun) {
+          await collection.insertOne({
+            ...range,
+            createdAt: now,
+            updatedAt: now
+          });
+        }
+        insertedCount++;
+      } else {
+        if (!isDryRun) {
+          // Merge provenance sources
+          const existingSources = Array.isArray(existing.sources) ? existing.sources : [];
+          const incomingSource = range.sourceId || range.source || 'spamhaus_drop';
+          let found = false;
+
+          const mergedSources = existingSources.map(s => {
+            if (s.source === incomingSource) {
+              found = true;
+              return { ...s, lastSeen: now, sourceRef: range.sblId || s.sourceRef };
+            }
+            return s;
+          });
+
+          if (!found) {
+            mergedSources.push({
+              source: incomingSource,
+              sourceRef: range.sblId || range.sourceRef || null,
+              confidence: range.confidence || 0.85,
+              lastSeen: now
+            });
+          }
+
+          await collection.updateOne(
+            { _id: existing._id },
+            {
+              $set: {
+                sources: mergedSources,
+                lastSeen: now,
+                updatedAt: now,
+                confidence: Math.max(existing.confidence || 0, range.confidence || 0)
+              }
+            }
+          );
+        }
+        updatedCount++;
+      }
+    } catch (err) {
+      skippedCount++;
+      errors.push(`[${range.cidr}] ${err.message}`);
+    }
+  }
+
+  return {
+    received: ranges.length,
+    inserted: insertedCount,
+    updated: updatedCount,
+    insertedCount,
+    updatedCount,
+    skippedCount,
+    deduplicated: updatedCount,
+    errors
+  };
+}
+
+/**
  * Orchestrates a complete ingestion batch run for an adapter.
  * Handles licensing checks, parsing, deduplicated storage, error auditing, and logging.
  * 
@@ -316,7 +438,7 @@ export async function runIngestionBatch(adapter, rawFeedData, options = {}) {
     // 3. Ingest candidates with deduplication and provenance preservation (Safeguard 1 & 2)
     for (const cand of candidates) {
       try {
-        const result = await ingestThreatRecord(cand, targetDb, options);
+        const result = await ingestThreatRecord(cand, targetDb, { ...options, batchId });
         if (result.action === 'INSERTED') insertedCount++;
         else if (result.action === 'UPDATED') updatedCount++;
         else {
@@ -371,7 +493,7 @@ export async function runIngestionBatch(adapter, rawFeedData, options = {}) {
       } catch {}
     }
 
-    // 5. Update Feed Source stats
+    // 5. Update Feed Source stats & metrics (Task 7)
     const sourcesCollection = getFeedSourcesCollection(targetDb);
     if (sourcesCollection) {
       try {
@@ -380,10 +502,18 @@ export async function runIngestionBatch(adapter, rawFeedData, options = {}) {
           {
             $set: {
               lastFetchedAt: startedAt,
-              ...(status !== 'FAILED' ? { lastSuccessAt: completedAt } : {}),
-              updatedAt: completedAt
+              lastDurationMs: durationMs,
+              status,
+              updatedAt: completedAt,
+              ...(status !== 'FAILED' ? { lastSuccessAt: completedAt } : {})
             },
-            $inc: { totalRecordsIngested: insertedCount }
+            $inc: {
+              totalRecords: fetchedCount,
+              validRecords: insertedCount + updatedCount,
+              rejectedRecords: skippedCount + errorCount,
+              totalRecordsIngested: insertedCount,
+              ...(status === 'FAILED' ? { failureCount: 1 } : { failureCount: 0 })
+            }
           },
           { upsert: true }
         );
@@ -392,6 +522,70 @@ export async function runIngestionBatch(adapter, rawFeedData, options = {}) {
   }
 
   return logCandidate;
+}
+
+/**
+ * Enables or disables a feed source in feed_sources without deleting any of its historical records.
+ * @param {string} sourceId
+ * @param {boolean} active
+ * @param {import('mongodb').Db} [customDb]
+ * @returns {Promise<{ success: boolean, sourceId: string, active?: boolean, error?: string }>}
+ */
+export async function setFeedSourceEnabled(sourceId, active, customDb) {
+  const collection = getFeedSourcesCollection(customDb);
+  if (!collection) {
+    return { success: false, error: 'Database is offline.' };
+  }
+  const cleanId = String(sourceId).toLowerCase().trim();
+  const res = await collection.updateOne(
+    { sourceId: cleanId },
+    { $set: { active: Boolean(active), updatedAt: new Date() } }
+  );
+  return { success: true, sourceId: cleanId, active: Boolean(active), modifiedCount: res.modifiedCount };
+}
+
+/**
+ * Registers or updates a feed source configuration in feed_sources.
+ * @param {import('./adapters/base.adapter.mjs').BaseFeedAdapter} adapter
+ * @param {import('mongodb').Db} [customDb]
+ * @returns {Promise<Record<string, any>>}
+ */
+export async function registerFeedSource(adapter, customDb) {
+  const collection = getFeedSourcesCollection(customDb);
+  if (!collection) {
+    return { success: false, error: 'Database is offline.' };
+  }
+  const meta = adapter.getSourceMetadata();
+  const sanitized = sanitizeFeedSource(meta);
+  await collection.updateOne(
+    { sourceId: sanitized.sourceId },
+    { $set: sanitized },
+    { upsert: true }
+  );
+  return { success: true, source: sanitized };
+}
+
+/**
+ * Retrieves the current tracking status for a feed source.
+ * @param {string} sourceId
+ * @param {import('mongodb').Db} [customDb]
+ * @returns {Promise<Record<string, any> | null>}
+ */
+export async function getFeedSourceStatus(sourceId, customDb) {
+  const collection = getFeedSourcesCollection(customDb);
+  if (!collection) return null;
+  return collection.findOne({ sourceId: String(sourceId).toLowerCase().trim() });
+}
+
+/**
+ * Lists all registered feed sources.
+ * @param {import('mongodb').Db} [customDb]
+ * @returns {Promise<Array<Record<string, any>>>}
+ */
+export async function listFeedSources(customDb) {
+  const collection = getFeedSourcesCollection(customDb);
+  if (!collection) return [];
+  return collection.find({}).sort({ sourceId: 1 }).toArray();
 }
 
 /**

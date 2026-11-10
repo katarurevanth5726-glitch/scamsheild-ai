@@ -22,7 +22,7 @@ export function sanitizeMongoErrorMessage(err) {
   if (!err) return 'Unknown database error';
   const raw = typeof err === 'string' ? err : (err.message || String(err));
   return raw
-    .replace(/mongodb(\+srv)?:\/\/[^@\s]+@/gi, 'mongodb$1://***:***@')
+    .replace(/mongodb(\+srv)?:\/\/[^\s\/]+@/gi, (match, srv) => `mongodb${srv || ''}://***:***@`)
     .replace(/(password|pwd|auth)=[^&\s]+/gi, '$1=***');
 }
 
@@ -143,6 +143,36 @@ export function getIngestionLogsCollection(targetDb) {
 }
 
 /**
+ * Returns the network_ranges collection or null if offline.
+ * @param {import('mongodb').Db} [targetDb]
+ * @returns {import('mongodb').Collection | null}
+ */
+export function getNetworkRangesCollection(targetDb) {
+  const activeDb = targetDb || getDb();
+  return activeDb ? activeDb.collection('network_ranges') : null;
+}
+
+/**
+ * Returns the ingestion_locks collection for distributed job synchronization, or null if offline.
+ * @param {import('mongodb').Db} [targetDb]
+ * @returns {import('mongodb').Collection | null}
+ */
+export function getIngestionLocksCollection(targetDb) {
+  const activeDb = targetDb || getDb();
+  return activeDb ? activeDb.collection('ingestion_locks') : null;
+}
+
+/**
+ * Returns the false_positive_reports collection for tracking dispute workflows, or null if offline.
+ * @param {import('mongodb').Db} [targetDb]
+ * @returns {import('mongodb').Collection | null}
+ */
+export function getFalsePositiveReportsCollection(targetDb) {
+  const activeDb = targetDb || getDb();
+  return activeDb ? activeDb.collection('false_positive_reports') : null;
+}
+
+/**
  * Connects to MongoDB using process.env.MONGODB_URI or an explicit URI.
  * Designed to FAIL OPEN: never throws, returns null if connection fails.
  * 
@@ -254,6 +284,10 @@ export async function ensureThreatIndexes(targetDb) {
       { lastSeen: -1 },
       { name: 'idx_threat_last_seen' }
     );
+    await threatCol.createIndex(
+      { sourceId: 1, lastSeen: -1 },
+      { name: 'idx_threat_source_last_seen' }
+    );
     // Non-destructive safe TTL: only purges explicitly flagged ephemeral unverified records
     await threatCol.createIndex(
       { expiresAt: 1 },
@@ -324,8 +358,61 @@ export async function ensureThreatIndexes(targetDb) {
       { name: 'idx_ingestion_source_time' }
     );
     await logsCol.createIndex(
+      { status: 1, startedAt: -1 },
+      { name: 'idx_ingestion_status_time' }
+    );
+    await logsCol.createIndex(
       { startedAt: -1 },
       { name: 'idx_ingestion_time' }
+    );
+
+    // 6. network_ranges (Phase 4 Advanced CIDR & Malicious Network Intelligence)
+    const networkCol = target.collection('network_ranges');
+    await networkCol.createIndex(
+      { cidr: 1 },
+      { unique: true, name: 'idx_network_cidr' }
+    );
+    await networkCol.createIndex(
+      { version: 1, startHex: 1, endHex: 1 },
+      { name: 'idx_network_range_hex' }
+    );
+    await networkCol.createIndex(
+      { sourceId: 1 },
+      { name: 'idx_network_source' }
+    );
+    await networkCol.createIndex(
+      { active: 1 },
+      { name: 'idx_network_active' }
+    );
+
+    // 7. ingestion_locks (Phase 5 Distributed Job Coordination & Single Worker Safety)
+    const locksCol = target.collection('ingestion_locks');
+    await locksCol.createIndex(
+      { lockKey: 1 },
+      { unique: true, name: 'idx_lock_key' }
+    );
+    await locksCol.createIndex(
+      { expiresAt: 1 },
+      { expireAfterSeconds: 0, name: 'idx_lock_ttl' }
+    );
+
+    // 8. false_positive_reports (Phase 6 Quality & Dispute Management)
+    const fpCol = target.collection('false_positive_reports');
+    await fpCol.createIndex(
+      { reportId: 1 },
+      { unique: true, name: 'idx_fp_report_id' }
+    );
+    await fpCol.createIndex(
+      { indicatorKey: 1 },
+      { name: 'idx_fp_indicator_key' }
+    );
+    await fpCol.createIndex(
+      { status: 1 },
+      { name: 'idx_fp_status' }
+    );
+    await fpCol.createIndex(
+      { createdAt: -1 },
+      { name: 'idx_fp_created_at' }
     );
 
     return true;
