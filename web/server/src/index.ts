@@ -104,7 +104,7 @@ const AnalyzeSchema = z
       .string()
       .optional()
       .refine(
-        (val) => !val || ALLOWED_MIME_TYPES.includes(val.toLowerCase()),
+        (val: string | undefined) => !val || ALLOWED_MIME_TYPES.includes(val.toLowerCase()),
         {
           message:
             'Unsupported image format. Supported formats: JPEG, PNG, WEBP, GIF, BMP.',
@@ -113,9 +113,9 @@ const AnalyzeSchema = z
     metadata: z.record(z.string()).optional(),
   })
   .refine(
-    (data) =>
-      (data.content && data.content.trim().length > 0) ||
-      (data.imageBase64 && data.imageBase64.length > 0),
+    (data: { content?: string; imageBase64?: string }) =>
+      (Boolean(data.content && data.content.trim().length > 0)) ||
+      (Boolean(data.imageBase64 && data.imageBase64.length > 0)),
     {
       message: 'Please provide either text content or an image screenshot to analyze.',
     }
@@ -162,7 +162,7 @@ app.post('/api/analyze', async (req: Request, res: Response) => {
     if (!parseResult.success) {
       return res.status(400).json({
         error: 'Invalid analysis input',
-        details: parseResult.error.errors.map((e) => e.message),
+        details: parseResult.error.errors.map((e: z.ZodIssue) => e.message),
       });
     }
 
@@ -220,12 +220,13 @@ app.post('/api/analyze', async (req: Request, res: Response) => {
       success: true,
       result,
     });
-  } catch (error: any) {
-    console.error('Analysis error:', error?.name || 'Error');
+  } catch (error: unknown) {
+    const errObj = error as { name?: string; message?: string };
+    console.error('Analysis error:', errObj?.name || 'Error');
     const errorMessage =
-      error?.message || 'Failed to complete scam risk assessment';
+      errObj?.message || 'Failed to complete scam risk assessment';
 
-    if (error?.name === 'TimeoutError' || error?.name === 'AbortError' || errorMessage.includes('deadline exceeded')) {
+    if (errObj?.name === 'TimeoutError' || errObj?.name === 'AbortError' || errorMessage.includes('deadline exceeded')) {
       return res.status(504).json({
         error: 'AI Request Timeout',
         message: 'Gemini analysis timed out. Please retry in a few moments.',
@@ -283,11 +284,12 @@ if (fs.existsSync(clientDistPath)) {
 }
 
 // Error handling middleware
-app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  const errObj = err as { message?: string };
   console.error('Unhandled server error:', err);
   res.status(500).json({
     error: 'Internal Server Error',
-    message: err?.message || 'An unexpected error occurred.',
+    message: errObj?.message || 'An unexpected error occurred.',
   });
 });
 
