@@ -19,7 +19,9 @@ export interface AnalysisResult {
   imagePreviewUrl?: string;
   isDemo?: boolean;
   riskLevel: RiskLevel;
-  riskScore: number; // 0 - 100 internal score for gauge visualizations
+  riskScore: number | null; // 0 - 5 standardized ScamShield rubric score
+  scoreMax?: number;
+  scoringVersion?: string;
   whatWasDetected: string;
   specificWarningSigns: ThreatSignal[];
   recommendedNextSteps: string[];

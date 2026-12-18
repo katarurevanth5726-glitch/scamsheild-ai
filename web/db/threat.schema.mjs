@@ -166,7 +166,13 @@ export function validateThreatRecord(candidate) {
  */
 export function sanitizeThreatRecord(input) {
   const now = new Date();
-  const riskScore = Number(input.riskScore) || 5;
+  const parsedScore = Number(input.riskScore);
+  const hasExplicitScore =
+    input.riskScore !== undefined &&
+    input.riskScore !== null &&
+    input.riskScore !== '' &&
+    Number.isFinite(parsedScore);
+  const riskScore = hasExplicitScore ? Math.max(0, Math.min(5, parsedScore)) : 5;
   const riskLevel = input.riskLevel || (riskScore >= 4 ? 'HIGH_RISK' : riskScore >= 2 ? 'SUSPICIOUS' : 'LOW');
   const source = input.source ? String(input.source).trim() : 'intelligence_feed';
   const verified = input.verified !== undefined ? Boolean(input.verified) : true;

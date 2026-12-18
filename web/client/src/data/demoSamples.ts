@@ -114,7 +114,9 @@ export const PRESET_DEMO_RESULTS: Record<string, AnalysisResult> = {
     inputPreview: 'http://secure-update-hdfc-kyc-auth.net-verify.com/login',
     fullInput: 'http://secure-update-hdfc-kyc-auth.net-verify.com/login',
     riskLevel: 'High risk',
-    riskScore: 95,
+    riskScore: 5,
+    scoreMax: 5,
+    scoringVersion: 'rubric-v1',
     isDemo: true,
     whatWasDetected:
       'High-confidence credential harvesting phishing portal. The domain "net-verify.com" uses misleading subdomains to impersonate HDFC Bank security verification over an insecure HTTP connection.',
@@ -164,7 +166,9 @@ export const PRESET_DEMO_RESULTS: Record<string, AnalysisResult> = {
     fullInput:
       'URGENT NOTICE: Dear consumer, your electricity connection will be disconnected tonight at 9:30 PM from the power station because your previous month bill was not updated. Please immediately contact our Electricity Officer at 9876543210 to avoid disconnection.',
     riskLevel: 'High risk',
-    riskScore: 92,
+    riskScore: 5,
+    scoreMax: 5,
+    scoringVersion: 'rubric-v1',
     isDemo: true,
     whatWasDetected:
       'Intimidation and artificial urgency scam. Scammers impersonate power utility authorities, threatening immediate service cutoff to coerce the victim into calling a personal mobile number.',
@@ -212,7 +216,9 @@ export const PRESET_DEMO_RESULTS: Record<string, AnalysisResult> = {
     fullInput:
       'Congratulations! You have won ₹50,000 in the National Grand Lucky Draw. Click immediately to claim your cash reward into your bank account: http://claim-reward-prize50k.xyz/win',
     riskLevel: 'High risk',
-    riskScore: 90,
+    riskScore: 4,
+    scoreMax: 5,
+    scoringVersion: 'rubric-v1',
     isDemo: true,
     whatWasDetected:
       'Advance-fee lottery and cash prize reward scam. Unsolicited promises of prize money require clicking an untrusted link to pay advance processing fees or share bank credentials.',
@@ -259,7 +265,9 @@ export const PRESET_DEMO_RESULTS: Record<string, AnalysisResult> = {
     fullInput:
       'upi:paytm-refund-helpdesk@ybl | Narrative: "Approve ₹4,999 request in GPay and enter UPI PIN to receive instant bank refund."',
     riskLevel: 'High risk',
-    riskScore: 96,
+    riskScore: 5,
+    scoreMax: 5,
+    scoringVersion: 'rubric-v1',
     isDemo: true,
     whatWasDetected:
       'Critical UPI Reverse-Collect Payment Trap. Scammers attempt to exploit misunderstanding of UPI PIN authorization: entering your PIN always DEBITS money from your account, never credits it.',
@@ -306,7 +314,9 @@ export const PRESET_DEMO_RESULTS: Record<string, AnalysisResult> = {
     inputPreview: 'upi://pay?pa=refund-support-desk@okhdfcbank&pn=OfficialSupportDesk&am=5000&cu=INR',
     fullInput: 'upi://pay?pa=refund-support-desk@okhdfcbank&pn=OfficialSupportDesk&am=5000&cu=INR',
     riskLevel: 'High risk',
-    riskScore: 94,
+    riskScore: 5,
+    scoreMax: 5,
+    scoringVersion: 'rubric-v1',
     isDemo: true,
     whatWasDetected:
       'Deceptive QR Code embedding a ₹5,000 UPI Debit intent. Scammers send this QR claiming scanning it will "credit a refund", but scanning automatically opens a payment flow to send ₹5,000 to the fraudster.',
@@ -355,7 +365,9 @@ export const PRESET_DEMO_RESULTS: Record<string, AnalysisResult> = {
     inputPreview: 'http://super-discount-deal99.xyz/offer?promo=save85',
     fullInput: 'http://super-discount-deal99.xyz/offer?promo=save85',
     riskLevel: 'Suspicious',
-    riskScore: 68,
+    riskScore: 3,
+    scoreMax: 5,
+    scoringVersion: 'rubric-v1',
     isDemo: true,
     whatWasDetected:
       'Suspicious promotional domain displaying signs of an unverified e-commerce storefront or click-fraud lure. Offers unrealistic 85% discounts on a newly registered low-cost TLD without transport layer encryption.',
@@ -402,7 +414,9 @@ export const PRESET_DEMO_RESULTS: Record<string, AnalysisResult> = {
     inputPreview: 'https://www.google.com',
     fullInput: 'https://www.google.com',
     riskLevel: 'Low risk',
-    riskScore: 5,
+    riskScore: 0,
+    scoreMax: 5,
+    scoringVersion: 'rubric-v1',
     isDemo: true,
     whatWasDetected:
       'Legitimate, well-established public search portal operated by Google LLC. Uses authentic high-trust domain infrastructure with validated HTTPS encryption.',

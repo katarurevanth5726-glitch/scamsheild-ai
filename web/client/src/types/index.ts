@@ -19,7 +19,9 @@ export interface AnalysisResult {
   imagePreviewUrl?: string;
   isDemo?: boolean;
   riskLevel: RiskLevel;
-  riskScore: number;
+  riskScore: number | null;
+  scoreMax?: number;
+  scoringVersion?: string;
   whatWasDetected: string;
   specificWarningSigns: ThreatSignal[];
   recommendedNextSteps: string[];

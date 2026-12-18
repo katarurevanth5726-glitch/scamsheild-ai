@@ -649,6 +649,19 @@ function getFilteredHistory() {
   return list;
 }
 
+// Standardized 0–5 Risk Score Display Helper
+function formatRiskScoreDisplay(r, demoSuffix = '') {
+  if (!r || typeof r !== 'object') return 'Unable';
+  const rawScore = r.riskScore;
+  const numericScore = Number(rawScore);
+  const isUnable = r.assessed === false || rawScore === null || rawScore === undefined || !Number.isFinite(numericScore);
+  const isRubric = r.scoringVersion === 'rubric-v1' || r.scoreMax === 5;
+  let text = isUnable ? 'Unable' : isRubric ? `${numericScore}/5` : `Legacy ${numericScore}/100`;
+  if (demoSuffix) text += demoSuffix;
+  return text;
+}
+if (typeof globalThis !== 'undefined') globalThis.formatRiskScoreDisplay = formatRiskScoreDisplay;
+
 // Stats & Profile Summaries
 function updateAllStats() {
   const h = getActiveHistory();
@@ -777,9 +790,7 @@ function renderProfileRecentList() {
       element('span', `${new Date(r.timestamp).toLocaleDateString()} · ${r.analysisEngine || 'Engine'}`, 'recent-item-date')
     );
     const scoreClass = r.riskLevel === 'HIGH_RISK' ? 'high' : r.riskLevel === 'SUSPICIOUS' ? 'suspicious' : '';
-    const isRubric = r.scoringVersion === 'rubric-v1';
-    let scoreDisplay = r.riskScore === null ? 'Unable' : isRubric ? `${r.riskScore}/5` : `Legacy ${r.riskScore}/100`;
-    if (r.isDemo) scoreDisplay += ' (Demo)';
+    const scoreDisplay = formatRiskScoreDisplay(r, r.isDemo ? ' (Demo)' : '');
     const scoreBadge = element('span', scoreDisplay, `recent-item-score ${scoreClass}`);
     row.append(left, scoreBadge);
     row.onclick = () => {
@@ -2017,9 +2028,7 @@ function showResult(r) {
   box.replaceChildren();
 
   const head = element('div', undefined, 'result-header');
-  const isRubric = r.scoringVersion === 'rubric-v1';
-  let badgeText = r.riskScore === null ? 'Unable' : isRubric ? `${r.riskScore}/5` : `Legacy ${r.riskScore}/100`;
-  if (r.isDemo || isDemoMode) badgeText += ' · Demo Example';
+  const badgeText = formatRiskScoreDisplay(r, (r.isDemo || isDemoMode) ? ' · Demo Example' : '');
   const scoreBadge = element('div', badgeText, `score-pill ${r.riskLevel === 'HIGH_RISK' ? 'high' : r.riskLevel === 'SUSPICIOUS' ? 'suspicious' : ''}`);
 
   const titleMeta = element('div', undefined, 'result-title-meta');
@@ -2465,9 +2474,7 @@ function renderHistory() {
 
     const right = element('div', undefined, 'history-card-right');
     const scoreClass = r.riskLevel === 'HIGH_RISK' ? 'high' : r.riskLevel === 'SUSPICIOUS' ? 'suspicious' : r.riskLevel === 'LOW' ? 'low' : 'unable';
-    const isRubric = r.scoringVersion === 'rubric-v1';
-    let histScoreText = r.riskScore === null ? 'Unable' : isRubric ? `${r.riskScore}/5` : `Legacy ${r.riskScore}/100`;
-    if (r.isDemo) histScoreText += ' [Demo]';
+    const histScoreText = formatRiskScoreDisplay(r, r.isDemo ? ' [Demo]' : '');
     right.append(
       element('span', histScoreText, `history-score-display ${scoreClass}`),
       element('span', (r.riskLevel || 'UNABLE').replace('_', ' '), 'history-risk-text-label')

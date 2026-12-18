@@ -86,10 +86,18 @@ export const ResultCard: React.FC<ResultCardProps> = ({
     }
   };
 
+  const isUnable = result.riskLevel === 'Unable to assess' || result.riskScore === null || result.riskScore === undefined;
+  const isRubric = result.scoringVersion === 'rubric-v1' || result.scoreMax === 5 || (typeof result.riskScore === 'number' && result.riskScore <= 5);
+  const scoreMax = isRubric ? 5 : 100;
+  const scoreText = isUnable ? 'Unable' : `${result.riskScore}/${scoreMax}`;
+  const gaugePercent = isUnable || typeof result.riskScore !== 'number'
+    ? 0
+    : Math.max(5, Math.min(100, Math.round((result.riskScore / scoreMax) * 100)));
+
   const handleCopy = () => {
     const reportText = `[SCAMSHIELD AI THREAT REPORT]
 ${isDemoScan ? '*** Demo — not live AI analysis ***\n' : ''}Scan Type: ${result.scanType}
-Risk Level: ${result.riskLevel} (Threat Gauge: ${result.riskScore}/100)
+Risk Level: ${result.riskLevel} (Threat Rubric: ${scoreText})
 Detected Summary: ${result.whatWasDetected}
 
 Specific Warning Signs:
@@ -182,20 +190,28 @@ Notice: ScamShield AI analysis is advisory and does not replace professional sec
               {t.riskScoreLabel}
             </div>
             <div className="text-lg font-black text-slate-800 dark:text-white leading-tight">
-              {result.riskScore}
-              <span className="text-xs font-normal text-slate-400">/100</span>
+              {isUnable ? (
+                <span>Unable</span>
+              ) : (
+                <>
+                  {result.riskScore}
+                  <span className="text-xs font-normal text-slate-400">/{scoreMax}</span>
+                </>
+              )}
             </div>
           </div>
           <div className="w-12 h-2.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
             <div
               className={`h-full transition-all duration-500 ${
-                result.riskScore > 65
+                isUnable
+                  ? 'bg-slate-400'
+                  : result.riskLevel === 'High risk'
                   ? 'bg-rose-500'
-                  : result.riskScore > 30
+                  : result.riskLevel === 'Suspicious'
                   ? 'bg-amber-500'
                   : 'bg-emerald-500'
               }`}
-              style={{ width: `${Math.max(5, result.riskScore)}%` }}
+              style={{ width: `${gaugePercent}%` }}
             />
           </div>
         </div>
