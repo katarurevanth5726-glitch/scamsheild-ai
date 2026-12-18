@@ -30,7 +30,13 @@ export class GeminiAnalysisService {
   }
 
   public getModelName(): string {
-    return process.env.GEMINI_MODEL || 'gemini-3.8-flash';
+    const raw = (process.env.GEMINI_MODEL || '').trim();
+    const deprecated = /^gemini-(?:pro|1(?:\.\d+)?|2(?:\.\d+)?)(?:-|$)/i;
+    const valid = /^gemini-\d+(?:\.\d+)*-[a-z0-9][a-z0-9-]{0,40}$/i;
+    if (!raw || deprecated.test(raw) || !valid.test(raw)) {
+      return 'gemini-3.8-flash';
+    }
+    return raw;
   }
 
   public async analyze(request: AnalyzeRequest): Promise<AnalysisResult> {

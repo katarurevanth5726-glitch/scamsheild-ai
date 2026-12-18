@@ -37,10 +37,20 @@ export const isValidApiKey = (raw) => {
 };
 const key = isValidApiKey(process.env.GEMINI_API_KEY) ? process.env.GEMINI_API_KEY.trim() : null;
 let geminiRuntimeStatus = { status: key ? 'ready' : 'not_configured', lastCause: null, updatedAt: null };
+const DEPRECATED_GEMINI_MODEL_RE = /^gemini-(?:pro|1(?:\.\d+)?|2(?:\.\d+)?)(?:-|$)/i;
+const VALID_GEMINI_MODEL_RE = /^gemini-\d+(?:\.\d+)*-[a-z0-9][a-z0-9-]{0,40}$/i;
+
+export const isValidGeminiModelName = (m) => {
+  if (!m || typeof m !== 'string') return false;
+  const trimmed = m.trim();
+  if (!trimmed || DEPRECATED_GEMINI_MODEL_RE.test(trimmed)) return false;
+  return VALID_GEMINI_MODEL_RE.test(trimmed);
+};
+
 export const sanitizeModel = (m) => {
   if (!m || typeof m !== 'string') return 'gemini-3.8-flash';
   const trimmed = m.trim();
-  if (trimmed === 'gemini-2.5-flash' || !trimmed.startsWith('gemini-')) {
+  if (!isValidGeminiModelName(trimmed)) {
     return 'gemini-3.8-flash';
   }
   return trimmed;
@@ -48,7 +58,7 @@ export const sanitizeModel = (m) => {
 export const sanitizeFallbackModel = (m) => {
   if (!m || typeof m !== 'string') return 'gemini-3.5-flash-lite';
   const trimmed = m.trim();
-  if (trimmed === 'gemini-2.5-flash' || !trimmed.startsWith('gemini-')) {
+  if (!isValidGeminiModelName(trimmed)) {
     return 'gemini-3.5-flash-lite';
   }
   return trimmed;
@@ -219,6 +229,11 @@ export const server = http.createServer(async (req,res) => {
         databaseOnline: dbOnline,
         model,
         fallbackModel,
+        modelVerification: {
+          primary: model,
+          fallback: fallbackModel,
+          validated: isValidGeminiModelName(model) && isValidGeminiModelName(fallbackModel)
+        },
         localScanningAvailable: true,
         timestamp: Date.now()
       });

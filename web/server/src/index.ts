@@ -286,9 +286,7 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
 app.listen(PORT, () => {
   console.log(`[ScamShield AI] Backend Server running on http://localhost:${PORT}`);
   console.log(
-    `[ScamShield AI] Active Gemini Model: ${
-      process.env.GEMINI_MODEL || 'gemini-3.8-flash'
-    }`
+    `[ScamShield AI] Active Gemini Model: ${geminiService.getModelName()}`
   );
   console.log(
     `[ScamShield AI] Gemini API Configured: ${

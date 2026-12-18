@@ -2048,9 +2048,11 @@ function showResult(r) {
 
   const titleMeta = element('div', undefined, 'result-title-meta');
   const labelMap = { LOW: 'LOW INDICATORS', SUSPICIOUS: 'SUSPICIOUS INDICATORS', HIGH_RISK: 'HIGH RISK DETECTED', UNABLE: 'UNABLE TO ASSESS' };
+  const engineBase = r.analysisEngine || 'ScamShield Engine';
+  const engineLabel = r.model && !engineBase.includes(r.model) ? `${engineBase} · ${r.model}` : engineBase;
   titleMeta.append(
     element('div', labelMap[r.riskLevel] || 'ASSESSMENT', 'result-label'),
-    element('p', r.analysisEngine || 'ScamShield Engine', 'engine-tag')
+    element('p', engineLabel, 'engine-tag')
   );
   head.append(scoreBadge, titleMeta);
   box.append(head);
@@ -3781,7 +3783,9 @@ async function updateConnectivityStatus() {
       const aiText = aiReady
         ? `Active (${data.model || 'gemini-3.8-flash'})`
         : aiDegraded
-        ? `Degraded (${data.aiErrorCause || 'provider error'})`
+        ? data.aiErrorCause === 'model_availability'
+          ? `Model Unavailable (${data.model || 'check config'})`
+          : `Degraded (${data.aiErrorCause || 'provider error'})`
         : 'Not Configured';
       $('status-ai-val').textContent = aiText;
       $('status-ai-val').style.color = aiReady ? '#8B5CF6' : aiDegraded ? '#F59E0B' : '#94A3B8';
