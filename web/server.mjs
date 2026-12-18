@@ -202,7 +202,12 @@ export const server = http.createServer(async (req,res) => {
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('X-Frame-Options','DENY');
   res.setHeader('Content-Security-Policy',"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://scamsheild-ai-jhga.onrender.com http://localhost:* http://127.0.0.1:*; object-src 'none'; base-uri 'self'; frame-ancestors 'none'");
   try {
-    const url = new URL(req.url,'http://localhost');
+    let url;
+    try {
+      url = new URL(req.url || '/', 'http://localhost');
+    } catch {
+      return json(res, 400, { error: 'Malformed request URL.' });
+    }
     const rawOrigin = req.headers.origin ? req.headers.origin.replace(/\/+$/, '') : null;
     const host = req.headers.host ? req.headers.host.toLowerCase() : '';
     if (rawOrigin && isAllowedOrigin(rawOrigin, host)) {
@@ -242,16 +247,22 @@ export const server = http.createServer(async (req,res) => {
     // Admin Feed & Ingestion Controls (Task 11)
     if (url.pathname.startsWith('/api/admin/')) {
       const adminKey = process.env.ADMIN_API_KEY || process.env.SCAMSHIELD_ADMIN_KEY || (process.env.NODE_ENV === 'test' ? 'test-admin-key' : null);
-      const reqKey = req.headers['x-admin-key'];
+      const reqKey = typeof req.headers['x-admin-key'] === 'string' ? req.headers['x-admin-key'] : '';
+      const keysMatch = (() => {
+        if (!adminKey || !reqKey) return false;
+        const a = Buffer.from(adminKey, 'utf8');
+        const b = Buffer.from(reqKey, 'utf8');
+        return a.length === b.length && crypto.timingSafeEqual(a, b);
+      })();
 
-      if (!adminKey || reqKey !== adminKey) {
+      if (!keysMatch) {
         return json(res, 401, { error: 'Unauthorized. Valid x-admin-key header required.' });
       }
 
       const parseJsonBody = async () => {
-        let text = '';
-        for await (const chunk of req) text += chunk;
-        try { return JSON.parse(text); } catch { return {}; }
+        const readRes = await readRequestBodyWithLimit(req, 1_000_000);
+        if (readRes.tooLarge) return null;
+        try { return JSON.parse(readRes.body || '{}'); } catch { return {}; }
       };
 
       // 1. GET /api/admin/feed-status
@@ -463,7 +474,7 @@ export const server = http.createServer(async (req,res) => {
     }
     if (url.pathname === '/api/analyze' && req.method === 'POST') {
       if (rawOrigin && !isAllowedOrigin(rawOrigin, host)) return json(res,403,{error:'Cross-origin requests are not allowed.'});
-      const now=Date.now(),ip=req.socket.remoteAddress, bucket=buckets.get(ip);
+      const now=Date.now(),ip=req.socket?.remoteAddress||'unknown', bucket=buckets.get(ip);
       if (!bucket || now-bucket.start>60000) buckets.set(ip,{start:now,count:1});
       else if (++bucket.count>20) return json(res,429,{error:'Too many scans. Try again in a minute.'});
       if(buckets.size>10000) for(const [k,v] of buckets) if(now-v.start>60000)buckets.delete(k);
@@ -489,7 +500,7 @@ export const server = http.createServer(async (req,res) => {
         if (bodyRead) bodyRead.body = null;
         bodyRead = null;
       }
-      if (!data || typeof data !== 'object') return json(res, 400, { error: 'Invalid scan input.' });
+      if (!data || typeof data !== 'object' || Array.isArray(data)) return json(res, 400, { error: 'Invalid scan input.' });
 
       const rawType = data.type || data.scanType;
       const type = typeof rawType === 'string' ? rawType.toUpperCase().trim() : '';
@@ -751,9 +762,28 @@ export const server = http.createServer(async (req,res) => {
       else { result=assess(type,content);if(useAI&&!key)result.notice='AI is not configured. This result uses English local rules only.'; }
       return json(res,200,{...result,id:crypto.randomUUID(),timestamp:new Date().toISOString(),inputPreview:hasImage?'Uploaded image':content.slice(0,160)});
     }
+    if (url.pathname === '/api/analyze') {
+      res.setHeader('Allow', 'POST, OPTIONS');
+      return json(res, 405, { error: 'Method not allowed. Use POST /api/analyze.' });
+    }
+    if (url.pathname === '/api/status' || url.pathname === '/api/health') {
+      res.setHeader('Allow', 'GET, OPTIONS');
+      return json(res, 405, { error: 'Method not allowed. Use GET.' });
+    }
     if(url.pathname.startsWith('/api/'))return json(res,404,{error:'Unknown API route.'});
     if(!['GET','HEAD'].includes(req.method))return json(res,405,{error:'Method not allowed.'});
-    const pathname=decodeURIComponent(url.pathname);
+    let pathname;
+    try {
+      pathname = decodeURIComponent(url.pathname);
+    } catch {
+      return json(res, 400, { error: 'Invalid URL encoding.' });
+    }
+    if (pathname.includes('\0')) {
+      return json(res, 400, { error: 'Invalid path.' });
+    }
+    if (pathname.split('/').some(seg => seg.startsWith('.') && seg !== '.well-known')) {
+      return json(res, 404, { error: 'Not found.' });
+    }
     let file=path.resolve(root,'.'+(pathname==='/'?'/index.html':pathname));
     if(!file.startsWith(root+path.sep))return json(res,403,{error:'Forbidden.'});
     let bytes;

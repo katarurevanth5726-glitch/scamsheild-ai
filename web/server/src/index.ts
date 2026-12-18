@@ -221,13 +221,21 @@ app.post('/api/analyze', async (req: Request, res: Response) => {
       result,
     });
   } catch (error: any) {
-    console.error('Analysis error:', error);
+    console.error('Analysis error:', error?.name || 'Error');
     const errorMessage =
       error?.message || 'Failed to complete scam risk assessment';
+
+    if (error?.name === 'TimeoutError' || error?.name === 'AbortError' || errorMessage.includes('deadline exceeded')) {
+      return res.status(504).json({
+        error: 'AI Request Timeout',
+        message: 'Gemini analysis timed out. Please retry in a few moments.',
+      });
+    }
 
     // Handle authentication / quota errors specifically
     if (
       errorMessage.includes('API_KEY_INVALID') ||
+      errorMessage.includes('401') ||
       errorMessage.includes('403') ||
       errorMessage.includes('unregistered')
     ) {
@@ -251,7 +259,7 @@ app.post('/api/analyze', async (req: Request, res: Response) => {
 
     return res.status(500).json({
       error: 'Analysis Failed',
-      message: errorMessage,
+      message: 'Failed to complete scam risk assessment safely.',
     });
   }
 });
@@ -283,7 +291,7 @@ app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
   });
 });
 
-app.listen(PORT, () => {
+const httpServer = app.listen(PORT, () => {
   console.log(`[ScamShield AI] Backend Server running on http://localhost:${PORT}`);
   console.log(
     `[ScamShield AI] Active Gemini Model: ${geminiService.getModelName()}`
@@ -294,3 +302,5 @@ app.listen(PORT, () => {
     }`
   );
 });
+httpServer.keepAliveTimeout = 65_000;
+httpServer.headersTimeout = 66_000;
