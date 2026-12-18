@@ -2263,8 +2263,9 @@ on('scanform', 'submit', async event => {
       if ($('error')) $('error').textContent = 'Enter a website URL to analyze.';
       return;
     }
-    // Reject non-http/https, UPI, or spaces
-    if (!/^(https?:\/\/|[a-zA-Z0-9.\-_]+\.[a-z]{2,})/i.test(content) || content.includes(' ') || /^(javascript|data|file):/i.test(content)) {
+    // Reject non-http/https, UPI, or spaces while allowing valid domains and public IPv4 URLs
+    const looksLikeDomainOrIp = /^(https?:\/\/|[a-zA-Z0-9.\-_]+\.[a-z]{2,}|\d{1,3}(?:\.\d{1,3}){3}(?:[:/?#]|$))/i.test(content);
+    if (!looksLikeDomainOrIp || content.includes(' ') || /^(javascript|data|file):/i.test(content)) {
       if ($('error')) $('error').textContent = 'Enter a valid HTTP or HTTPS website URL (e.g., https://example.com).';
       return;
     }
@@ -2296,7 +2297,9 @@ on('scanform', 'submit', async event => {
   busy = true;
   if ($('analyze')) {
     $('analyze').disabled = true;
-    $('analyze').textContent = 'Reviewing indicators…';
+    const labelSpan = $('analyze').querySelector?.('span');
+    if (labelSpan) labelSpan.textContent = 'Reviewing indicators…';
+    else $('analyze').textContent = 'Reviewing indicators…';
   }
   document.querySelectorAll(interactiveSelectors).forEach(el => el.disabled = true);
 
@@ -2399,7 +2402,9 @@ on('scanform', 'submit', async event => {
     busy = false;
     if ($('analyze')) {
       $('analyze').disabled = false;
-      $('analyze').textContent = 'Check for scam indicators →';
+      const labelSpan = $('analyze').querySelector?.('span');
+      if (labelSpan) labelSpan.textContent = 'Check for scam indicators';
+      else $('analyze').textContent = 'Check for scam indicators →';
     }
     document.querySelectorAll(interactiveSelectors).forEach(el => el.disabled = false);
     if (!SpeechAPI && $('voice')) $('voice').disabled = true;

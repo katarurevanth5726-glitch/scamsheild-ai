@@ -109,11 +109,37 @@ export class ApiService {
         throw new Error(data.message || data.error || `Server returned error (${res.status})`);
       }
 
-      if (!data.success || !data.result) {
-        throw new Error('Invalid analysis response received from server.');
+      if (data?.success && data?.result) {
+        return data.result as AnalysisResult;
       }
 
-      return data.result as AnalysisResult;
+      if (data && typeof data === 'object' && typeof data.riskLevel === 'string' && typeof data.scanType === 'string') {
+        const levelMap: Record<string, AnalysisResult['riskLevel']> = {
+          HIGH_RISK: 'High risk',
+          SUSPICIOUS: 'Suspicious',
+          LOW: 'Low risk',
+          SAFE: 'Low risk',
+          UNABLE: 'Unable to assess',
+        };
+        return {
+          id: data.id || `scan_${Date.now()}`,
+          scanType: data.scanType,
+          inputPreview: data.inputPreview || '',
+          riskLevel: levelMap[data.riskLevel] || data.riskLevel,
+          riskScore: data.riskScore ?? null,
+          scoreMax: data.scoreMax || 5,
+          scoringVersion: data.scoringVersion || 'rubric-v1',
+          whatWasDetected: data.explanation || '',
+          specificWarningSigns: Array.isArray(data.signals) ? data.signals : [],
+          recommendedNextSteps: Array.isArray(data.recommendations) ? data.recommendations : [],
+          evidenceAssessment: data.scoreReason || data.notice || '',
+          technicalSignals: data.technicalDetails || {},
+          analysisEngine: data.analysisEngine || 'ScamShield Engine',
+          timestamp: data.timestamp ? new Date(data.timestamp).getTime() : Date.now(),
+        } as AnalysisResult;
+      }
+
+      throw new Error('Invalid analysis response received from server.');
     } catch (err: any) {
       clearTimeout(timeoutId);
       if (err.name === 'AbortError') {
