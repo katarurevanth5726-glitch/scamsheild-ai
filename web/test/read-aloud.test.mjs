@@ -555,6 +555,7 @@ test('Active speech stops immediately on navigation, new scan start, and result 
   // 4. Starting another scan via scanform submit
   const activeBtn = findReadAloudButton(doc.getElementById('result'));
   activeBtn.click();
+  doc.getElementById('url-main-input').value = 'https://example.org';
   doc.getElementById('content').value = 'https://example.org';
   cancels = speechEnv.cancelCount;
   // Trigger submit while scanner is in URL mode
