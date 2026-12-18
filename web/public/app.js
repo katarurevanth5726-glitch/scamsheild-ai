@@ -39,11 +39,9 @@ function resolveApiBase() {
   if (typeof window === 'undefined' || !window.location) {
     return PRODUCTION_API_BASE;
   }
-  const { protocol, hostname, origin } = window.location;
-  const isLocalDev =
-    (protocol === 'http:' || protocol === 'https:') &&
-    (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]');
-  if (isLocalDev && origin && origin !== 'null') {
+  const { protocol, origin } = window.location;
+  const isHttpOrigin = (protocol === 'http:' || protocol === 'https:') && origin && origin !== 'null';
+  if (isHttpOrigin) {
     return origin.replace(/\/+$/, '');
   }
   return PRODUCTION_API_BASE;
@@ -3723,45 +3721,76 @@ function initModuleInteractions() {
 }
 
 // System Connectivity Monitor
+let connectivityCheckSeq = 0;
+
+function setConnectivityPopoverOpen(open) {
+  if ($('connectivity-popover')) $('connectivity-popover').hidden = !open;
+  if ($('ai-status') && typeof $('ai-status').setAttribute === 'function') {
+    $('ai-status').setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+}
+
 async function updateConnectivityStatus() {
+  const reqSeq = ++connectivityCheckSeq;
   const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
   if ($('status-net-val')) {
     $('status-net-val').textContent = isOnline ? 'Online' : 'Offline';
     $('status-net-val').style.color = isOnline ? '#10B981' : '#EF4444';
   }
+  if ($('status-loc-val')) {
+    $('status-loc-val').textContent = 'Ready (Local Rules)';
+    $('status-loc-val').style.color = '#06B6D4';
+  }
 
   try {
-    const { res } = await fetchApi('/api/status');
+    const fetchOpts = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+      ? { signal: AbortSignal.timeout(6000) }
+      : {};
+    const { res } = await fetchApi('/api/status', fetchOpts);
     if (!res.ok) {
       throw new Error(`HTTP ${res.status}`);
     }
     const data = await res.json();
+    if (reqSeq !== connectivityCheckSeq) return;
+
+    const aiReady = Boolean(data.aiConfigured) && data.aiStatus !== 'degraded';
+    const aiDegraded = Boolean(data.aiConfigured) && data.aiStatus === 'degraded';
+
     if ($('status-srv-val')) {
       $('status-srv-val').textContent = 'Connected';
       $('status-srv-val').style.color = '#10B981';
     }
     if ($('status-ai-val')) {
-      const aiText = data.aiConfigured ? `Active (${data.model || 'gemini-3.8-flash'})` : 'Not Configured';
+      const aiText = aiReady
+        ? `Active (${data.model || 'gemini-3.8-flash'})`
+        : aiDegraded
+        ? `Degraded (${data.aiErrorCause || 'provider error'})`
+        : 'Not Configured';
       $('status-ai-val').textContent = aiText;
-      $('status-ai-val').style.color = data.aiConfigured ? '#8B5CF6' : '#94A3B8';
+      $('status-ai-val').style.color = aiReady ? '#8B5CF6' : aiDegraded ? '#F59E0B' : '#94A3B8';
     }
     if ($('status-loc-val')) {
       $('status-loc-val').textContent = 'Ready (Local Rules)';
       $('status-loc-val').style.color = '#06B6D4';
     }
     if ($('ai-status')) {
-      $('ai-status').className = `status-pill ${data.aiConfigured ? 'status-ready' : 'status-local'}`;
+      $('ai-status').className = `status-pill ${aiReady ? 'status-ready' : 'status-local'}`;
     }
     if ($('ai-status-text')) {
-      $('ai-status-text').textContent = data.aiConfigured ? 'AI Ready' : 'Local Rules Only';
+      $('ai-status-text').textContent = aiReady ? 'AI Ready' : aiDegraded ? 'AI Degraded (Local Rules)' : 'Local Rules Only';
     } else if ($('ai-status')) {
-      $('ai-status').textContent = data.aiConfigured ? '● AI Ready' : '● Local Rules Only';
+      $('ai-status').textContent = aiReady ? '● AI Ready' : aiDegraded ? '● AI Degraded' : '● Local Rules Only';
     }
     if ($('tool-gemini-status')) {
-      $('tool-gemini-status').textContent = data.aiConfigured ? '● Configured (Optional)' : '● Not Configured';
-      $('tool-gemini-status').className = `tool-state ${data.aiConfigured ? 'active' : ''}`;
+      $('tool-gemini-status').textContent = aiReady
+        ? '● Configured (Optional)'
+        : aiDegraded
+        ? '● Degraded (Fallback Active)'
+        : '● Not Configured';
+      $('tool-gemini-status').className = `tool-state ${aiReady ? 'active' : ''}`;
     }
   } catch (statusErr) {
+    if (reqSeq !== connectivityCheckSeq) return;
     if ($('status-srv-val')) {
       $('status-srv-val').textContent = statusErr?.message ? `Unreachable (${statusErr.message})` : 'Offline / Local Only';
       $('status-srv-val').style.color = '#F59E0B';
@@ -3776,7 +3805,11 @@ async function updateConnectivityStatus() {
     if ($('ai-status-text')) {
       $('ai-status-text').textContent = isOnline ? 'Local Engine' : 'Offline';
     } else if ($('ai-status')) {
-      $('ai-status').textContent = '● Offline';
+      $('ai-status').textContent = isOnline ? '● Local Engine' : '● Offline';
+    }
+    if ($('tool-gemini-status')) {
+      $('tool-gemini-status').textContent = '● Unavailable';
+      $('tool-gemini-status').className = 'tool-state';
     }
   }
 }
@@ -3790,7 +3823,18 @@ function initConnectivityMonitor() {
     $('connectivity-bar').onclick = (e) => {
       e.stopPropagation();
       if ($('connectivity-popover')) {
-        $('connectivity-popover').hidden = !$('connectivity-popover').hidden;
+        setConnectivityPopoverOpen($('connectivity-popover').hidden);
+      }
+    };
+    $('connectivity-bar').onkeydown = (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        e.stopPropagation();
+        if ($('connectivity-popover')) {
+          setConnectivityPopoverOpen($('connectivity-popover').hidden);
+        }
+      } else if (e.key === 'Escape' && $('connectivity-popover') && !$('connectivity-popover').hidden) {
+        setConnectivityPopoverOpen(false);
       }
     };
   }
@@ -3798,7 +3842,7 @@ function initConnectivityMonitor() {
   document.addEventListener('click', (e) => {
     if ($('connectivity-popover') && !$('connectivity-popover').hidden) {
       if (!$('connectivity-bar').contains(e.target)) {
-        $('connectivity-popover').hidden = true;
+        setConnectivityPopoverOpen(false);
       }
     }
   });

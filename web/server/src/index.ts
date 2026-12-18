@@ -121,19 +121,30 @@ const AnalyzeSchema = z
     }
   );
 
-// 1. Health & Configuration Status
-app.get('/api/health', (_req: Request, res: Response) => {
+// 1. Health & Configuration Status (/api/health and /api/status)
+const buildHealthPayload = () => {
   const isConfigured = geminiService.isConfigured();
-  res.json({
+  return {
     status: 'ok',
     timestamp: Date.now(),
     service: 'ScamShield AI Analysis Engine',
+    backendOnline: true,
+    aiConfigured: isConfigured,
     geminiConfigured: isConfigured,
-    model: process.env.GEMINI_MODEL || 'gemini-3.8-flash',
+    localScanningAvailable: true,
+    model: geminiService.getModelName(),
     info: isConfigured
       ? 'Gemini Threat Intelligence Engine is configured and ready.'
       : 'GEMINI_API_KEY is not configured in web/.env. Set your key to enable live AI scans.',
-  });
+  };
+};
+
+app.get('/api/health', (_req: Request, res: Response) => {
+  res.json(buildHealthPayload());
+});
+
+app.get('/api/status', (_req: Request, res: Response) => {
+  res.json(buildHealthPayload());
 });
 
 // 2. Demo Samples (Pre-bundled backend reference)

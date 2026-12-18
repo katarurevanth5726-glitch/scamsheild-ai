@@ -1,18 +1,32 @@
 import { GoogleGenAI, Type, Part } from '@google/genai';
 import { AnalysisResult, AnalyzeRequest, RiskLevel, SignalSeverity, ThreatSignal } from './types.js';
 
+const PLACEHOLDER_API_KEYS = new Set([
+  'MY_GEMINI_API_KEY',
+  'YOUR_GEMINI_API_KEY',
+  'your_api_key_here',
+  'REPLACE_ME',
+]);
+
 export class GeminiAnalysisService {
-  private getClient(): GoogleGenAI | null {
+  private getValidApiKey(): string | null {
     const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey || apiKey === 'MY_GEMINI_API_KEY' || apiKey.trim() === '') {
+    if (!apiKey || typeof apiKey !== 'string') return null;
+    const trimmed = apiKey.trim();
+    if (!trimmed || trimmed.length <= 5 || PLACEHOLDER_API_KEYS.has(trimmed)) {
       return null;
     }
+    return trimmed;
+  }
+
+  private getClient(): GoogleGenAI | null {
+    const apiKey = this.getValidApiKey();
+    if (!apiKey) return null;
     return new GoogleGenAI({ apiKey });
   }
 
   public isConfigured(): boolean {
-    const apiKey = process.env.GEMINI_API_KEY;
-    return Boolean(apiKey && apiKey !== 'MY_GEMINI_API_KEY' && apiKey.trim().length > 5);
+    return this.getValidApiKey() !== null;
   }
 
   public getModelName(): string {

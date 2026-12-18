@@ -29,7 +29,14 @@ import {threatIntelligenceCache} from './services/intelligence-cache.service.mjs
 import {operationalAlerts} from './services/alerting.service.mjs';
 import {generateOperationalReport} from './services/operational-reports.service.mjs';
 const root = path.resolve(fileURLToPath(new URL('./public/',import.meta.url)));
-const key = process.env.GEMINI_API_KEY;
+export const isValidApiKey = (raw) => {
+  if (!raw || typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  if (!trimmed) return false;
+  return !new Set(['MY_GEMINI_API_KEY', 'YOUR_GEMINI_API_KEY', 'your_api_key_here', 'REPLACE_ME']).has(trimmed);
+};
+const key = isValidApiKey(process.env.GEMINI_API_KEY) ? process.env.GEMINI_API_KEY.trim() : null;
+let geminiRuntimeStatus = { status: key ? 'ready' : 'not_configured', lastCause: null, updatedAt: null };
 export const sanitizeModel = (m) => {
   if (!m || typeof m !== 'string') return 'gemini-3.8-flash';
   const trimmed = m.trim();
@@ -194,20 +201,26 @@ export const server = http.createServer(async (req,res) => {
       res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept');
       res.setHeader('Vary', 'Origin');
     }
-    if (req.method === 'OPTIONS' && (url.pathname === '/api/analyze' || url.pathname === '/api/status')) {
+    if (req.method === 'OPTIONS' && (url.pathname === '/api/analyze' || url.pathname === '/api/status' || url.pathname === '/api/health')) {
       if (rawOrigin && !isAllowedOrigin(rawOrigin, host)) return json(res, 403, { error: 'Cross-origin requests are not allowed.' });
       res.writeHead(204);
       return res.end();
     }
-    if (url.pathname === '/api/status' && req.method === 'GET') {
+    if ((url.pathname === '/api/status' || url.pathname === '/api/health') && req.method === 'GET') {
       const dbOnline = await pingMongo();
       return json(res, 200, {
+        status: 'ok',
+        service: 'ScamShield AI',
         aiConfigured: !!key,
+        geminiConfigured: !!key,
+        aiStatus: !key ? 'not_configured' : geminiRuntimeStatus.status,
+        aiErrorCause: !key ? 'not_configured' : geminiRuntimeStatus.lastCause,
         backendOnline: true,
         databaseOnline: dbOnline,
         model,
         fallbackModel,
-        localScanningAvailable: true
+        localScanningAvailable: true,
+        timestamp: Date.now()
       });
     }
 
@@ -614,10 +627,12 @@ export const server = http.createServer(async (req,res) => {
                   });
                 }
                 logGeminiDiagnostic({category, model: currentModel});
+                geminiRuntimeStatus = { status: 'degraded', lastCause: 'network_timeout', updatedAt: Date.now() };
                 throw new Error('AI network failure');
               }
 
               if (response.ok) {
+                geminiRuntimeStatus = { status: 'ready', lastCause: null, updatedAt: Date.now() };
                 break;
               }
 
@@ -659,6 +674,11 @@ export const server = http.createServer(async (req,res) => {
                 status: response.status,
                 model: currentModel
               });
+              geminiRuntimeStatus = {
+                status: 'degraded',
+                lastCause: getGeminiFailureCause({ category: 'PROVIDER_HTTP_ERROR', status: response.status }),
+                updatedAt: Date.now()
+              };
 
               throw new Error('AI HTTP error');
             }

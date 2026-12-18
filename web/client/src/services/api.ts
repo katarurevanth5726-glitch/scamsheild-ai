@@ -19,15 +19,35 @@ export interface HealthStatus {
 
 export class ApiService {
   public static readonly PRODUCTION_API_BASE = 'https://scamsheild-ai-jhga.onrender.com';
-  private baseUrl = (typeof window !== 'undefined' && window.location && (window.location.protocol === 'http:' || window.location.protocol === 'https:') && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.hostname === '[::1]') && window.location.origin && window.location.origin !== 'null') ? `${window.location.origin.replace(/\/+$/, '')}/api` : `${ApiService.PRODUCTION_API_BASE}/api`;
+  private baseUrl = (typeof window !== 'undefined' && window.location && (window.location.protocol === 'http:' || window.location.protocol === 'https:') && window.location.origin && window.location.origin !== 'null') ? `${window.location.origin.replace(/\/+$/, '')}/api` : `${ApiService.PRODUCTION_API_BASE}/api`;
 
   public async checkHealth(): Promise<HealthStatus> {
     try {
-      const res = await fetch(`${this.baseUrl}/health`);
+      let res = await fetch(`${this.baseUrl}/health`, {
+        signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+          ? AbortSignal.timeout(6000)
+          : undefined,
+      });
+      if (res.status === 404) {
+        res = await fetch(`${this.baseUrl}/status`, {
+          signal: typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+            ? AbortSignal.timeout(6000)
+            : undefined,
+        });
+      }
       if (!res.ok) {
         throw new Error(`Health check returned status ${res.status}`);
       }
-      return await res.json();
+      const data = await res.json();
+      const configured = Boolean(data.geminiConfigured ?? data.aiConfigured);
+      return {
+        status: data.status || (data.backendOnline === false ? 'error' : 'ok'),
+        timestamp: data.timestamp || Date.now(),
+        service: data.service || 'ScamShield AI Analysis Engine',
+        geminiConfigured: configured,
+        model: data.model || 'unknown',
+        info: data.info || (configured ? 'Gemini AI engine is configured and ready.' : 'Running in local rules mode (Gemini API key not configured).'),
+      };
     } catch (err: any) {
       return {
         status: 'error',
