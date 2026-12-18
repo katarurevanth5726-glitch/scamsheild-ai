@@ -1,24 +1,174 @@
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#050A12">
-  <meta name="description" content="Check messages, links, screenshots, QR codes and payment requests for scam indicators.">
-  <title>ScamShield AI • Detect. Understand. Stay Safe.</title>
+  <meta name="theme-color" content="#050817">
+  <meta name="robots" content="index, follow">
+  <title>ScamShield AI – AI Scam Detector &amp; Online Fraud Protection</title>
+  <meta name="description"
+    content="Detect suspicious UPI payment requests, phishing links, scam messages, screenshots and malicious QR codes with ScamShield AI. Check potential online threats before you act.">
+  <meta name="keywords"
+    content="AI Scam Detector, Online Scam Detection, UPI Fraud Checker India, Phishing URL Checker, SMS Scam Detector, QR Code Scam Detector, Suspicious Payment Checker, Screenshot Scam Analyzer, Cyber Fraud Prevention India">
+  <link rel="canonical" href="https://scamsheild-ai-jhga.onrender.com/">
+  <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap.xml">
+
+  <!-- Open Graph Metadata -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://scamsheild-ai-jhga.onrender.com/">
+  <meta property="og:title" content="ScamShield AI – AI Scam Detector &amp; Online Fraud Protection">
+  <meta property="og:description"
+    content="Detect suspicious UPI payment requests, phishing links, scam messages, screenshots and malicious QR codes with ScamShield AI. Check potential online threats before you act.">
+  <meta property="og:image" content="https://scamsheild-ai-jhga.onrender.com/assets/branding/logo-full.png">
+  <meta property="og:image:width" content="1000">
+  <meta property="og:image:height" content="800">
+  <meta property="og:image:alt" content="ScamShield AI - AI Scam Detection and Cyber Threat Analysis">
+  <meta property="og:site_name" content="ScamShield AI">
+  <meta property="og:locale" content="en_IN">
+
+  <!-- Twitter Card Metadata -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="ScamShield AI – AI Scam Detector &amp; Online Fraud Protection">
+  <meta name="twitter:description"
+    content="Detect suspicious UPI payment requests, phishing links, scam messages, screenshots and malicious QR codes with ScamShield AI. Check potential online threats before you act.">
+  <meta name="twitter:image" content="https://scamsheild-ai-jhga.onrender.com/assets/branding/logo-full.png">
+  <meta name="twitter:image:alt" content="ScamShield AI Logo and Security Shield">
+
+  <!-- Favicons and App Manifest -->
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/branding/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/assets/branding/favicon-16x16.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/branding/apple-touch-icon.png">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preload" href="/style.css" as="style">
   <link rel="stylesheet" href="/style.css">
   <script src="/jsqr.js" defer></script>
   <script src="/app.js" defer></script>
+
+  <!-- Structured Data: Organization, WebSite, SoftwareApplication & FAQPage -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://scamsheild-ai-jhga.onrender.com/#website",
+        "url": "https://scamsheild-ai-jhga.onrender.com/",
+        "name": "ScamShield AI",
+        "description": "AI scam detector and online fraud protection platform to check suspicious UPI payment requests, phishing links, scam messages, screenshots, and malicious QR codes.",
+        "inLanguage": "en"
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://scamsheild-ai-jhga.onrender.com/#organization",
+        "name": "ScamShield AI",
+        "url": "https://scamsheild-ai-jhga.onrender.com/",
+        "logo": "https://scamsheild-ai-jhga.onrender.com/assets/branding/logo-symbol.png"
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://scamsheild-ai-jhga.onrender.com/#application",
+        "name": "ScamShield AI",
+        "applicationCategory": "SecurityApplication",
+        "operatingSystem": "All modern web browsers (Chrome, Safari, Firefox, Edge)",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "INR"
+        },
+        "description": "Multi-signal AI scam detector and online scam detection application for verifying UPI payments, phishing URLs, fraudulent SMS messages, payment screenshots, and QR codes.",
+        "url": "https://scamsheild-ai-jhga.onrender.com/"
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://scamsheild-ai-jhga.onrender.com/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is ScamShield AI?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "ScamShield AI is an AI-powered scam detection and fraud prevention web application designed to help users identify deceptive digital requests before transferring money, entering passwords, or clicking untrusted links. It combines deterministic heuristic scanners with Google Gemini multimodal AI reasoning to evaluate UPI handles, website URLs, SMS messages, payment receipts, and QR codes."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How can I check whether a UPI ID is suspicious?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Select the UPI & Payment Checker on ScamShield AI, enter the payee Virtual Payment Address (e.g., username@bank), or paste a upi://pay URI. ScamShield AI validates the handle against known banking PSP formats, flags suspicious character repetitions or typos, and reminds you that receiving money never requires entering your UPI PIN."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can ScamShield AI analyse phishing links?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. The URL & Link Analyzer inspects website addresses for common phishing techniques, such as numeric IP addresses, embedded username-password credentials, excessive subdomains, deceptive brand lookalikes, and known shortening services, without navigating to the destination or exposing your device."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I check suspicious QR codes?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. You can upload a QR code image or scan it live with your device camera. ScamShield AI safely extracts and displays the raw decoded text or payment URI in plain text so you can inspect the destination before opening links or launching payment apps."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I analyse suspicious SMS messages?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. The SMS & Message Analyzer evaluates message text for coercive fraud indicators, such as artificial urgency, threats of utility disconnection, fake bank KYC account freezes, lottery winnings, and requests to share one-time passwords (OTPs) or install remote access apps."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does ScamShield AI guarantee that a transaction is safe?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. ScamShield AI provides informational risk assessments and educational threat scores based on available indicators and AI heuristics. It does not possess direct access to bank account registries or proprietary law enforcement blacklists, and cannot guarantee that an unflagged transaction is 100% safe. Always verify independently with official institutions before sending funds."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is ScamShield AI free to use?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. ScamShield AI is completely free to use for scanning URLs, messages, UPI IDs, screenshots, and QR codes. It does not require a paid subscription or credit card."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
+
 <body>
+  <!-- Desktop / App Launch Cyberpunk Splash Screen -->
+  <div id="app-splash" class="app-splash" aria-hidden="true">
+    <div class="splash-inner">
+      <div class="splash-glow"></div>
+      <img src="/assets/branding/logo-full.png" class="splash-logo" alt="SCAMSHIELD AI" width="320" height="256" decoding="async">
+      <div class="splash-loader">
+        <div class="splash-loader-bar"></div>
+      </div>
+      <div class="splash-tagline">DETECT • UNDERSTAND • STAY SAFE</div>
+    </div>
+  </div>
+
   <div class="app-container">
 
     <!-- Demo Mode Active Notice Banner -->
     <div id="demo-banner" class="demo-banner" hidden>
       <div class="demo-banner-content">
-        <svg class="icon-inline" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        <svg class="icon-inline" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+          stroke-width="2">
+          <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
+        </svg>
         <span><strong>Demo Mode Active:</strong> Using isolated sample data.</span>
       </div>
       <button type="button" id="btn-exit-demo" class="btn-demo-exit">Exit Demo</button>
@@ -28,20 +178,24 @@
     <section id="welcome" class="page welcome-page" hidden>
       <div class="welcome-hero">
         <div class="welcome-shield-ring">
-          <svg class="welcome-shield-icon" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-            <path d="M9 12l2 2 4-4" stroke="#60A5FA" stroke-width="2"/>
-          </svg>
+          <img src="/assets/branding/logo-symbol-transparent.png" class="welcome-brand-img"
+            alt="ScamShield AI Official Emblem" width="100" height="100" decoding="async">
         </div>
         <div class="welcome-badge">SCAMSHIELD AI</div>
-        <h1 class="welcome-title">Detect. Understand.<br><span>Stay Safe.</span></h1>
-        <p class="welcome-intro">Check suspicious links, messages, screenshots, QR codes and payment requests before you act.</p>
+        <h2 class="welcome-title">Detect. Understand.<br><span>Stay Safe.</span></h2>
+        <p class="welcome-intro">Check suspicious links, messages, screenshots, QR codes and payment requests before you
+          act.</p>
       </div>
 
       <div class="card welcome-features-card">
         <div class="welcome-feature-row">
           <div class="feature-icon-box blue">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <path d="M2 12h20" />
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+            </svg>
           </div>
           <div class="feature-text">
             <h3>Deep Multi-Signal Detection</h3>
@@ -51,17 +205,26 @@
 
         <div class="welcome-feature-row">
           <div class="feature-icon-box purple">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path
+                d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+            </svg>
           </div>
           <div class="feature-text">
             <h3>Explainable AI Risk Engine</h3>
-            <p>Get clear, human-readable explanations of specific threat signals instead of mysterious binary scores.</p>
+            <p>Get clear, human-readable explanations of specific threat signals instead of mysterious binary scores.
+            </p>
           </div>
         </div>
 
         <div class="welcome-feature-row">
           <div class="feature-icon-box green">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 11 12 14 22 4"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <polyline points="9 11 12 14 22 4" />
+            </svg>
           </div>
           <div class="feature-text">
             <h3>Actionable Safety Advice</h3>
@@ -75,7 +238,8 @@
         <button type="button" id="btn-welcome-demo" class="btn-secondary full-width">Try Demo Mode</button>
       </div>
 
-      <p class="welcome-disclaimer">Heuristic risk scores and AI assessments are informational guides, not guarantees or fraud verifications.</p>
+      <p class="welcome-disclaimer">Heuristic risk scores and AI assessments are informational guides, not guarantees or
+        fraud verifications.</p>
     </section>
 
     <!-- MAIN APP SHELL (Header + Pages) -->
@@ -85,21 +249,50 @@
       <header class="app-header">
         <a class="brand" href="#home">
           <div class="brand-icon-wrap">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-              <path d="M9 12l2 2 4-4" stroke="#60A5FA"/>
-            </svg>
+            <img src="/assets/branding/logo-symbol-transparent-64.png" class="brand-logo-img" alt="ScamShield AI Emblem"
+              width="36" height="36" decoding="async" fetchpriority="high">
           </div>
           <div class="brand-text">
-            <span class="brand-title">ScamShield</span>
-            <span class="brand-sub">YOUR DIGITAL SAFETY COMPANION</span>
+            <span class="brand-title">SCAMSHIELD AI</span>
+            <span class="brand-sub">DETECT • UNDERSTAND • STAY SAFE</span>
           </div>
         </a>
 
+        <!-- Main Site Navigation -->
+        <nav class="site-nav" aria-label="Main Navigation">
+          <a href="#home" class="site-nav-link active">Home</a>
+          <a href="#scan" class="site-nav-link">Scanners</a>
+          <a href="/blog" class="site-nav-link">Blog &amp; Guides</a>
+          <a href="#safety" class="site-nav-link">Safety Hub</a>
+          <a href="#profile" class="site-nav-link">About</a>
+        </nav>
+
         <div class="header-right">
-          <span id="ai-status" class="status-pill status-ready">Checking…</span>
-          <button type="button" id="btn-header-profile" class="header-icon-btn" aria-label="Open profile and settings" title="Profile & Preferences">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <div class="connectivity-wrapper" id="connectivity-bar" title="Click to view detailed system connectivity">
+            <span id="ai-status" class="status-pill status-ready" role="button" tabindex="0" aria-haspopup="true"
+              aria-expanded="false">
+              <span class="status-dot"></span>
+              <span id="ai-status-text">Checking…</span>
+            </span>
+            <div class="connectivity-popover" id="connectivity-popover" hidden>
+              <div class="conn-pop-head">System Connectivity</div>
+              <div class="conn-row"><span class="conn-dot net"></span> <span>Internet:</span> <strong
+                  id="status-net-val">Online</strong></div>
+              <div class="conn-row"><span class="conn-dot srv"></span> <span>Backend Server:</span> <strong
+                  id="status-srv-val">Connected</strong></div>
+              <div class="conn-row"><span class="conn-dot ai"></span> <span>Gemini AI:</span> <strong
+                  id="status-ai-val">Checking…</strong></div>
+              <div class="conn-row"><span class="conn-dot loc"></span> <span>Local Rules:</span> <strong
+                  id="status-loc-val">Ready</strong></div>
+            </div>
+          </div>
+          <button type="button" id="btn-header-profile" class="header-icon-btn" aria-label="Open profile and settings"
+            title="Profile & Preferences">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
           </button>
         </div>
       </header>
@@ -108,14 +301,29 @@
       <section id="home" class="page">
         <!-- Hero Card -->
         <div class="card hero-card">
+          <div class="hero-brand-backdrop" aria-hidden="true">
+            <img src="/assets/branding/logo-symbol-transparent.png" alt="ScamShield AI Shield Emblem" class="hero-brand-watermark" width="256" height="256" loading="lazy" decoding="async">
+          </div>
           <div class="hero-content">
-            <span class="hero-badge">FRAUD PREVENTION ASSISTANT</span>
-            <h1 class="hero-title">Stay Safe, Stay Protected</h1>
-            <p class="hero-text">Verify suspicious links, messages, payments and QR codes in seconds before sharing data or money.</p>
-            <button type="button" id="btn-hero-scan" class="btn-primary">
-              <span>Scan Something Suspicious</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-            </button>
+            <span class="hero-badge">AI SCAM DETECTOR • ONLINE SCAM DETECTION</span>
+            <h1 class="hero-title">Detect Online Scams Before They Harm You with ScamShield AI</h1>
+            <p class="hero-text">ScamShield AI is an intelligent AI scam detector and online fraud protection assistant designed for online shoppers, families, and everyday internet users. Analyze suspicious UPI payment requests, phishing URLs, coercive SMS messages, unverified QR codes, and fake payment screenshots before sending money or sharing confidential credentials.</p>
+            <div class="hero-actions">
+              <button type="button" id="btn-hero-scan" class="btn-primary">
+                <span>Start Scanning</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
+              <button type="button" id="btn-hero-features" class="btn-secondary">
+                <span>Explore Features</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -129,7 +337,13 @@
           <div class="quick-grid row-2">
             <button type="button" class="quick-card blue" data-target-type="URL">
               <div class="quick-icon-wrap blue">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M2 12h20" />
+                  <path
+                    d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                </svg>
               </div>
               <div class="quick-details">
                 <h3>URL & Links</h3>
@@ -139,7 +353,10 @@
 
             <button type="button" class="quick-card purple" data-target-type="MESSAGE">
               <div class="quick-icon-wrap purple">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                </svg>
               </div>
               <div class="quick-details">
                 <h3>SMS & Messages</h3>
@@ -151,7 +368,12 @@
           <div class="quick-grid row-3">
             <button type="button" class="quick-card cyan" data-target-type="IMAGE">
               <div class="quick-icon-wrap cyan">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                  <circle cx="8.5" cy="8.5" r="1.5" />
+                  <polyline points="21 15 16 10 5 21" />
+                </svg>
               </div>
               <div class="quick-details">
                 <h3>Screenshots</h3>
@@ -161,7 +383,14 @@
 
             <button type="button" class="quick-card indigo" data-target-type="QR_CODE">
               <div class="quick-icon-wrap indigo">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M7 7h.01M17 7h.01M7 17h.01M17 17h.01"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="7" height="7" />
+                  <rect x="14" y="3" width="7" height="7" />
+                  <rect x="14" y="14" width="7" height="7" />
+                  <rect x="3" y="14" width="7" height="7" />
+                  <path d="M7 7h.01M17 7h.01M7 17h.01M17 17h.01" />
+                </svg>
               </div>
               <div class="quick-details">
                 <h3>QR Codes</h3>
@@ -171,13 +400,516 @@
 
             <button type="button" class="quick-card orange" data-target-type="PAYMENT">
               <div class="quick-icon-wrap orange">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="5" width="20" height="14" rx="2" />
+                  <line x1="2" y1="10" x2="22" y2="10" />
+                </svg>
               </div>
               <div class="quick-details">
                 <h3>UPI & Pay</h3>
                 <p>Payee handles</p>
               </div>
             </button>
+          </div>
+        </div>
+
+        <!-- FIVE SPECIALIZED SCANNER MODULES -->
+        <div class="section-block" id="features-section">
+          <div class="section-head">
+            <h2>Specialized AI Scam Detection Modules</h2>
+            <span class="section-sub">Comprehensive multi-vector threat prevention</span>
+          </div>
+
+          <div class="seo-features-grid">
+            <!-- Feature 1: UPI & Payment Checker -->
+            <div class="card seo-feature-card">
+              <div class="feature-card-header">
+                <div class="feature-icon-box orange">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2" y="5" width="20" height="14" rx="2" />
+                    <line x1="2" y1="10" x2="22" y2="10" />
+                  </svg>
+                </div>
+                <div>
+                  <span class="feature-eyebrow">UPI FRAUD CHECKER INDIA · SUSPICIOUS PAYMENT CHECKER</span>
+                  <h3>UPI &amp; Suspicious Payment Checker</h3>
+                </div>
+              </div>
+              <p class="feature-desc">Examine payee Virtual Payment Addresses (VPAs) like <code>user@okhdfcbank</code>
+                or <code>upi://pay</code> URIs before transferring funds. As India's dedicated UPI fraud checker and
+                suspicious payment checker, ScamShield AI verifies banking PSP format standards, flags suspicious
+                punctuation or mismatched handles, and strictly reinforces the golden rule: receiving payments or refunds
+                never requires entering your UPI PIN or scanning a collect request.</p>
+              <div class="feature-card-footer">
+                <span class="feature-tag">VPA &amp; URI Syntax · Preset Amount Alert</span>
+                <a href="/upi-fraud-checker" class="feature-guide-link" style="font-size: 11.5px; color: #00E5FF; text-decoration: none; font-weight: 600;">Guide &amp; Tips ↗</a>
+                <button type="button" class="btn-feature-cta" data-target-type="PAYMENT">Check UPI Payment →</button>
+              </div>
+            </div>
+
+            <!-- Feature 2: URL & Phishing Link Analyzer -->
+            <div class="card seo-feature-card">
+              <div class="feature-card-header">
+                <div class="feature-icon-box blue">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M2 12h20" />
+                    <path
+                      d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                  </svg>
+                </div>
+                <div>
+                  <span class="feature-eyebrow">PHISHING URL CHECKER · LINK SECURITY</span>
+                  <h3>Phishing Link &amp; Domain Analyzer</h3>
+                </div>
+              </div>
+              <p class="feature-desc">Scan suspicious website links, shortened URLs, and text message attachments
+                safely with our real-time phishing URL checker. ScamShield AI inspects deceptive typosquatting domains,
+                IP-based web hosts, embedded credentials, dangerous APK file download links, and enforces Server-Side
+                Request Forgery (SSRF) protections without loading untrusted code onto your device.</p>
+              <div class="feature-card-footer">
+                <span class="feature-tag">Typosquatting · IP Hosts · SSRF Guard</span>
+                <a href="/phishing-url-checker" class="feature-guide-link" style="font-size: 11.5px; color: #00E5FF; text-decoration: none; font-weight: 600;">Guide &amp; Tips ↗</a>
+                <button type="button" class="btn-feature-cta" data-target-type="URL">Scan Website Link →</button>
+              </div>
+            </div>
+
+            <!-- Feature 3: SMS & Message Analyzer -->
+            <div class="card seo-feature-card">
+              <div class="feature-card-header">
+                <div class="feature-icon-box purple">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
+                </div>
+                <div>
+                  <span class="feature-eyebrow">SMS SCAM DETECTOR · TEXT &amp; COERCION DEFENSE</span>
+                  <h3>SMS &amp; Message Scam Detection</h3>
+                </div>
+              </div>
+              <p class="feature-desc">Evaluate incoming SMS, WhatsApp, and Telegram messages with a dedicated SMS scam
+                detector. Identifies deceptive authority impersonation, electricity power cut disconnections, pending
+                bank KYC blocks, lottery winnings, fraudulent part-time job offers, and urgent requests for sensitive
+                OTPs or remote control access.</p>
+              <div class="feature-card-footer">
+                <span class="feature-tag">OTP Protection · Urgency Detection</span>
+                <a href="/sms-scam-detector" class="feature-guide-link" style="font-size: 11.5px; color: #00E5FF; text-decoration: none; font-weight: 600;">Guide &amp; Tips ↗</a>
+                <button type="button" class="btn-feature-cta" data-target-type="MESSAGE">Analyze Message Text →</button>
+              </div>
+            </div>
+
+            <!-- Feature 4: Screenshot & Image Analyzer -->
+            <div class="card seo-feature-card">
+              <div class="feature-card-header">
+                <div class="feature-icon-box cyan">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                    <circle cx="8.5" cy="8.5" r="1.5" />
+                    <polyline points="21 15 16 10 5 21" />
+                  </svg>
+                </div>
+                <div>
+                  <span class="feature-eyebrow">SCREENSHOT SCAM ANALYZER · MULTIMODAL AI VISION</span>
+                  <h3>Screenshot &amp; Image Analyzer</h3>
+                </div>
+              </div>
+              <p class="feature-desc">Submit screenshots of banking alerts, suspicious chat transcripts, QR posters, or
+                payment receipts to our screenshot scam analyzer. ScamShield AI utilizes Google Gemini multimodal
+                reasoning to examine visible textual evidence, layout inconsistencies, and fraudulent coercion
+                indicators while keeping your image data private.</p>
+              <div class="feature-card-footer">
+                <span class="feature-tag">Gemini 3.8 Flash · Receipt Inspection</span>
+                <a href="/scam-screenshot-checker" class="feature-guide-link" style="font-size: 11.5px; color: #00E5FF; text-decoration: none; font-weight: 600;">Guide &amp; Tips ↗</a>
+                <button type="button" class="btn-feature-cta" data-target-type="IMAGE">Upload Screenshot →</button>
+              </div>
+            </div>
+
+            <!-- Feature 5: QR Code Security Scanner -->
+            <div class="card seo-feature-card">
+              <div class="feature-card-header">
+                <div class="feature-icon-box indigo">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="3" width="7" height="7" />
+                    <rect x="14" y="3" width="7" height="7" />
+                    <rect x="14" y="14" width="7" height="7" />
+                    <rect x="3" y="14" width="7" height="7" />
+                    <path d="M7 7h.01M17 7h.01M7 17h.01M17 17h.01" />
+                  </svg>
+                </div>
+                <div>
+                  <span class="feature-eyebrow">QR CODE SCAM DETECTOR · SAFE QR INSPECTION</span>
+                  <h3>QR Code Scam Detection</h3>
+                </div>
+              </div>
+              <p class="feature-desc">Safely decode QR codes from photos or your live camera using our dedicated QR
+                code scam detector without opening external websites or initiating payment apps. ScamShield AI extracts
+                the raw payload, verifies whether it routes to a web URL, a UPI payment request, or contact card, and
+                displays the contents in plain text for complete user transparency.</p>
+              <div class="feature-card-footer">
+                <span class="feature-tag">Plain-Text Review · No Auto-Execution</span>
+                <a href="/qr-code-scam-checker" class="feature-guide-link" style="font-size: 11.5px; color: #00E5FF; text-decoration: none; font-weight: 600;">Guide &amp; Tips ↗</a>
+                <button type="button" class="btn-feature-cta" data-target-type="QR_CODE">Scan QR Code →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- WHO CAN USE SCAMSHIELD AI -->
+        <div class="section-block">
+          <div class="section-head">
+            <h2>Who Can Use ScamShield AI?</h2>
+            <span class="section-sub">Accessible online scam detection for every digital user</span>
+          </div>
+
+          <div class="why-grid">
+            <div class="card why-card">
+              <div class="why-icon-box">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00E5FF" stroke-width="2">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                  <circle cx="12" cy="7" r="4" />
+                </svg>
+              </div>
+              <div class="why-text">
+                <h3>Everyday Online Shoppers &amp; Consumers</h3>
+                <p>Verify marketplace sellers, unverified payment links, festival discount deals, and delivery update texts before paying or providing contact details.</p>
+              </div>
+            </div>
+
+            <div class="card why-card">
+              <div class="why-icon-box">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C026FF" stroke-width="2">
+                  <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </div>
+              <div class="why-text">
+                <h3>Families &amp; Senior Citizens</h3>
+                <p>Protect vulnerable family members against coercive electricity cut-off threats, fake pension or KYC update calls, and lottery trap messages.</p>
+              </div>
+            </div>
+
+            <div class="card why-card">
+              <div class="why-icon-box">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2">
+                  <rect x="2" y="7" width="20" height="14" rx="2" ry="2" />
+                  <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
+                </svg>
+              </div>
+              <div class="why-text">
+                <h3>Merchants, Freelancers &amp; Small Businesses</h3>
+                <p>Validate client payment screenshots, prevent fake UPI transfer receipts, and audit QR codes displayed in physical storefronts or invoices.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- HOW SCAMSHIELD AI WORKS -->
+        <div class="section-block">
+          <div class="section-head">
+            <h2>How ScamShield AI Works</h2>
+            <span class="section-sub">Three-step defense architecture</span>
+          </div>
+
+          <div class="steps-grid">
+            <div class="card step-card">
+              <div class="step-badge">1</div>
+              <h3>Select Scanner &amp; Submit Content</h3>
+              <p>Choose the analyzer that matches your situation: paste a link or message, input a UPI handle, or
+                capture an image or QR code with your device camera.</p>
+            </div>
+
+            <div class="card step-card">
+              <div class="step-badge">2</div>
+              <h3>Multi-Signal Heuristic &amp; AI Analysis</h3>
+              <p>ScamShield AI validates deterministic technical indicators (such as IP addresses, handle syntax, and
+                SSRF restrictions) and optionally queries Google Gemini AI for multimodal semantic reasoning.</p>
+            </div>
+
+            <div class="card step-card">
+              <div class="step-badge">3</div>
+              <h3>Review Threat Rubric &amp; Safety Advice</h3>
+              <p>Receive an explainable risk assessment (Levels 0–5) with transparent indicator codes, plain-language
+                threat explanations, and verified action steps to stay protected.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- HOW TO INTERPRET RISK ASSESSMENTS -->
+        <div class="section-block">
+          <div class="section-head">
+            <h2>How to Interpret ScamShield AI Risk Assessments</h2>
+            <span class="section-sub">Standardized 0 to 5 threat rubric</span>
+          </div>
+
+          <div class="why-grid">
+            <div class="card why-card">
+              <div class="why-icon-box">
+                <span style="font-weight: 800; color: #10B981; font-size: 14px;">0–1</span>
+              </div>
+              <div class="why-text">
+                <h3>Low Risk (Score 0–19)</h3>
+                <p>Standard structure, legitimate banking PSP or domain format, and no social engineering triggers detected. Proceed with regular online awareness.</p>
+              </div>
+            </div>
+
+            <div class="card why-card">
+              <div class="why-icon-box">
+                <span style="font-weight: 800; color: #F59E0B; font-size: 14px;">2–3</span>
+              </div>
+              <div class="why-text">
+                <h3>Suspicious (Score 20–59)</h3>
+                <p>Contains questionable indicators such as URL shorteners, typosquatting patterns, unverified payment handles, or mild artificial urgency. Exercise caution and verify independently.</p>
+              </div>
+            </div>
+
+            <div class="card why-card">
+              <div class="why-icon-box">
+                <span style="font-weight: 800; color: #EF4444; font-size: 14px;">4–5</span>
+              </div>
+              <div class="why-text">
+                <h3>High Risk to Critical Threat (Score 60–100)</h3>
+                <p>Strong evidence of fraud: coercive threats of immediate disconnection or arrest, fake KYC traps, requests for OTPs or PINs, or known malicious domains. Do not pay, click, or comply.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- WHY CHOOSE SCAMSHIELD AI -->
+        <div class="section-block">
+          <div class="section-head">
+            <h2>Why Use ScamShield AI for Online Scam Detection?</h2>
+            <span class="section-sub">Engineered for practical security and transparent explanations</span>
+          </div>
+
+          <div class="why-grid">
+            <div class="card why-card">
+              <div class="why-icon-box">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#00E5FF" stroke-width="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+              </div>
+              <div class="why-text">
+                <h3>5 Specialized Security Analyzers in One Tool</h3>
+                <p>Consolidate your security checks. Verify website links, urgent SMS alerts, UPI VPAs, payment
+                  receipts, and QR codes without jumping between different apps.</p>
+              </div>
+            </div>
+
+            <div class="card why-card">
+              <div class="why-icon-box">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="16" y1="13" x2="8" y2="13" />
+                  <line x1="16" y1="17" x2="8" y2="17" />
+                </svg>
+              </div>
+              <div class="why-text">
+                <h3>Explainable 0–5 Threat Rubric</h3>
+                <p>No arbitrary black-box scores. Every assessment maps to specific warning indicators from our
+                  published catalog, explaining exactly why an item was classified as Safe, Suspicious, or High Risk.
+                </p>
+              </div>
+            </div>
+
+            <div class="card why-card">
+              <div class="why-icon-box">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C026FF" stroke-width="2">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 6v6l4 2" />
+                </svg>
+              </div>
+              <div class="why-text">
+                <h3>Tailored for Common Indian Online Fraud</h3>
+                <p>Dedicated protection patterns for electricity bill disconnection notices, bank KYC updates, UPI PIN
+                  traps, and lottery scams targeting Indian smartphone users.</p>
+              </div>
+            </div>
+
+            <div class="card why-card">
+              <div class="why-icon-box">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2">
+                  <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                  <polyline points="22 4 12 14.01 9 11.01" />
+                </svg>
+              </div>
+              <div class="why-text">
+                <h3>Free, Installable PWA Experience</h3>
+                <p>Access ScamShield AI instantly in your browser or install it as a lightweight Progressive Web App on
+                  Android, iOS, Windows, or Mac with offline local rules available.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PRIVACY AND DATA PROTECTION SECTION -->
+        <div class="section-block">
+          <div class="section-head">
+            <h2>Trust, Privacy &amp; Responsible Usage</h2>
+            <span class="section-sub">Transparent security architecture and safety commitments</span>
+          </div>
+
+          <div class="card privacy-card">
+            <div class="privacy-item">
+              <div class="privacy-bullet-dot"></div>
+              <div>
+                <h4>Never Share Sensitive Credentials</h4>
+                <p>Never enter your UPI PIN, banking password, debit card details, or OTPs into any scanning tool or external form. ScamShield AI will never ask for your confidential financial credentials.</p>
+              </div>
+            </div>
+
+            <div class="privacy-item">
+              <div class="privacy-bullet-dot"></div>
+              <div>
+                <h4>Transient In-Memory Processing &amp; Local History</h4>
+                <p>Scanned messages, URLs, and screenshots are evaluated in-memory during analysis and never persisted on our servers. Scan history is retained exclusively in your device's browser <code>localStorage</code>.</p>
+              </div>
+            </div>
+
+            <div class="privacy-item">
+              <div class="privacy-bullet-dot"></div>
+              <div>
+                <h4>Informational Threat Indicators, Not Guarantees</h4>
+                <p>ScamShield AI provides heuristic risk indicators and educational guidance based on detectable patterns. It does not replace direct bank verification or official registries and cannot guarantee an unflagged item is 100% safe.</p>
+              </div>
+            </div>
+
+            <div class="privacy-item">
+              <div class="privacy-bullet-dot"></div>
+              <div>
+                <h4>Independent Verification Always Recommended</h4>
+                <p>If you encounter a suspicious transaction or payment request, contact the organization directly using the official customer care number or website printed on your physical card or utility bill before proceeding.</p>
+              </div>
+            </div>
+
+            <div class="privacy-item">
+              <div class="privacy-bullet-dot"></div>
+              <div>
+                <h4>Zero Fabricated Ratings or Endorsements</h4>
+                <p>We do not display artificial 5-star ratings, simulated user reviews, or counterfeit regulatory badges. All threat assessments are derived directly from open, verifiable cybersecurity heuristics and AI reasoning.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FREQUENTLY ASKED QUESTIONS -->
+        <div class="section-block">
+          <div class="section-head">
+            <h2>Frequently Asked Questions</h2>
+            <span class="section-sub">Common questions about AI scam detection and staying protected</span>
+          </div>
+
+          <div class="faq-list">
+            <details class="card faq-card" open>
+              <summary class="faq-question">
+                <span>What is ScamShield AI?</span>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <div class="faq-answer">
+                <p>ScamShield AI is an AI-powered scam detection and fraud prevention web application designed to help
+                  users identify deceptive digital requests before transferring money, entering passwords, or clicking
+                  untrusted links. It combines deterministic heuristic scanners with Google Gemini multimodal AI
+                  reasoning to evaluate UPI handles, website URLs, SMS messages, payment receipts, and QR codes.</p>
+              </div>
+            </details>
+
+            <details class="card faq-card">
+              <summary class="faq-question">
+                <span>How can I check whether a UPI ID is suspicious?</span>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <div class="faq-answer">
+                <p>Select the UPI &amp; Payment Checker on ScamShield AI, enter the payee Virtual Payment Address (e.g.,
+                  <code>username@bank</code>), or paste a <code>upi://pay</code> URI. ScamShield AI validates the handle
+                  against known banking PSP formats, flags suspicious character repetitions or typos, and reminds you
+                  that receiving money never requires entering your UPI PIN.</p>
+              </div>
+            </details>
+
+            <details class="card faq-card">
+              <summary class="faq-question">
+                <span>Can ScamShield AI analyse phishing links?</span>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <div class="faq-answer">
+                <p>Yes. The URL &amp; Link Analyzer inspects website addresses for common phishing techniques, such as
+                  numeric IP addresses, embedded username-password credentials, excessive subdomains, deceptive brand
+                  lookalikes, and known shortening services, without navigating to the destination or exposing your
+                  device.</p>
+              </div>
+            </details>
+
+            <details class="card faq-card">
+              <summary class="faq-question">
+                <span>Can I check suspicious QR codes?</span>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <div class="faq-answer">
+                <p>Yes. You can upload a QR code image or scan it live with your device camera. ScamShield AI safely
+                  extracts and displays the raw decoded text or payment URI in plain text so you can inspect the
+                  destination before opening links or launching payment apps.</p>
+              </div>
+            </details>
+
+            <details class="card faq-card">
+              <summary class="faq-question">
+                <span>Can I analyse suspicious SMS messages?</span>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <div class="faq-answer">
+                <p>Yes. The SMS &amp; Message Analyzer evaluates message text for coercive fraud indicators, such as
+                  artificial urgency, threats of utility disconnection, fake bank KYC account freezes, lottery winnings,
+                  and requests to share one-time passwords (OTPs) or install remote access apps.</p>
+              </div>
+            </details>
+
+            <details class="card faq-card">
+              <summary class="faq-question">
+                <span>Does ScamShield AI guarantee that a transaction is safe?</span>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <div class="faq-answer">
+                <p>No. ScamShield AI provides informational risk assessments and educational threat scores based on
+                  available indicators and AI heuristics. It does not possess direct access to bank account registries
+                  or proprietary law enforcement blacklists, and cannot guarantee that an unflagged transaction is 100%
+                  safe. Always verify independently with official institutions before sending funds.</p>
+              </div>
+            </details>
+
+            <details class="card faq-card">
+              <summary class="faq-question">
+                <span>Is ScamShield AI free to use?</span>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </summary>
+              <div class="faq-answer">
+                <p>Yes. ScamShield AI is completely free to use for scanning URLs, messages, UPI IDs, screenshots, and
+                  QR codes. It does not require a paid subscription or credit card.</p>
+              </div>
+            </details>
           </div>
         </div>
 
@@ -211,13 +943,117 @@
         <!-- Safety Insight Card -->
         <div class="card insight-card">
           <div class="insight-icon">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M12 8v4M12 16h.01"/></svg>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="M12 8v4M12 16h.01" />
+            </svg>
           </div>
           <div class="insight-text">
             <h3>Golden Security Rule</h3>
-            <p>UPI PIN is strictly for <strong>sending money</strong>. You never need to enter your PIN or scan a QR code to receive a refund or payment.</p>
+            <p>UPI PIN is strictly for <strong>sending money</strong>. You never need to enter your PIN or scan a QR
+              code to receive a refund or payment.</p>
           </div>
         </div>
+
+        <!-- SCAM AWARENESS & EDUCATION BLOG -->
+        <div class="section-block">
+          <div class="section-head">
+            <h2>Scam Awareness &amp; Cyber Defense Guides</h2>
+            <span class="section-sub">Learn how digital fraudsters operate and how to protect yourself</span>
+          </div>
+
+          <div class="card insight-card" style="margin-top: 12px;">
+            <div class="insight-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#00E5FF" stroke-width="2">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+              </svg>
+            </div>
+            <div class="insight-text">
+              <h3>Educational Scam Guides from ScamShield AI</h3>
+              <p>Explore our latest research-backed guides covering UPI scams in India, fake website detection, SMS &amp; WhatsApp traps, QR code quishing, and online job fraud.</p>
+              <div style="margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px;">
+                <a href="/blog" class="btn btn-primary" style="padding: 6px 14px; font-size: 12.5px; text-decoration: none;">Visit Scam Defense Blog →</a>
+                <a href="/blog/identify-upi-scams-india" class="feature-guide-link" style="padding: 6px 10px; font-size: 12px; color: #00E5FF; text-decoration: none;">UPI Scams Guide</a>
+                <a href="/blog/identify-fake-websites-phishing-links" class="feature-guide-link" style="padding: 6px 10px; font-size: 12px; color: #00E5FF; text-decoration: none;">Phishing Guide</a>
+                <a href="/blog/identify-sms-whatsapp-scams" class="feature-guide-link" style="padding: 6px 10px; font-size: 12px; color: #00E5FF; text-decoration: none;">SMS Scams Guide</a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Comprehensive Site Footer Navigation -->
+        <footer class="site-footer">
+          <div class="site-footer-inner">
+            <div class="site-footer-grid">
+              <!-- Col 1: Brand & Safety Mission -->
+              <div class="site-footer-col">
+                <div class="site-footer-brand">
+                  <img src="/assets/branding/logo-symbol-transparent-64.png" alt="ScamShield AI Emblem" width="28" height="28" loading="lazy" decoding="async">
+                  <span class="site-footer-brand-title">SCAMSHIELD AI</span>
+                </div>
+                <p class="site-footer-tagline">AI scam detection and online fraud protection platform. Inspect suspicious payments, links, texts, screenshots, and QR codes before you act.</p>
+                <p class="site-footer-disclaimer">ScamShield AI provides educational threat indicators and heuristic security analysis, not financial guarantees or legal certifications.</p>
+              </div>
+
+              <!-- Col 2: Security Scanners -->
+              <div class="site-footer-col">
+                <h4 class="site-footer-heading">Security Scanners</h4>
+                <ul class="site-footer-links">
+                  <li><a href="/phishing-url-checker">Phishing URL Checker</a></li>
+                  <li><a href="/upi-fraud-checker">UPI Fraud Checker</a></li>
+                  <li><a href="/sms-scam-detector">SMS Scam Detector</a></li>
+                  <li><a href="/qr-code-scam-checker">QR Code Scam Checker</a></li>
+                  <li><a href="/scam-screenshot-checker">Scam Screenshot Analyzer</a></li>
+                  <li><a href="/#scan">Live Scan Center</a></li>
+                </ul>
+              </div>
+
+              <!-- Col 3: Scam Awareness Guides -->
+              <div class="site-footer-col">
+                <h4 class="site-footer-heading">Awareness Guides</h4>
+                <ul class="site-footer-links">
+                  <li><a href="/blog">Blog &amp; Knowledge Base</a></li>
+                  <li><a href="/blog/identify-upi-scams-india">UPI Scams in India</a></li>
+                  <li><a href="/blog/identify-fake-websites-phishing-links">Fake Websites &amp; Phishing</a></li>
+                  <li><a href="/blog/identify-sms-whatsapp-scams">SMS &amp; WhatsApp Scams</a></li>
+                  <li><a href="/blog/qr-code-payment-scam-safety">QR Payment Safety</a></li>
+                  <li><a href="/blog/online-job-internship-scam-awareness">Online Job &amp; Task Scams</a></li>
+                </ul>
+              </div>
+
+              <!-- Col 4: Resources & Safety -->
+              <div class="site-footer-col">
+                <h4 class="site-footer-heading">Resources &amp; Support</h4>
+                <ul class="site-footer-links">
+                  <li><a href="#home">Home</a></li>
+                  <li><a href="#safety">Safety Hub &amp; Helplines</a></li>
+                  <li><a href="#profile">About ScamShield AI</a></li>
+                  <li><a href="#profile">Privacy &amp; Data Protection</a></li>
+                  <li><a href="#profile">Terms of Use &amp; Disclaimer</a></li>
+                  <li><a href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer">Cybercrime Portal (1930) ↗</a></li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Bottom Copyright Row -->
+            <div class="site-footer-bottom">
+              <p>&copy; 2026 ScamShield AI. All rights reserved. Awareness is your first line of defense.</p>
+              <div class="site-footer-meta-links">
+                <a href="#home">Home</a>
+                <span>•</span>
+                <a href="#scan">Scanners</a>
+                <span>•</span>
+                <a href="/blog">Blog</a>
+                <span>•</span>
+                <a href="#safety">Safety Hub</a>
+                <span>•</span>
+                <a href="#profile">Terms</a>
+              </div>
+            </div>
+          </div>
+        </footer>
       </section>
 
       <!-- 3. SCAN CENTER PAGE -->
@@ -226,92 +1062,173 @@
         <!-- SCAN SELECTOR VIEW: shown by default; hidden when a scanner sub-route is active -->
         <div id="scan-selector-view">
           <div class="page-head">
-            <span class="eyebrow">SCAN CENTER</span>
-            <h1>Security Scan Center</h1>
-            <p class="intro">Select an analyzer below to examine signals, verify destinations or review scam indicators.</p>
+            <div class="page-head-brand-row">
+              <img src="/assets/branding/logo-symbol-transparent-64.png" alt="" class="page-head-mini-logo" width="28"
+                height="28">
+              <span class="eyebrow">SCAN CENTER • THREAT LABS</span>
+            </div>
+            <h2 class="page-title">Security Scan Center</h2>
+            <p class="intro">Select an analyzer below to examine signals, verify destinations or review scam indicators.
+            </p>
           </div>
 
           <!-- 5 Stacked Scanner Selector Cards -->
           <div class="scanner-selectors" role="list" aria-label="Select analyzer type" id="types">
             <button type="button" class="scanner-card blue" data-type="URL" role="listitem" id="scanner-card-URL">
-            <div class="scanner-card-left">
-              <div class="scanner-icon-box blue">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              <div class="scanner-card-left">
+                <div class="scanner-icon-box blue">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10" />
+                    <path d="M2 12h20" />
+                    <path
+                      d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                  </svg>
+                </div>
+                <div class="scanner-info">
+                  <h3>URL & Link Analyzer</h3>
+                  <p>Examine lookalike domains, IP hosts & login destinations</p>
+                  <span class="capability-badge blue">Domain & IP Analysis</span>
+                </div>
               </div>
-              <div class="scanner-info">
-                <h3>URL & Link Analyzer</h3>
-                <p>Examine lookalike domains, IP hosts & login destinations</p>
-                <span class="capability-badge blue">Domain & IP Analysis</span>
+              <div class="scanner-chevron">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
               </div>
-            </div>
-            <div class="scanner-chevron">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-            </div>
-          </button>
+            </button>
 
-            <button type="button" class="scanner-card purple" data-type="MESSAGE" role="listitem" id="scanner-card-MESSAGE">
-            <div class="scanner-card-left">
-              <div class="scanner-icon-box purple">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <button type="button" class="scanner-card purple" data-type="MESSAGE" role="listitem"
+              id="scanner-card-MESSAGE">
+              <div class="scanner-card-left">
+                <div class="scanner-icon-box purple">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                  </svg>
+                </div>
+                <div class="scanner-info">
+                  <h3>SMS & Message Analyzer</h3>
+                  <p>Detect time pressure, OTP demands, prize claims & coercion</p>
+                  <span class="capability-badge purple">Text Analysis</span>
+                </div>
               </div>
-              <div class="scanner-info">
-                <h3>SMS & Message Analyzer</h3>
-                <p>Detect time pressure, OTP demands, prize claims & coercion</p>
-                <span class="capability-badge purple">Text Analysis</span>
+              <div class="scanner-chevron">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
               </div>
-            </div>
-            <div class="scanner-chevron">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-            </div>
-          </button>
+            </button>
 
             <button type="button" class="scanner-card cyan" data-type="IMAGE" role="listitem" id="scanner-card-IMAGE">
-            <div class="scanner-card-left">
-              <div class="scanner-icon-box cyan">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <div class="scanner-card-left">
+                <div class="scanner-icon-box cyan">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                    <circle cx="8.5" cy="8.5" r="1.5" />
+                    <polyline points="21 15 16 10 5 21" />
+                  </svg>
+                </div>
+                <div class="scanner-info">
+                  <h3>Screenshot & Image Analyzer</h3>
+                  <p>Take or upload photos of payment bills, chats & receipts</p>
+                  <span class="capability-badge cyan">Gemini AI Review</span>
+                </div>
               </div>
-              <div class="scanner-info">
-                <h3>Screenshot & Image Analyzer</h3>
-                <p>Take or upload photos of payment bills, chats & receipts</p>
-                <span class="capability-badge cyan">Gemini AI Review</span>
+              <div class="scanner-chevron">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
               </div>
-            </div>
-            <div class="scanner-chevron">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-            </div>
-          </button>
+            </button>
 
-            <button type="button" class="scanner-card indigo" data-type="QR_CODE" role="listitem" id="scanner-card-QR_CODE">
-            <div class="scanner-card-left">
-              <div class="scanner-icon-box indigo">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M7 7h.01M17 7h.01M7 17h.01M17 17h.01"/></svg>
+            <button type="button" class="scanner-card indigo" data-type="QR_CODE" role="listitem"
+              id="scanner-card-QR_CODE">
+              <div class="scanner-card-left">
+                <div class="scanner-icon-box indigo">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7" />
+                    <rect x="14" y="3" width="7" height="7" />
+                    <rect x="14" y="14" width="7" height="7" />
+                    <rect x="3" y="14" width="7" height="7" />
+                    <path d="M7 7h.01M17 7h.01M7 17h.01M17 17h.01" />
+                  </svg>
+                </div>
+                <div class="scanner-info">
+                  <h3>QR Code Scanner</h3>
+                  <p>Check decoded link contents or upload QR photo for AI review</p>
+                  <span class="capability-badge indigo">AI & Pay Link Review</span>
+                </div>
               </div>
-              <div class="scanner-info">
-                <h3>QR Code Scanner</h3>
-                <p>Check decoded link contents or upload QR photo for AI review</p>
-                <span class="capability-badge indigo">AI & Pay Link Review</span>
+              <div class="scanner-chevron">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
               </div>
-            </div>
-            <div class="scanner-chevron">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-            </div>
-          </button>
+            </button>
 
-            <button type="button" class="scanner-card orange" data-type="PAYMENT" role="listitem" id="scanner-card-PAYMENT">
-            <div class="scanner-card-left">
-              <div class="scanner-icon-box orange">
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+            <button type="button" class="scanner-card orange" data-type="PAYMENT" role="listitem"
+              id="scanner-card-PAYMENT">
+              <div class="scanner-card-left">
+                <div class="scanner-icon-box orange">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="5" width="20" height="14" rx="2" />
+                    <line x1="2" y1="10" x2="22" y2="10" />
+                  </svg>
+                </div>
+                <div class="scanner-info">
+                  <h3>UPI & Payment Checker</h3>
+                  <p>Verify payment handles, fake refund IDs & UPI links</p>
+                  <span class="capability-badge orange">UPI Format & Handle Analysis</span>
+                </div>
               </div>
-              <div class="scanner-info">
-                <h3>UPI & Payment Checker</h3>
-                <p>Verify payment handles, fake refund IDs & UPI links</p>
-                <span class="capability-badge orange">UPI Format & Handle Analysis</span>
+              <div class="scanner-chevron">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
               </div>
+            </button>
+          </div>
+
+          <!-- Scanner Guides & Heuristics Directory -->
+          <div class="scanner-directory-card">
+            <div class="scanner-directory-head">
+              <span class="scanner-directory-title">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00E5FF" stroke-width="2">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                  <polyline points="14 2 14 8 20 8"></polyline>
+                  <line x1="16" y1="13" x2="8" y2="13"></line>
+                  <line x1="16" y1="17" x2="8" y2="17"></line>
+                </svg>
+                Dedicated Scanner Landing Guides
+              </span>
+              <span style="font-size: 11px; color: var(--text-dim);">Detailed heuristics, threat signals &amp; tutorials</span>
             </div>
-            <div class="scanner-chevron">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+            <div class="scanner-directory-grid">
+              <a href="/phishing-url-checker" class="scanner-directory-item">
+                <strong>Phishing URL Checker</strong>
+                <span>Typosquatting, IP hosts &amp; malicious link guide →</span>
+              </a>
+              <a href="/upi-fraud-checker" class="scanner-directory-item">
+                <strong>UPI Fraud Checker</strong>
+                <span>Collect traps, VPA format &amp; fake refund safety →</span>
+              </a>
+              <a href="/sms-scam-detector" class="scanner-directory-item">
+                <strong>SMS Scam Detector</strong>
+                <span>Urgency cues, fake delivery texts &amp; OTP threats →</span>
+              </a>
+              <a href="/qr-code-scam-checker" class="scanner-directory-item">
+                <strong>QR Code Scam Checker</strong>
+                <span>Quishing traps, standee tampering &amp; payload review →</span>
+              </a>
+              <a href="/scam-screenshot-checker" class="scanner-directory-item">
+                <strong>Scam Screenshot Analyzer</strong>
+                <span>Image forensic cues, job offers &amp; fake payment slips →</span>
+              </a>
             </div>
-          </button>
           </div>
         </div><!-- /#scan-selector-view -->
 
@@ -321,7 +1238,9 @@
           <!-- Back navigation and scanner heading -->
           <div class="scanner-detail-header">
             <button type="button" id="btn-back-to-scan" class="btn-back-to-scan" aria-label="Back to Scan Center">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
               <span>Back to Scan Center</span>
             </button>
             <h2 id="scanner-detail-title" tabindex="-1" class="scanner-detail-title">URL &amp; Link Analyzer</h2>
@@ -329,169 +1248,548 @@
 
           <!-- Scanner Form Container -->
           <div class="card scan-input-card">
-          <form id="scanform">
-            <!-- Image / Photo / QR Upload Area -->
-            <div id="upload-area" hidden>
-              <div class="upload-label-group">
-                <span class="upload-label-title" id="upload-label-title">Photo or screenshot</span>
-                <span class="upload-label-sub" id="upload-label-sub">PNG, JPEG or WebP · up to 5 MB</span>
-              </div>
+            <form id="scanform">
 
-              <div id="image-source-options" class="image-source-options">
-                <button type="button" id="btn-open-gallery" class="source-btn" aria-label="Upload photo from gallery">
-                  <div class="source-icon-wrap purple">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                  </div>
-                  <div class="source-text">
-                    <strong id="btn-open-gallery-title">Upload from gallery</strong>
-                    <small id="btn-open-gallery-sub">Browse image files</small>
-                  </div>
-                </button>
-
-                <button type="button" id="btn-take-photo" class="source-btn" aria-label="Take photo with camera">
-                  <div class="source-icon-wrap blue">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
-                  </div>
-                  <div class="source-text">
-                    <strong id="btn-take-photo-title">Take photo</strong>
-                    <small id="btn-take-photo-sub">Live camera viewfinder</small>
-                  </div>
-                </button>
-
-                <input id="image" type="file" accept="image/png,image/jpeg,image/webp" hidden>
-                <input id="gallery-input" type="file" accept="image/png,image/jpeg,image/webp" hidden>
-                <input id="camera-fallback-input" type="file" accept="image/png,image/jpeg,image/webp" capture="environment" hidden>
-              </div>
-
-              <!-- Camera Alert Notice -->
-              <div id="camera-alert" class="camera-alert" hidden role="alert">
-                <svg class="alert-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                <div class="camera-alert-body">
-                  <span id="camera-alert-msg"></span>
-                  <div><button type="button" id="camera-alert-fallback" class="camera-alert-btn" hidden>Open phone camera picker</button></div>
-                </div>
-              </div>
-
-              <!-- Live Camera Viewfinder -->
-              <div id="camera-view" class="camera-view" hidden>
-                <div class="camera-viewport">
-                  <video id="camera-video" playsinline autoplay muted aria-label="Live camera viewfinder"></video>
-                  <div class="camera-badge"><span class="live-dot" aria-hidden="true"></span> LIVE CAMERA</div>
-                  <div class="viewfinder-frame" aria-hidden="true">
-                    <div class="corner tl"></div>
-                    <div class="corner tr"></div>
-                    <div class="corner bl"></div>
-                    <div class="corner br"></div>
-                  </div>
-                </div>
-                <div class="camera-controls" role="toolbar" aria-label="Camera controls">
-                  <button type="button" id="btn-camera-switch" class="camera-ctrl-btn switch-btn" title="Switch camera" aria-label="Switch camera" hidden>
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 16l4-4-4-4"/><path d="M4 8l-4 4 4 4"/><path d="M20 12H4"/></svg>
-                    <span>Switch</span>
+              <!-- MODULE 1: UPI & PAYMENT CHECKER DEDICATED UI -->
+              <div id="module-upi-container" class="module-view-panel" hidden>
+                <div class="upi-segmented-nav" role="tablist" aria-label="UPI Input Modes">
+                  <button type="button" id="btn-upi-mode-vpa" class="upi-seg-btn active" role="tab" aria-selected="true"
+                    data-upi-mode="VPA">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                      <circle cx="12" cy="7" r="4" />
+                    </svg>
+                    <span>UPI ID (VPA)</span>
                   </button>
-                  <button type="button" id="btn-camera-capture" class="camera-ctrl-btn capture-btn" aria-label="Capture photo">
-                    <span class="shutter-circle"></span>
-                    <span>Capture photo</span>
+                  <button type="button" id="btn-upi-mode-uri" class="upi-seg-btn" role="tab" aria-selected="false"
+                    data-upi-mode="URI">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                    </svg>
+                    <span>Payment Link</span>
                   </button>
-                  <button type="button" id="btn-camera-cancel" class="camera-ctrl-btn cancel-btn" aria-label="Cancel camera">
-                    <span>✕ Cancel</span>
+                  <button type="button" id="btn-upi-mode-receipt" class="upi-seg-btn" role="tab" aria-selected="false"
+                    data-upi-mode="RECEIPT">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                      <polyline points="14 2 14 8 20 8" />
+                      <line x1="16" y1="13" x2="8" y2="13" />
+                      <line x1="16" y1="17" x2="8" y2="17" />
+                    </svg>
+                    <span>Payment Receipt</span>
                   </button>
                 </div>
-              </div>
 
-              <!-- Photo Preview Container -->
-              <div id="preview-container" class="preview-container" hidden>
-                <div class="preview-wrapper">
-                  <img id="preview" alt="Selected photo preview">
-                  <span id="preview-tag" class="preview-tag">Photo ready</span>
-                </div>
-                <div class="preview-actions">
-                  <button type="button" id="btn-retake" class="btn-preview-action retake">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 4v6h6"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
-                    <span>↺ Retake</span>
-                  </button>
-                  <button type="button" id="remove-image" class="btn-preview-action remove">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-                    <span>✕ Remove</span>
-                  </button>
-                </div>
-              </div>
-
-              <!-- Decoded QR Content Review Box (Plain Text Only) -->
-              <div id="qr-decoded-box" class="qr-decoded-box" hidden>
-                <div class="qr-decoded-header">
-                  <div class="qr-decoded-badge">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-                    <span>Decoded QR Content</span>
+                <!-- Panel A: UPI ID VPA -->
+                <div id="panel-upi-vpa" class="upi-panel">
+                  <div class="module-field-group">
+                    <label for="upi-vpa-input" class="module-field-label">Payee UPI Address (VPA)</label>
+                    <div class="input-with-affix">
+                      <span class="affix-sym">@</span>
+                      <input type="text" id="upi-vpa-input" class="cyber-text-input"
+                        placeholder="e.g. merchant@okhdfcbank" autocomplete="off" spellcheck="false">
+                    </div>
+                    <div class="handle-pills-row">
+                      <span class="handle-pills-label">Quick handles:</span>
+                      <button type="button" class="handle-pill-btn" data-handle="okaxis">@okaxis</button>
+                      <button type="button" class="handle-pill-btn" data-handle="okhdfcbank">@okhdfcbank</button>
+                      <button type="button" class="handle-pill-btn" data-handle="paytm">@paytm</button>
+                      <button type="button" class="handle-pill-btn" data-handle="ybl">@ybl</button>
+                      <button type="button" class="handle-pill-btn" data-handle="oksbi">@oksbi</button>
+                      <button type="button" class="handle-pill-btn" data-handle="ibl">@ibl</button>
+                    </div>
+                    <div id="upi-vpa-feedback" class="vpa-validation-pill" hidden></div>
+                    <p class="module-info-note">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <circle cx="12" cy="12" r="10" />
+                        <line x1="12" y1="16" x2="12" y2="12" />
+                        <line x1="12" y1="8" x2="12.01" y2="8" />
+                      </svg>
+                      <span>Format verification only. Does not guarantee registered or active account status without
+                        banking network verification.</span>
+                    </p>
                   </div>
-                  <span class="qr-safe-tag">Plain Text Review · Links Not Opened</span>
                 </div>
-                <div class="qr-decoded-content-wrap">
-                  <pre id="qr-decoded-content" class="qr-decoded-content" tabindex="0"></pre>
+
+                <!-- Panel B: UPI Payment Link (URI) -->
+                <div id="panel-upi-uri" class="upi-panel" hidden>
+                  <div class="module-field-group">
+                    <label for="upi-uri-input" class="module-field-label">Paste UPI Payment URI (upi://pay?...)</label>
+                    <input type="text" id="upi-uri-input" class="cyber-text-input mono"
+                      placeholder="upi://pay?pa=merchant@bank&pn=Merchant&am=100&cu=INR" autocomplete="off"
+                      spellcheck="false">
+                    <div id="upi-uri-params-box" class="params-inspector-card" hidden>
+                      <div class="inspector-badge-title">Decoded Link Parameters</div>
+                      <div class="param-item"><span>Payee Address:</span> <strong id="upi-param-pa">—</strong></div>
+                      <div class="param-item"><span>Payee Name:</span> <strong id="upi-param-pn">—</strong></div>
+                      <div class="param-item"><span>Amount:</span> <strong id="upi-param-am">—</strong></div>
+                      <div class="param-item"><span>Currency:</span> <strong id="upi-param-cu">INR</strong></div>
+                    </div>
+                  </div>
                 </div>
-                <div class="qr-decoded-footer">
-                  <span class="qr-decoded-disclaimer">Review plain text above before scanning. Links are not visited and payments are never initiated.</span>
-                  <button type="button" id="btn-copy-qr-text" class="btn-text small" title="Copy decoded plain text">
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                    <span id="copy-qr-label">Copy text</span>
-                  </button>
+
+                <!-- Panel C: Payment Receipt -->
+                <div id="panel-upi-receipt" class="upi-panel" hidden>
+                  <div class="receipt-dropzone-wrap">
+                    <div class="receipt-disclaimer-alert">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2">
+                        <path
+                          d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                        <line x1="12" y1="9" x2="12" y2="13" />
+                        <line x1="12" y1="17" x2="12.01" y2="17" />
+                      </svg>
+                      <span>Visual receipt inspection only. Screenshots can be synthesized by fake payment generators.
+                        Never declare a payment authentic based on appearance alone.</span>
+                    </div>
+                    <div id="upi-receipt-dropzone" class="cyber-receipt-dropzone">
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2">
+                        <rect x="2" y="5" width="20" height="14" rx="2" />
+                        <line x1="2" y1="10" x2="22" y2="10" />
+                      </svg>
+                      <div>
+                        <strong>Upload Payment Receipt or Confirmation</strong>
+                        <p>PNG, JPEG or WebP · Up to 5 MB</p>
+                      </div>
+                      <button type="button" id="btn-upi-receipt-file" class="btn-secondary small">Browse
+                        Receipt</button>
+                      <input type="file" id="upi-receipt-file-input" accept="image/png,image/jpeg,image/webp" hidden>
+                    </div>
+                    <div id="upi-receipt-preview-wrap" class="receipt-preview-display" hidden>
+                      <img id="upi-receipt-preview" alt="Payment receipt preview">
+                      <div class="receipt-preview-actions">
+                        <span class="preview-tag-mini">Receipt image loaded</span>
+                        <button type="button" id="btn-remove-receipt" class="btn-preview-action remove">✕
+                          Remove</button>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <p id="qr-note" class="muted qr-note-text" hidden>Upload a QR photo or scan with camera for instant local decoding.</p>
-            </div>
+              <!-- MODULE 2: URL & LINK ANALYZER DEDICATED UI -->
+              <div id="module-url-container" class="module-view-panel" hidden>
+                <div class="url-analyzer-layout">
+                  <div class="url-cyber-bar">
+                    <div class="url-padlock-tag" title="HTTPS Security Protocol">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.5"
+                        id="url-ssl-lock">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                      </svg>
+                      <span id="url-proto-display">https://</span>
+                    </div>
+                    <input type="url" id="url-main-input" class="url-cyber-input" placeholder="example.com/secure-login"
+                      autocomplete="off" spellcheck="false">
+                    <div class="ssrf-shield-badge" id="url-ssrf-badge" title="SSRF & Private IP Protection Active">
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                      </svg>
+                      <span>SSRF Shield</span>
+                    </div>
+                  </div>
 
-            <!-- Collapsible Text Input Area (Collapsed in QR mode, standard open in other modes) -->
-            <details id="qr-paste-section" class="qr-paste-details" open>
-              <summary id="qr-paste-summary" class="qr-paste-summary" hidden>
-                <div class="qr-paste-summary-left">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1" ry="1"/></svg>
-                  <span>Paste QR contents instead</span>
+                  <!-- Live URL Destination Inspector -->
+                  <div id="url-parser-card" class="url-destination-inspector" hidden>
+                    <div class="dest-inspector-head">
+                      <span class="inspector-tag-label">Real-Time Destination Inspector</span>
+                      <span id="url-parsed-proto" class="proto-tag-label">HTTPS</span>
+                    </div>
+                    <div class="dest-grid">
+                      <div class="dest-cell">
+                        <span>Target Host:</span>
+                        <strong id="url-parsed-host">—</strong>
+                      </div>
+                      <div class="dest-cell">
+                        <span>Path:</span>
+                        <code id="url-parsed-path">/</code>
+                      </div>
+                      <div class="dest-cell">
+                        <span>SSRF Protection:</span>
+                        <span id="url-parsed-ssrf" class="safe-badge-pill">Private IPs Blocked</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- URL Threat Scenarios -->
+                  <div class="url-scenarios-row">
+                    <span class="scenarios-title-mini">Test suspicious link scenarios:</span>
+                    <button type="button" class="scenario-link-chip" id="btn-sample-phish"
+                      data-sample="https://secure-bank-login.xyz.verify-account.top">🎣 Phishing Login</button>
+                    <button type="button" class="scenario-link-chip" id="btn-sample-ip"
+                      data-sample="http://192.0.2.1/bank-update/login">🔢 IP Host Link</button>
+                    <button type="button" class="scenario-link-chip" id="btn-sample-short"
+                      data-sample="https://bit.ly/claim-tax-refund">🔗 Shortened Link</button>
+                    <button type="button" class="scenario-link-chip" id="btn-sample-apk"
+                      data-sample="https://service-kyc-update.com/online-kyc.apk">📦 APK Download</button>
+                  </div>
                 </div>
-                <svg class="qr-paste-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="6 9 12 15 18 9"/></svg>
-              </summary>
-              <div class="qr-paste-content">
-                <div class="form-header">
-                  <label for="content" id="input-label">Enter a website URL</label>
-                  <div class="form-header-actions">
-                    <button type="button" id="sample" class="btn-text">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-                      <span>Sample</span>
+              </div>
+
+              <!-- MODULE 3: SMS & MESSAGE ANALYZER DEDICATED UI -->
+              <div id="module-message-container" class="module-view-panel" hidden>
+                <div class="chat-composer-layout">
+                  <div class="chat-header-panel">
+                    <div class="chat-simulated-contact">
+                      <div class="chat-avatar-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                          stroke-width="2">
+                          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+                        </svg>
+                      </div>
+                      <div class="chat-sender-fields">
+                        <label for="msg-sender-input" class="chat-sender-meta">Simulated Sender ID (Optional):</label>
+                        <input type="text" id="msg-sender-input" class="chat-sender-box"
+                          placeholder="e.g. VM-HDFCBK or +91 98765 43210" maxlength="40">
+                      </div>
+                    </div>
+                    <span class="chat-badge-channel">SMS / WhatsApp / Chat</span>
+                  </div>
+
+                  <!-- Chat Bubble Container -->
+                  <div class="chat-bubble-view">
+                    <div class="chat-bubble-card">
+                      <textarea id="msg-chat-input" class="chat-bubble-editor" rows="4"
+                        placeholder="Paste incoming SMS, WhatsApp message, Telegram alert, or urgent notice here..."
+                        maxlength="15000"></textarea>
+                      <div class="chat-bubble-statusbar">
+                        <span id="msg-char-counter">0 / 15,000 characters</span>
+                        <button type="button" id="btn-clear-msg" class="chat-clear-btn" title="Clear message text">✕
+                          Clear</button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Quick Message Archetypes -->
+                  <div class="msg-archetypes-row">
+                    <span class="archetypes-label">Test common fraud patterns:</span>
+                    <div class="archetypes-buttons">
+                      <button type="button" class="msg-chip-btn red" id="btn-chip-power"
+                        data-text="Urgent! Your electricity power will be disconnected tonight at 9:30 PM due to unpaid bill. Immediately contact our officer on 9876543210 or install QuickSupport.">⚡
+                        Power Cut</button>
+                      <button type="button" class="msg-chip-btn amber" id="btn-chip-kyc"
+                        data-text="Dear customer, your bank account and SIM are blocked today due to pending KYC. Click http://bank-kyc-verify.in to update immediately.">🏦
+                        KYC Block</button>
+                      <button type="button" class="msg-chip-btn green" id="btn-chip-lottery"
+                        data-text="Congratulations! You have won ₹25,00,000 in KBC Lucky Draw. Deposit ₹12,500 registration fee to claim your prize money.">🎁
+                        Lottery Prize</button>
+                      <button type="button" class="msg-chip-btn purple" id="btn-chip-job"
+                        data-text="Part-time work from home! Earn ₹5,000 daily by liking YouTube videos and completing tasks. Contact on WhatsApp now.">💼
+                        Job Task</button>
+                      <button type="button" class="msg-chip-btn red" id="btn-chip-otp"
+                        data-text="Urgent: Your card had an unauthorized debit. To cancel transaction immediately, share the 6-digit OTP sent to your phone.">🔑
+                        OTP Theft</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- MODULE 4: SCREENSHOT & IMAGE ANALYZER DEDICATED UI -->
+              <div id="module-image-container" class="module-view-panel" hidden>
+                <div class="image-forensics-layout">
+                  <div class="image-dropzone-hero" id="image-main-dropzone">
+                    <div class="dropzone-reticle" aria-hidden="true">
+                      <div class="reticle-corner tl"></div>
+                      <div class="reticle-corner tr"></div>
+                      <div class="reticle-corner bl"></div>
+                      <div class="reticle-corner br"></div>
+                    </div>
+                    <div class="dropzone-inner-content">
+                      <div class="dropzone-icon-cyber">
+                        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#06B6D4" stroke-width="1.8">
+                          <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                          <circle cx="8.5" cy="8.5" r="1.5" />
+                          <polyline points="21 15 16 10 5 21" />
+                        </svg>
+                      </div>
+                      <h3>Drag &amp; Drop Screenshot or Photo</h3>
+                      <p>Inspect payment receipts, fake bank alerts, chat screenshots, or suspicious notices</p>
+                      <div class="dropzone-actions-dual">
+                        <button type="button" id="btn-image-browse" class="btn-primary small">Browse Image</button>
+                        <button type="button" id="btn-image-camera" class="btn-secondary small">📷 Use Camera</button>
+                      </div>
+                      <span class="dropzone-specs-tag">PNG, JPEG or WebP · Up to 5 MB</span>
+                    </div>
+                  </div>
+
+                  <div class="image-context-field-wrap">
+                    <label for="image-context-input" class="module-field-label">Context / Source Information
+                      (Optional)</label>
+                    <input type="text" id="image-context-input" class="cyber-text-input"
+                      placeholder="e.g. Received via WhatsApp from unknown number claiming to be bank manager"
+                      maxlength="200">
+                  </div>
+
+                  <div class="image-disclaimer-box">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#06B6D4" stroke-width="2">
+                      <circle cx="12" cy="12" r="10" />
+                      <line x1="12" y1="16" x2="12" y2="12" />
+                      <line x1="12" y1="8" x2="12.01" y2="8" />
+                    </svg>
+                    <span>Forensic Image Inspection: Multimodal AI separates visible extracted text from deception
+                      assessments. Visual appearance cannot guarantee authenticity.</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- MODULE 5: QR CODE SCANNER DEDICATED UI -->
+              <div id="module-qr-container" class="module-view-panel" hidden>
+                <div class="qr-scanner-layout">
+                  <div class="qr-primary-modes">
+                    <button type="button" id="btn-qr-mode-camera" class="qr-mode-tab active" data-qr-mode="camera">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                        <circle cx="12" cy="13" r="4" />
+                      </svg>
+                      <span>Scan with Camera</span>
                     </button>
-                    <button type="button" id="voice" class="btn-text">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
-                      <span>Dictate</span>
+                    <button type="button" id="btn-qr-mode-upload" class="qr-mode-tab" data-qr-mode="upload">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                        <circle cx="8.5" cy="8.5" r="1.5" />
+                        <polyline points="21 15 16 10 5 21" />
+                      </svg>
+                      <span>Upload QR Image</span>
+                    </button>
+                  </div>
+
+                  <div id="qr-action-guide" class="qr-instruction-card">
+                    <span class="qr-tech-badge">Instant Client-Side QR Detection</span>
+                    <p>QR codes are safely decoded locally via jsQR. Invalid images without readable QR codes are
+                      strictly rejected before analysis.</p>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Image / Photo / QR Upload Area -->
+              <div id="upload-area" hidden>
+                <div class="upload-label-group">
+                  <span class="upload-label-title" id="upload-label-title">Photo or screenshot</span>
+                  <span class="upload-label-sub" id="upload-label-sub">PNG, JPEG or WebP · up to 5 MB</span>
+                </div>
+
+                <div id="image-source-options" class="image-source-options">
+                  <button type="button" id="btn-open-gallery" class="source-btn" aria-label="Upload photo from gallery">
+                    <div class="source-icon-wrap purple">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                        <circle cx="8.5" cy="8.5" r="1.5" />
+                        <polyline points="21 15 16 10 5 21" />
+                      </svg>
+                    </div>
+                    <div class="source-text">
+                      <strong id="btn-open-gallery-title">Upload from gallery</strong>
+                      <small id="btn-open-gallery-sub">Browse image files</small>
+                    </div>
+                  </button>
+
+                  <button type="button" id="btn-take-photo" class="source-btn" aria-label="Take photo with camera">
+                    <div class="source-icon-wrap blue">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                        <circle cx="12" cy="13" r="4" />
+                      </svg>
+                    </div>
+                    <div class="source-text">
+                      <strong id="btn-take-photo-title">Take photo</strong>
+                      <small id="btn-take-photo-sub">Live camera viewfinder</small>
+                    </div>
+                  </button>
+
+                  <input id="image" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+                  <input id="gallery-input" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+                  <input id="camera-fallback-input" type="file" accept="image/png,image/jpeg,image/webp"
+                    capture="environment" hidden>
+                </div>
+
+                <!-- Camera Alert Notice -->
+                <div id="camera-alert" class="camera-alert" hidden role="alert">
+                  <svg class="alert-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2">
+                    <path
+                      d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                    <line x1="12" y1="9" x2="12" y2="13" />
+                    <line x1="12" y1="17" x2="12.01" y2="17" />
+                  </svg>
+                  <div class="camera-alert-body">
+                    <span id="camera-alert-msg"></span>
+                    <div><button type="button" id="camera-alert-fallback" class="camera-alert-btn" hidden>Open phone
+                        camera picker</button></div>
+                  </div>
+                </div>
+
+                <!-- Live Camera Viewfinder -->
+                <div id="camera-view" class="camera-view" hidden>
+                  <div class="camera-viewport">
+                    <video id="camera-video" playsinline autoplay muted aria-label="Live camera viewfinder"></video>
+                    <div class="camera-badge"><span class="live-dot" aria-hidden="true"></span> LIVE CAMERA</div>
+                    <div class="viewfinder-frame" aria-hidden="true">
+                      <div class="corner tl"></div>
+                      <div class="corner tr"></div>
+                      <div class="corner bl"></div>
+                      <div class="corner br"></div>
+                    </div>
+                  </div>
+                  <div class="camera-controls" role="toolbar" aria-label="Camera controls">
+                    <button type="button" id="btn-camera-switch" class="camera-ctrl-btn switch-btn"
+                      title="Switch camera" aria-label="Switch camera" hidden>
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path d="M20 16l4-4-4-4" />
+                        <path d="M4 8l-4 4 4 4" />
+                        <path d="M20 12H4" />
+                      </svg>
+                      <span>Switch</span>
+                    </button>
+                    <button type="button" id="btn-camera-capture" class="camera-ctrl-btn capture-btn"
+                      aria-label="Capture photo">
+                      <span class="shutter-circle"></span>
+                      <span>Capture photo</span>
+                    </button>
+                    <button type="button" id="btn-camera-cancel" class="camera-ctrl-btn cancel-btn"
+                      aria-label="Cancel camera">
+                      <span>✕ Cancel</span>
                     </button>
                   </div>
                 </div>
 
-                <textarea id="content" maxlength="15000" rows="4" placeholder="https://example.com"></textarea>
-
-                <div class="input-meta-bar">
-                  <span id="chars">0 / 15,000</span>
+                <!-- Photo Preview Container -->
+                <div id="preview-container" class="preview-container" hidden>
+                  <div class="preview-wrapper">
+                    <img id="preview" alt="Selected photo preview">
+                    <span id="preview-tag" class="preview-tag">Photo ready</span>
+                  </div>
+                  <div class="preview-actions">
+                    <button type="button" id="btn-retake" class="btn-preview-action retake">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <path d="M1 4v6h6" />
+                        <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10" />
+                      </svg>
+                      <span>↺ Retake</span>
+                    </button>
+                    <button type="button" id="remove-image" class="btn-preview-action remove">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                      </svg>
+                      <span>✕ Remove</span>
+                    </button>
+                  </div>
                 </div>
+
+                <!-- Decoded QR Content Review Box (Plain Text Only) -->
+                <div id="qr-decoded-box" class="qr-decoded-box" hidden>
+                  <div class="qr-decoded-header">
+                    <div class="qr-decoded-badge">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <rect x="3" y="3" width="7" height="7" />
+                        <rect x="14" y="3" width="7" height="7" />
+                        <rect x="14" y="14" width="7" height="7" />
+                        <rect x="3" y="14" width="7" height="7" />
+                      </svg>
+                      <span>Decoded QR Content</span>
+                    </div>
+                    <span class="qr-safe-tag">Plain Text Review · Links Not Opened</span>
+                  </div>
+                  <div class="qr-decoded-content-wrap">
+                    <pre id="qr-decoded-content" class="qr-decoded-content" tabindex="0"></pre>
+                  </div>
+                  <div class="qr-decoded-footer">
+                    <span class="qr-decoded-disclaimer">Review plain text above before scanning. Links are not visited
+                      and payments are never initiated.</span>
+                    <button type="button" id="btn-copy-qr-text" class="btn-text small" title="Copy decoded plain text">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                      </svg>
+                      <span id="copy-qr-label">Copy text</span>
+                    </button>
+                  </div>
+                </div>
+
+                <p id="qr-note" class="muted qr-note-text" hidden>Upload a QR photo or scan with camera for instant
+                  local decoding.</p>
               </div>
-            </details>
 
-            <!-- Gemini AI Consent Toggle -->
-            <div class="consent-block">
-              <label class="consent-label">
-                <input type="checkbox" id="ai" checked>
-                <span class="consent-text">
-                  <strong>Enable Gemini AI Analysis</strong>
-                  <small>Multimodal deep reasoning for deception signals.</small>
-                </span>
-              </label>
-            </div>
+              <!-- Collapsible Text Input Area (Collapsed in QR mode, standard open in other modes) -->
+              <details id="qr-paste-section" class="qr-paste-details" open>
+                <summary id="qr-paste-summary" class="qr-paste-summary" hidden>
+                  <div class="qr-paste-summary-left">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                      <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
+                    </svg>
+                    <span>Paste QR contents instead</span>
+                  </div>
+                  <svg class="qr-paste-chevron" width="15" height="15" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2.5">
+                    <polyline points="6 9 12 15 18 9" />
+                  </svg>
+                </summary>
+                <div class="qr-paste-content">
+                  <div class="form-header">
+                    <label for="content" id="input-label">Enter a website URL</label>
+                    <div class="form-header-actions">
+                      <button type="button" id="sample" class="btn-text">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                          stroke-width="2">
+                          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                          <polyline points="14 2 14 8 20 8" />
+                        </svg>
+                        <span>Sample</span>
+                      </button>
+                      <button type="button" id="voice" class="btn-text">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                          stroke-width="2">
+                          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                          <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                          <line x1="12" y1="19" x2="12" y2="23" />
+                          <line x1="8" y1="23" x2="16" y2="23" />
+                        </svg>
+                        <span>Dictate</span>
+                      </button>
+                    </div>
+                  </div>
 
-            <button type="submit" id="analyze" class="btn-primary full-width submit-scan-btn">
-              <span>Check for scam indicators</span>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-            </button>
+                  <textarea id="content" maxlength="15000" rows="4" placeholder="https://example.com"></textarea>
 
-            <p id="error" class="form-error-msg" role="alert"></p>
-          </form>
-        </div>
+                  <div class="input-meta-bar">
+                    <span id="chars">0 / 15,000</span>
+                  </div>
+                </div>
+              </details>
+
+              <!-- Gemini AI Consent Toggle -->
+              <div class="consent-block">
+                <label class="consent-label">
+                  <input type="checkbox" id="ai" checked>
+                  <span class="consent-text">
+                    <strong>Enable Gemini AI Analysis</strong>
+                    <small>Multimodal deep reasoning for deception signals.</small>
+                  </span>
+                </label>
+              </div>
+
+              <button type="submit" id="analyze" class="btn-primary full-width submit-scan-btn">
+                <span>Check for scam indicators</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg>
+              </button>
+
+              <p id="error" class="form-error-msg" role="alert"></p>
+            </form>
+          </div>
 
           <!-- Scan Result Article -->
           <article id="result" class="card result-card" hidden aria-live="polite" tabindex="-1"></article>
@@ -502,15 +1800,13 @@
       <section id="safety" class="page" hidden>
         <div class="page-head">
           <div class="head-icon-row">
-            <div class="icon-bubble green">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                <polyline points="9 11 12 14 22 4"/>
-              </svg>
+            <div class="icon-bubble green brand-bubble">
+              <img src="/assets/branding/logo-symbol-transparent-64.png" alt="Safety Emblem" class="head-bubble-img"
+                width="30" height="30">
             </div>
             <div>
               <span class="eyebrow">SAFETY DEFENSE GUIDE</span>
-              <h1>Safety Hub</h1>
+              <h2 class="page-title">Safety Hub</h2>
             </div>
           </div>
           <p class="intro">Essential defense habits and fraud patterns to stay protected before you click or pay.</p>
@@ -521,10 +1817,16 @@
           <div class="official-report-head">
             <span class="official-report-badge">OFFICIAL REPORTING</span>
             <h2>Report Suspected Scam</h2>
-            <p>Targeted by cyber fraud, unauthorized debits, or suspicious communications? File an official report directly through Indian government cybercrime portals.</p>
+            <p>Targeted by cyber fraud, unauthorized debits, or suspicious communications? File an official report
+              directly through Indian government cybercrime portals.</p>
           </div>
-          <button type="button" id="btn-safety-report" class="report-trigger-btn" aria-label="Open report suspected scam panel">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <button type="button" id="btn-safety-report" class="report-trigger-btn"
+            aria-label="Open report suspected scam panel">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+              <line x1="12" y1="9" x2="12" y2="13" />
+              <line x1="12" y1="17" x2="12.01" y2="17" />
+            </svg>
             <span>Report suspected scam</span>
           </button>
         </div>
@@ -542,7 +1844,8 @@
               <div class="rule-number">1</div>
               <div class="rule-content">
                 <h3>Never Share OTPs, Passwords or PINs</h3>
-                <p>No legitimate bank employee, police officer or official will ever ask for your OTP or password over phone, SMS or WhatsApp. Sharing an OTP gives the caller direct control over your money.</p>
+                <p>No legitimate bank employee, police officer or official will ever ask for your OTP or password over
+                  phone, SMS or WhatsApp. Sharing an OTP gives the caller direct control over your money.</p>
               </div>
             </div>
 
@@ -550,7 +1853,8 @@
               <div class="rule-number">2</div>
               <div class="rule-content">
                 <h3>UPI PIN Is Strictly For Sending Money</h3>
-                <p>Entering your UPI PIN or scanning a QR code <strong>always sends money out</strong> of your account. You NEVER need to enter a PIN or approve a request to receive money or refunds.</p>
+                <p>Entering your UPI PIN or scanning a QR code <strong>always sends money out</strong> of your account.
+                  You NEVER need to enter a PIN or approve a request to receive money or refunds.</p>
               </div>
             </div>
 
@@ -558,7 +1862,8 @@
               <div class="rule-number">3</div>
               <div class="rule-content">
                 <h3>Resist Fake Urgency & Fear</h3>
-                <p>Scammers invent imminent deadlines (power cuts in 1 hour, bank account frozen today, customs arrest) to make you panic. Pause and verify before taking any action.</p>
+                <p>Scammers invent imminent deadlines (power cuts in 1 hour, bank account frozen today, customs arrest)
+                  to make you panic. Pause and verify before taking any action.</p>
               </div>
             </div>
 
@@ -566,7 +1871,8 @@
               <div class="rule-number">4</div>
               <div class="rule-content">
                 <h3>Verify Via Known Official Channels</h3>
-                <p>Never call numbers or visit links sent in unsolicited messages. Look up the official website or customer care number independently from trusted records.</p>
+                <p>Never call numbers or visit links sent in unsolicited messages. Look up the official website or
+                  customer care number independently from trusted records.</p>
               </div>
             </div>
           </div>
@@ -583,26 +1889,35 @@
             <details class="card archetype-card" open>
               <summary class="archetype-summary">
                 <div class="archetype-icon red">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" />
+                  </svg>
                 </div>
                 <div class="archetype-title-wrap">
                   <h3>Electricity Bill Disconnection Scam</h3>
                   <span class="archetype-preview">“Power will be cut tonight at 9:30 PM due to unpaid bill…”</span>
                 </div>
-                <svg class="chevron-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                <svg class="chevron-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
               </summary>
               <div class="archetype-body">
                 <div class="body-row">
                   <strong>The Scam:</strong>
-                  <p>Sends SMS from an unknown personal mobile number claiming power will be shut off tonight. Asks you to call a fake "officer" or download a remote-access app (AnyDesk/TeamViewer) or pay ₹10 on a malicious link.</p>
+                  <p>Sends SMS from an unknown personal mobile number claiming power will be shut off tonight. Asks you
+                    to call a fake "officer" or download a remote-access app (AnyDesk/TeamViewer) or pay ₹10 on a
+                    malicious link.</p>
                 </div>
                 <div class="body-row">
                   <strong>The Reality:</strong>
-                  <p>Utility providers never send disconnection notices via personal 10-digit mobile numbers or demand remote app downloads.</p>
+                  <p>Utility providers never send disconnection notices via personal 10-digit mobile numbers or demand
+                    remote app downloads.</p>
                 </div>
                 <div class="body-row safe">
                   <strong>Safe Action:</strong>
-                  <p>Check your bill status exclusively on your state power utility's official website or consumer portal. Never download APKs or remote control apps.</p>
+                  <p>Check your bill status exclusively on your state power utility's official website or consumer
+                    portal. Never download APKs or remote control apps.</p>
                 </div>
               </div>
             </details>
@@ -610,26 +1925,36 @@
             <details class="card archetype-card">
               <summary class="archetype-summary">
                 <div class="archetype-icon amber">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
                 </div>
                 <div class="archetype-title-wrap">
                   <h3>Bank Account Freeze & KYC Expiry Scam</h3>
                   <span class="archetype-preview">“Your bank account/SIM is blocked. Update PAN/KYC…”</span>
                 </div>
-                <svg class="chevron-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                <svg class="chevron-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
               </summary>
               <div class="archetype-body">
                 <div class="body-row">
                   <strong>The Scam:</strong>
-                  <p>Threatens that your account or SIM card will be deactivated immediately unless you update your KYC by clicking an unverified link or downloading an APK file. The fake page captures your netbanking credentials and OTP.</p>
+                  <p>Threatens that your account or SIM card will be deactivated immediately unless you update your KYC
+                    by clicking an unverified link or downloading an APK file. The fake page captures your netbanking
+                    credentials and OTP.</p>
                 </div>
                 <div class="body-row">
                   <strong>The Reality:</strong>
-                  <p>Banks and telecom operators never send links asking you to enter login passwords, debit card PINs, or install apps via SMS.</p>
+                  <p>Banks and telecom operators never send links asking you to enter login passwords, debit card PINs,
+                    or install apps via SMS.</p>
                 </div>
                 <div class="body-row safe">
                   <strong>Safe Action:</strong>
-                  <p>Open your official bank mobile app or visit your local branch in person. Never install apps from links sent via SMS.</p>
+                  <p>Open your official bank mobile app or visit your local branch in person. Never install apps from
+                    links sent via SMS.</p>
                 </div>
               </div>
             </details>
@@ -637,22 +1962,33 @@
             <details class="card archetype-card">
               <summary class="archetype-summary">
                 <div class="archetype-icon purple">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" y1="13" x2="8" y2="13" />
+                    <line x1="16" y1="17" x2="8" y2="17" />
+                  </svg>
                 </div>
                 <div class="archetype-title-wrap">
                   <h3>Part-Time 'Like & Earn' Task Scam</h3>
                   <span class="archetype-preview">“Earn ₹3,000–₹8,000/day for liking YouTube videos…”</span>
                 </div>
-                <svg class="chevron-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                <svg class="chevron-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
               </summary>
               <div class="archetype-body">
                 <div class="body-row">
                   <strong>The Scam:</strong>
-                  <p>Recruits victims on WhatsApp/Telegram with simple tasks (liking YouTube videos, reviewing Google Maps places). Pays small sums (₹150–₹500) initially to build trust. Then demands "prepaid investment tasks" of ₹5,000–₹50,000 to unlock higher earnings, refusing all withdrawals.</p>
+                  <p>Recruits victims on WhatsApp/Telegram with simple tasks (liking YouTube videos, reviewing Google
+                    Maps places). Pays small sums (₹150–₹500) initially to build trust. Then demands "prepaid investment
+                    tasks" of ₹5,000–₹50,000 to unlock higher earnings, refusing all withdrawals.</p>
                 </div>
                 <div class="body-row">
                   <strong>The Reality:</strong>
-                  <p>Legitimate companies do not pay high daily wages for trivial tasks, and legitimate employers NEVER ask you to deposit money to receive your salary.</p>
+                  <p>Legitimate companies do not pay high daily wages for trivial tasks, and legitimate employers NEVER
+                    ask you to deposit money to receive your salary.</p>
                 </div>
                 <div class="body-row safe">
                   <strong>Safe Action:</strong>
@@ -668,15 +2004,14 @@
       <section id="history" class="page" hidden>
         <div class="page-head">
           <div class="head-icon-row">
-            <div class="icon-bubble blue">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
-              </svg>
+            <div class="icon-bubble blue brand-bubble">
+              <img src="/assets/branding/logo-symbol-transparent-64.png" alt="History Emblem" class="head-bubble-img"
+                width="30" height="30">
             </div>
             <div class="head-title-flex">
               <div>
                 <span class="eyebrow">YOUR RECORD</span>
-                <h1>Scan History</h1>
+                <h2 class="page-title">Scan History</h2>
               </div>
               <span id="history-count-badge" class="history-count-badge">0 reports</span>
             </div>
@@ -687,18 +2022,31 @@
         <!-- Search & Actions Bar -->
         <div class="history-top-controls">
           <div class="search-input-wrap">
-            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input id="history-search" type="search" placeholder="Search by content, domain, signals..." autocomplete="off">
-            <button type="button" id="btn-clear-search" class="btn-clear-search" hidden aria-label="Clear search">✕</button>
+            <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <input id="history-search" type="search" placeholder="Search by content, domain, signals..."
+              autocomplete="off">
+            <button type="button" id="btn-clear-search" class="btn-clear-search" hidden
+              aria-label="Clear search">✕</button>
           </div>
 
           <div class="history-actions-row">
             <button type="button" id="export" class="btn-secondary small">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
               <span>Export JSON</span>
             </button>
             <button type="button" id="clear" class="btn-secondary small danger">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+              </svg>
               <span>Clear</span>
             </button>
           </div>
@@ -715,7 +2063,8 @@
         </div>
 
         <!-- Horizontally Scrollable Risk-Level Filter Chips -->
-        <div class="filter-scroll-row risk-filters" id="history-risk-chips" role="group" aria-label="Filter by risk level">
+        <div class="filter-scroll-row risk-filters" id="history-risk-chips" role="group"
+          aria-label="Filter by risk level">
           <button type="button" class="filter-chip active" data-filter-risk="ALL">All Risks</button>
           <button type="button" class="filter-chip chip-high" data-filter-risk="HIGH_RISK">High Risk</button>
           <button type="button" class="filter-chip chip-suspicious" data-filter-risk="SUSPICIOUS">Suspicious</button>
@@ -732,17 +2081,17 @@
         <!-- Header -->
         <div class="page-head">
           <div class="head-icon-row">
-            <div class="icon-bubble purple">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#8B5CF6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
-              </svg>
+            <div class="icon-bubble purple brand-bubble">
+              <img src="/assets/branding/logo-symbol-transparent-64.png" alt="Profile Emblem" class="head-bubble-img"
+                width="30" height="30">
             </div>
             <div>
               <span class="eyebrow">SETTINGS & PREFERENCES</span>
-              <h1 id="profile-header-title">Profile & Settings</h1>
+              <h2 id="profile-header-title" class="page-title">Profile & Settings</h2>
             </div>
           </div>
-          <p class="intro" id="profile-header-sub">Manage your local device profile, security preferences, and AI configurations.</p>
+          <p class="intro" id="profile-header-sub">Manage your local device profile, security preferences, and AI
+            configurations.</p>
         </div>
 
         <!-- 1. Profile User Card (Sixth Screenshot) -->
@@ -759,11 +2108,18 @@
           </div>
           <div class="profile-card-actions">
             <button type="button" id="btn-open-edit-profile" class="btn-secondary small">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+              </svg>
               <span id="lbl-edit-profile-btn">Edit Profile</span>
             </button>
             <button type="button" id="btn-profile-settings" class="btn-primary small">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="3" />
+                <path
+                  d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
               <span id="lbl-settings-btn">Settings</span>
             </button>
           </div>
@@ -834,7 +2190,10 @@
         <div class="card security-summary-card">
           <div class="summary-head">
             <div class="summary-icon blue">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 11 12 14 22 4"/></svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <polyline points="9 11 12 14 22 4" />
+              </svg>
             </div>
             <div>
               <h3 id="security-summary-title">Security Summary</h3>
@@ -849,7 +2208,8 @@
             <div class="metric-item">
               <span class="metric-title" id="lbl-score-levels">Score Levels (0–5)</span>
               <span class="metric-value small-date" id="sec-avg-score">—</span>
-              <span class="metric-subtitle" id="sec-score-breakdown" style="font-size:10px;color:var(--text-muted);display:block;margin-top:3px;"></span>
+              <span class="metric-subtitle" id="sec-score-breakdown"
+                style="font-size:10px;color:var(--text-muted);display:block;margin-top:3px;"></span>
             </div>
             <div class="metric-item">
               <span class="metric-title" id="lbl-high-threats">High-Risk Threats</span>
@@ -874,63 +2234,99 @@
             <button type="button" class="settings-nav-row" data-settings-target="edit-profile">
               <div class="settings-row-left">
                 <div class="settings-row-icon blue">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                    <circle cx="12" cy="7" r="4" />
+                  </svg>
                 </div>
                 <div class="settings-row-text">
                   <strong id="lbl-row-edit-profile">Edit Profile</strong>
                   <small id="desc-row-edit-profile">Display name, avatar and device-local profile details</small>
                 </div>
               </div>
-              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.5">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
             </button>
 
             <!-- Language -->
             <button type="button" class="settings-nav-row" data-settings-target="language">
               <div class="settings-row-left">
                 <div class="settings-row-icon purple">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="2" y1="12" x2="22" y2="12" />
+                    <path
+                      d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                  </svg>
                 </div>
                 <div class="settings-row-text">
                   <strong id="lbl-row-language">Language & Translation</strong>
                   <small id="current-language-label">English (50+ AI report languages)</small>
                 </div>
               </div>
-              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.5">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
             </button>
 
             <!-- Privacy & Security -->
             <button type="button" class="settings-nav-row" data-settings-target="privacy">
               <div class="settings-row-left">
                 <div class="settings-row-icon green">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                  </svg>
                 </div>
                 <div class="settings-row-text">
                   <strong id="lbl-row-privacy">Privacy & Security</strong>
                   <small id="desc-row-privacy">AI consent, history storage toggle & clear cache</small>
                 </div>
               </div>
-              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.5">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
             </button>
 
             <!-- Appearance -->
             <button type="button" class="settings-nav-row" data-settings-target="appearance">
               <div class="settings-row-left">
                 <div class="settings-row-icon amber">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="5" />
+                    <line x1="12" y1="1" x2="12" y2="3" />
+                    <line x1="12" y1="21" x2="12" y2="23" />
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                    <line x1="1" y1="12" x2="3" y2="12" />
+                    <line x1="21" y1="12" x2="23" y2="12" />
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+                  </svg>
                 </div>
                 <div class="settings-row-text">
                   <strong id="lbl-row-appearance">Appearance & Theme</strong>
                   <small id="current-theme-label">Dark Theme (Default)</small>
                 </div>
               </div>
-              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.5">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
             </button>
 
             <!-- Accessibility -->
             <button type="button" class="settings-nav-row" data-settings-target="accessibility">
               <div class="settings-row-left">
                 <div class="settings-row-icon teal">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="4" r="2"/><path d="M5 9h14M12 9v11M9 20l3-5 3 5"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="4" r="2" />
+                    <path d="M5 9h14M12 9v11M9 20l3-5 3 5" />
+                  </svg>
                 </div>
                 <div class="settings-row-text">
                   <strong id="lbl-row-accessibility">Accessibility & Display</strong>
@@ -938,76 +2334,113 @@
                   <span id="desc-row-accessibility" hidden></span>
                 </div>
               </div>
-              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.5">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
             </button>
 
             <!-- Browser Notifications -->
             <button type="button" class="settings-nav-row" data-settings-target="notifications">
               <div class="settings-row-left">
                 <div class="settings-row-icon cyan">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                  </svg>
                 </div>
                 <div class="settings-row-text">
                   <strong id="lbl-row-notifications">Browser Notifications</strong>
                   <small id="desc-row-notifications">Scan complete alerts & safety reminders</small>
                 </div>
               </div>
-              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.5">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
             </button>
 
             <!-- Hardware Permissions -->
             <button type="button" class="settings-nav-row" data-settings-target="permissions">
               <div class="settings-row-left">
                 <div class="settings-row-icon orange">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                    <circle cx="12" cy="13" r="4" />
+                  </svg>
                 </div>
                 <div class="settings-row-text">
                   <strong id="lbl-row-permissions">Hardware & Permissions</strong>
                   <small id="desc-row-permissions">Camera, microphone & secure context info</small>
                 </div>
               </div>
-              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.5">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
             </button>
 
             <!-- Voice Assistant -->
             <button type="button" class="settings-nav-row" data-settings-target="voice">
               <div class="settings-row-left">
                 <div class="settings-row-icon indigo">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                    <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                    <line x1="12" y1="19" x2="12" y2="23" />
+                    <line x1="8" y1="23" x2="16" y2="23" />
+                  </svg>
                 </div>
                 <div class="settings-row-text">
                   <strong id="lbl-row-voice">Voice & Speech Tools</strong>
                   <small id="desc-row-voice">Speech dictation & report read-aloud voice</small>
                 </div>
               </div>
-              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.5">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
             </button>
 
             <button type="button" class="settings-nav-row" data-settings-target="terms" id="btn-settings-terms">
               <div class="settings-row-left">
                 <div class="settings-row-icon blue">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" y1="13" x2="8" y2="13" />
+                    <line x1="16" y1="17" x2="8" y2="17" />
+                  </svg>
                 </div>
                 <div class="settings-row-text">
                   <strong id="lbl-row-terms">Terms of Use & Analysis Disclaimer</strong>
                   <small id="desc-row-terms">Informational assessments, score meaning & user responsibility</small>
                 </div>
               </div>
-              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.5">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
             </button>
 
             <!-- Reset / Exit Local Profile -->
             <button type="button" class="settings-nav-row danger" data-settings-target="reset-profile">
               <div class="settings-row-left">
                 <div class="settings-row-icon red">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+                    <line x1="12" y1="2" x2="12" y2="12" />
+                  </svg>
                 </div>
                 <div class="settings-row-text">
                   <strong id="lbl-row-reset">Reset Local Profile</strong>
                   <small id="desc-row-reset">Reset device preferences and clear cache</small>
                 </div>
               </div>
-              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+              <svg class="row-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.5">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
             </button>
           </div>
         </div>
@@ -1019,37 +2452,70 @@
             <span class="section-sub" id="about-section-sub">Security guidelines & app details</span>
           </div>
 
+          <!-- Official Brand Identity Showcase -->
+          <div class="card about-brand-card">
+            <img src="/assets/branding/logo-full.png" alt="SCAMSHIELD AI Official Brand Logo" class="about-brand-img" width="320" height="256" loading="lazy" decoding="async">
+            <div class="about-brand-meta">
+              <span class="about-brand-badge">OFFICIAL BRAND IDENTITY</span>
+              <p class="about-brand-tagline">DETECT • UNDERSTAND • STAY SAFE</p>
+            </div>
+          </div>
+
           <div class="about-accordions">
             <details class="card about-accordion-card">
               <summary class="about-summary">
                 <div class="about-icon blue">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10" />
+                    <line x1="12" y1="16" x2="12" y2="12" />
+                    <line x1="12" y1="8" x2="12.01" y2="8" />
+                  </svg>
                 </div>
                 <span id="about-app-title">About ScamShield AI</span>
-                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
               </summary>
               <div class="about-content">
-                <p>ScamShield AI is an intelligent digital safety companion engineered to give you a clear, second look before you click links, send money, or share credentials. It blends instant client-side heuristic rules with optional Google Gemini multimodal reasoning.</p>
+                <p>ScamShield AI is an intelligent digital safety companion engineered to give you a clear, second look
+                  before you click links, send money, or share credentials. It blends instant client-side heuristic
+                  rules with optional Google Gemini multimodal reasoning.</p>
               </div>
             </details>
 
             <details class="card about-accordion-card">
               <summary class="about-summary">
                 <div class="about-icon amber">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="3"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    <circle cx="12" cy="11" r="3" />
+                  </svg>
                 </div>
                 <span id="about-rubric-title">ScamShield Threat Scoring Rubric (Levels 0–5)</span>
-                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
               </summary>
               <div class="about-content">
-                <p>ScamShield evaluates messages, URLs, screenshots, and payment requests against an explainable 6-tier risk rubric:</p>
-                <ul class="rubric-expl-list" style="margin: 8px 0; padding-left: 18px; font-size: 11px; line-height: 1.6;">
-                  <li><strong>Level 0 — Safe / No Indicators:</strong> No configured warning indicators detected. Informational guide; does not independently verify sender authenticity or reputation.</li>
-                  <li><strong>Level 1 — Low Risk / Weak Indicator:</strong> Exactly one weak indicator present (e.g., HTTP without TLS, unverified payment format, generic greetings).</li>
-                  <li><strong>Level 2 — Suspicious / Multiple Weak:</strong> Single meaningful suspicious indicator (e.g. numeric IP host, credential in URL) or multiple distinct weak indicators without critical pressure.</li>
-                  <li><strong>Level 3 — Suspicious with Pressure:</strong> Advance payment demand or a suspicious indicator combined with urgency, threat of loss, or authority impersonation.</li>
-                  <li><strong>Level 4 — High Risk / Critical Request:</strong> Direct request for sensitive credentials (passwords, OTPs, PINs) or remote access software installation.</li>
-                  <li><strong>Level 5 — Critical / Coercive Takeover:</strong> Critical credential or remote access request combined with time urgency, threat of harm, or authority impersonation.</li>
+                <p>ScamShield evaluates messages, URLs, screenshots, and payment requests against an explainable 6-tier
+                  risk rubric:</p>
+                <ul class="rubric-expl-list"
+                  style="margin: 8px 0; padding-left: 18px; font-size: 11px; line-height: 1.6;">
+                  <li><strong>Level 0 — Safe / No Indicators:</strong> No configured warning indicators detected.
+                    Informational guide; does not independently verify sender authenticity or reputation.</li>
+                  <li><strong>Level 1 — Low Risk / Weak Indicator:</strong> Exactly one weak indicator present (e.g.,
+                    HTTP without TLS, unverified payment format, generic greetings).</li>
+                  <li><strong>Level 2 — Suspicious / Multiple Weak:</strong> Single meaningful suspicious indicator
+                    (e.g. numeric IP host, credential in URL) or multiple distinct weak indicators without critical
+                    pressure.</li>
+                  <li><strong>Level 3 — Suspicious with Pressure:</strong> Advance payment demand or a suspicious
+                    indicator combined with urgency, threat of loss, or authority impersonation.</li>
+                  <li><strong>Level 4 — High Risk / Critical Request:</strong> Direct request for sensitive credentials
+                    (passwords, OTPs, PINs) or remote access software installation.</li>
+                  <li><strong>Level 5 — Critical / Coercive Takeover:</strong> Critical credential or remote access
+                    request combined with time urgency, threat of harm, or authority impersonation.</li>
                 </ul>
               </div>
             </details>
@@ -1057,17 +2523,26 @@
             <details class="card about-accordion-card">
               <summary class="about-summary">
                 <div class="about-icon green">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path
+                      d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                  </svg>
                 </div>
                 <span id="about-help-title">Help & Official Support Resources</span>
-                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
               </summary>
               <div class="about-content">
                 <p>If you have been targeted by cyber fraud, report it immediately to official government portals:</p>
                 <ul class="help-links-list">
-                  <li><strong>National Cyber Crime Portal (India):</strong> <a href="https://cybercrime.gov.in" target="_blank" rel="noopener">cybercrime.gov.in</a></li>
-                  <li><strong>National Cyber Helpline:</strong> Call <strong>1930</strong> (Immediate financial fraud reporting)</li>
-                  <li><strong>Chakshu Portal:</strong> <a href="https://sancharsaathi.gov.in" target="_blank" rel="noopener">sancharsaathi.gov.in</a> (Report suspected fraud communications)</li>
+                  <li><strong>National Cyber Crime Portal (India):</strong> <a href="https://cybercrime.gov.in"
+                      target="_blank" rel="noopener">cybercrime.gov.in</a></li>
+                  <li><strong>National Cyber Helpline:</strong> Call <strong>1930</strong> (Immediate financial fraud
+                    reporting)</li>
+                  <li><strong>Chakshu Portal:</strong> <a href="https://sancharsaathi.gov.in" target="_blank"
+                      rel="noopener">sancharsaathi.gov.in</a> (Report suspected fraud communications)</li>
                 </ul>
               </div>
             </details>
@@ -1075,51 +2550,86 @@
             <details class="card about-accordion-card">
               <summary class="about-summary">
                 <div class="about-icon purple">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  </svg>
                 </div>
                 <span id="about-privacy-title">Privacy & Data Protection</span>
-                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
               </summary>
               <div class="about-content">
-                <p>Your privacy is central to ScamShield. Photos and screenshots are processed in-memory for risk evaluation and never permanently stored on servers. Scan history is retained device-locally only if you explicitly choose to enable history.</p>
+                <p>Your privacy is central to ScamShield. Photos and screenshots are processed in-memory for risk
+                  evaluation and never permanently stored on servers. Scan history is retained device-locally only if
+                  you explicitly choose to enable history.</p>
               </div>
             </details>
 
             <details class="card about-accordion-card">
               <summary class="about-summary">
                 <div class="about-icon amber">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path
+                      d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                    <line x1="12" y1="9" x2="12" y2="13" />
+                    <line x1="12" y1="17" x2="12.01" y2="17" />
+                  </svg>
                 </div>
                 <span id="about-disclaimer-title">Heuristic Disclaimer</span>
-                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
               </summary>
               <div class="about-content">
-                <p>ScamShield risk scores are heuristic indicator summaries designed to highlight common deception patterns. A low score is not a guarantee of safety, and a high score is not an official judicial determination. Always verify independently through trusted contacts.</p>
+                <p>ScamShield risk scores are heuristic indicator summaries designed to highlight common deception
+                  patterns. A low score is not a guarantee of safety, and a high score is not an official judicial
+                  determination. Always verify independently through trusted contacts.</p>
               </div>
             </details>
 
             <details class="card about-accordion-card" id="about-terms-accordion">
               <summary class="about-summary">
                 <div class="about-icon blue">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="16" y1="13" x2="8" y2="13" />
+                    <line x1="16" y1="17" x2="8" y2="17" />
+                  </svg>
                 </div>
                 <span id="about-terms-title">Terms of Use & Analysis Disclaimer</span>
-                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                <svg class="chevron-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2">
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
               </summary>
               <div class="about-content terms-about-content">
                 <p class="terms-meta-tag">Version 1.0.0 · Last Updated: October 15, 2026</p>
                 <div class="terms-core-banner">
                   <strong>Core Disclaimer: </strong>
-                  <span>Automated assessment only. Results may be incorrect or incomplete. Verify independently before acting. A low score does not guarantee safety.</span>
+                  <span>Automated assessment only. Results may be incorrect or incomplete. Verify independently before
+                    acting. A low score does not guarantee safety.</span>
                 </div>
                 <ul class="terms-clause-list">
-                  <li><strong>Automated Informational Assessments:</strong> ScamShield provides automated informational assessments, not confirmed fraud findings or professional advice.</li>
-                  <li><strong>Potential for Errors:</strong> Analysis can miss scams or incorrectly flag legitimate content.</li>
-                  <li><strong>Score Interpretation (0–5 & UNABLE):</strong> Scores 0–5 represent detected warning indicators, not fraud probabilities. 0 does not guarantee safety; 5 does not prove fraud; UNABLE means insufficient assessment.</li>
-                  <li><strong>User Responsibility & Independent Verification:</strong> Users should independently verify information before paying, sharing information, installing software, or accusing anyone. Final decisions remain theirs.</li>
-                  <li><strong>No Guarantee of Prevention or Recovery:</strong> ScamShield cannot guarantee prevention of loss, recovery of funds, or uninterrupted service.</li>
-                  <li><strong>Official External Services:</strong> Reporting links open external official services; ScamShield does not submit complaints.</li>
-                  <li><strong>Statutory Rights Preserved:</strong> Nothing in these terms excludes rights or liabilities that cannot legally be excluded.</li>
+                  <li><strong>Automated Informational Assessments:</strong> ScamShield provides automated informational
+                    assessments, not confirmed fraud findings or professional advice.</li>
+                  <li><strong>Potential for Errors:</strong> Analysis can miss scams or incorrectly flag legitimate
+                    content.</li>
+                  <li><strong>Score Interpretation (0–5 & UNABLE):</strong> Scores 0–5 represent detected warning
+                    indicators, not fraud probabilities. 0 does not guarantee safety; 5 does not prove fraud; UNABLE
+                    means insufficient assessment.</li>
+                  <li><strong>User Responsibility & Independent Verification:</strong> Users should independently verify
+                    information before paying, sharing information, installing software, or accusing anyone. Final
+                    decisions remain theirs.</li>
+                  <li><strong>No Guarantee of Prevention or Recovery:</strong> ScamShield cannot guarantee prevention of
+                    loss, recovery of funds, or uninterrupted service.</li>
+                  <li><strong>Official External Services:</strong> Reporting links open external official services;
+                    ScamShield does not submit complaints.</li>
+                  <li><strong>Statutory Rights Preserved:</strong> Nothing in these terms excludes rights or liabilities
+                    that cannot legally be excluded.</li>
                 </ul>
               </div>
             </details>
@@ -1129,12 +2639,15 @@
         <!-- 8. Profile Footer (Eighth Screenshot) -->
         <footer class="profile-app-footer">
           <div class="footer-brand">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4" stroke="#60A5FA"/></svg>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#3B82F6" stroke-width="2">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="M9 12l2 2 4-4" stroke="#60A5FA" />
+            </svg>
             <strong>ScamShield AI</strong>
           </div>
           <p class="footer-tagline" id="footer-tagline">Awareness is your first line of defense.</p>
           <span class="footer-version" id="footer-app-version">App Version 1.0.0 (Web Edition)</span>
-          <p class="footer-legal" id="footer-legal">Informational fraud defense guide · Client-side safety companion</p>
+          <p class="footer-legal" id="footer-legal">Informational fraud defense guide · Client-side safety companion · <a href="/blog" style="color: #00E5FF; text-decoration: none;">Security Blog</a></p>
         </footer>
       </section>
 
@@ -1143,35 +2656,55 @@
         <div class="bottom-nav-inner">
           <button type="button" class="nav-tab active" data-page="home" aria-label="Home">
             <div class="nav-icon-wrap">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                <polyline points="9 22 9 12 15 12 15 22" />
+              </svg>
             </div>
             <span class="nav-label">Home</span>
           </button>
 
           <button type="button" class="nav-tab" data-page="scan" aria-label="Scan">
             <div class="nav-icon-wrap">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><circle cx="12" cy="11" r="3"/></svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <circle cx="12" cy="11" r="3" />
+              </svg>
             </div>
             <span class="nav-label">Scan</span>
           </button>
 
           <button type="button" class="nav-tab" data-page="safety" aria-label="Safety Hub">
             <div class="nav-icon-wrap">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 11 12 14 22 4"/></svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <polyline points="9 11 12 14 22 4" />
+              </svg>
             </div>
             <span class="nav-label">Safety Hub</span>
           </button>
 
           <button type="button" class="nav-tab" data-page="history" aria-label="History">
             <div class="nav-icon-wrap">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
             </div>
             <span class="nav-label">History</span>
           </button>
 
           <button type="button" class="nav-tab" data-page="profile" aria-label="Profile">
             <div class="nav-icon-wrap">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                <circle cx="12" cy="7" r="4" />
+              </svg>
             </div>
             <span class="nav-label">Profile</span>
           </button>
@@ -1204,4 +2737,5 @@
 
   </div> <!-- /.app-container -->
 </body>
+
 </html>

@@ -6,6 +6,92 @@ const on = (idOrEl, event, handler) => {
 const read = (key, fallback) => { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } };
 const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } };
 
+const PRODUCTION_API_BASE = 'https://scamsheild-ai-jhga.onrender.com';
+
+function detectDesktopRuntime() {
+  if (typeof window === 'undefined') return 'server';
+  const ua = (typeof navigator !== 'undefined' && navigator.userAgent) ? navigator.userAgent : '';
+  if (/Electron\//i.test(ua) || (window.process && window.process.versions && window.process.versions.electron)) {
+    return 'Electron';
+  }
+  if (window.__TAURI__ || /^tauri:/i.test(window.location?.protocol || '')) {
+    return 'Tauri WebView';
+  }
+  if (window.chrome && window.chrome.webview) {
+    return 'WebView2';
+  }
+  if (window.location?.protocol === 'file:') {
+    return 'Desktop File Runtime';
+  }
+  const isStandalonePwa =
+    (typeof window.matchMedia === 'function' && (
+      window.matchMedia('(display-mode: standalone)').matches ||
+      window.matchMedia('(display-mode: window-controls-overlay)').matches
+    )) ||
+    (typeof navigator !== 'undefined' && navigator.standalone === true);
+  if (isStandalonePwa) {
+    return 'Standalone Desktop PWA';
+  }
+  return 'Browser';
+}
+
+function resolveApiBase() {
+  if (typeof window === 'undefined' || !window.location) {
+    return PRODUCTION_API_BASE;
+  }
+  const { protocol, hostname, origin } = window.location;
+  const isLocalDev =
+    (protocol === 'http:' || protocol === 'https:') &&
+    (hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]');
+  if (isLocalDev && origin && origin !== 'null') {
+    return origin.replace(/\/+$/, '');
+  }
+  return PRODUCTION_API_BASE;
+}
+
+const DESKTOP_RUNTIME = detectDesktopRuntime();
+const API_BASE = resolveApiBase();
+const ANALYZE_ENDPOINT = `${API_BASE}/api/analyze`;
+const STATUS_ENDPOINT = `${API_BASE}/api/status`;
+
+async function fetchApi(path, options = {}) {
+  const primaryEndpoint = path === '/api/analyze' ? ANALYZE_ENDPOINT : path === '/api/status' ? STATUS_ENDPOINT : `${API_BASE}${path}`;
+  try {
+    const res = await fetch(primaryEndpoint, options);
+    return { res, endpoint: primaryEndpoint };
+  } catch (primaryErr) {
+    if (
+      API_BASE !== PRODUCTION_API_BASE &&
+      primaryErr?.name !== 'TimeoutError' &&
+      primaryErr?.name !== 'AbortError'
+    ) {
+      const fallbackEndpoint = `${PRODUCTION_API_BASE}${path}`;
+      try {
+        const res = await fetch(fallbackEndpoint, options);
+        return { res, endpoint: fallbackEndpoint };
+      } catch (fallbackErr) {
+        fallbackErr.endpoint = fallbackEndpoint;
+        fallbackErr.primaryEndpoint = primaryEndpoint;
+        throw fallbackErr;
+      }
+    }
+    primaryErr.endpoint = primaryEndpoint;
+    throw primaryErr;
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.__SCAMSHIELD_RUNTIME__ = {
+    desktopRuntime: DESKTOP_RUNTIME,
+    href: window.location?.href || '',
+    origin: window.location?.origin || '',
+    apiBase: API_BASE,
+    productionApiBase: PRODUCTION_API_BASE,
+    analyzeEndpoint: ANALYZE_ENDPOINT,
+    statusEndpoint: STATUS_ENDPOINT
+  };
+}
+
 let prefs = {
   name: '',
   email: '',
@@ -1111,8 +1197,7 @@ function clearImage() {
   }
 }
 
-async function handleFileInput(inputEl, sourceName) {
-  const file = inputEl.files?.[0];
+async function handleImageFile(file, sourceName = 'gallery') {
   if (!file) return;
   if (file.size > 5000000 || !['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
     $('error').textContent = 'Use a PNG, JPEG or WebP image up to 5 MB.';
@@ -1172,6 +1257,12 @@ async function handleFileInput(inputEl, sourceName) {
   }
 }
 
+async function handleFileInput(inputEl, sourceName) {
+  const file = inputEl.files?.[0];
+  if (!file) return;
+  await handleImageFile(file, sourceName);
+}
+
 // Camera & file input bindings
 on('btn-take-photo', 'click', () => startCamera());
 on('btn-open-gallery', 'click', () => $('gallery-input')?.click());
@@ -1227,6 +1318,12 @@ function page(id, updateHash = true) {
   document.querySelectorAll('.page').forEach(el => el.hidden = el.id !== id);
   if ($('app-shell')) $('app-shell').hidden = (id === 'welcome');
   document.querySelectorAll('.nav-tab').forEach(el => el.classList.toggle('active', el.dataset.page === id));
+  document.querySelectorAll('.site-nav-link').forEach(el => {
+    const href = el.getAttribute('href') || '';
+    if (href.startsWith('#')) {
+      el.classList.toggle('active', href.slice(1) === id);
+    }
+  });
 
   // When navigating to scan page directly (not via openScanner), show selector view
   if (id === 'scan') {
@@ -1293,7 +1390,31 @@ function closeScannerView() {
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
-// Configure only the form fields (without toggling views)
+// Current active mode for UPI module: 'VPA' | 'URI' | 'RECEIPT'
+let currentUpiMode = 'VPA';
+function switchUpiMode(mode) {
+  currentUpiMode = mode;
+  document.querySelectorAll('.upi-seg-btn').forEach(btn => {
+    const isAct = btn.dataset.upiMode === mode;
+    btn.classList.toggle('active', isAct);
+    btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+  });
+  if ($('panel-upi-vpa')) $('panel-upi-vpa').hidden = (mode !== 'VPA');
+  if ($('panel-upi-uri')) $('panel-upi-uri').hidden = (mode !== 'URI');
+  if ($('panel-upi-receipt')) $('panel-upi-receipt').hidden = (mode !== 'RECEIPT');
+
+  if (mode === 'RECEIPT') {
+    if ($('content')) $('content').value = '';
+  } else if (mode === 'VPA') {
+    if ($('upi-vpa-input') && $('content')) $('content').value = $('upi-vpa-input').value.trim();
+    clearImage();
+  } else if (mode === 'URI') {
+    if ($('upi-uri-input') && $('content')) $('content').value = $('upi-uri-input').value.trim();
+    clearImage();
+  }
+}
+
+// Configure form fields and module layouts
 function _configureForm(t) {
   if ($('content')) $('content').value = '';
   if ($('chars')) $('chars').textContent = '0 / 15,000';
@@ -1304,6 +1425,32 @@ function _configureForm(t) {
   if ($('result')) $('result').hidden = true;
   if ($('error')) $('error').textContent = '';
   if ($('ai')) $('ai').checked = prefs.aiConsentDefault !== false;
+
+  // Toggle 5 distinct module UI views
+  if ($('module-upi-container')) $('module-upi-container').hidden = (t !== 'PAYMENT');
+  if ($('module-url-container')) $('module-url-container').hidden = (t !== 'URL');
+  if ($('module-message-container')) $('module-message-container').hidden = (t !== 'MESSAGE');
+  if ($('module-image-container')) $('module-image-container').hidden = (t !== 'IMAGE');
+  if ($('module-qr-container')) $('module-qr-container').hidden = (t !== 'QR_CODE');
+
+  // Reset module inputs
+  if (t === 'PAYMENT') {
+    switchUpiMode('VPA');
+    if ($('upi-vpa-input')) $('upi-vpa-input').value = '';
+    if ($('upi-uri-input')) $('upi-uri-input').value = '';
+    if ($('upi-vpa-feedback')) $('upi-vpa-feedback').hidden = true;
+    if ($('upi-uri-params-box')) $('upi-uri-params-box').hidden = true;
+    if ($('upi-receipt-preview-wrap')) $('upi-receipt-preview-wrap').hidden = true;
+    if ($('upi-receipt-dropzone')) $('upi-receipt-dropzone').hidden = false;
+  } else if (t === 'URL') {
+    if ($('url-main-input')) $('url-main-input').value = '';
+    if ($('url-parser-card')) $('url-parser-card').hidden = true;
+  } else if (t === 'MESSAGE') {
+    if ($('msg-chat-input')) $('msg-chat-input').value = '';
+    if ($('msg-char-counter')) $('msg-char-counter').textContent = '0 / 15,000 characters';
+  } else if (t === 'IMAGE') {
+    if ($('image-context-input')) $('image-context-input').value = '';
+  }
 
   const isQr = (t === 'QR_CODE');
   if ($('scanform')) $('scanform').classList.toggle('is-qr-mode', isQr);
@@ -1412,6 +1559,10 @@ function exitDemoMode() {
 on('btn-welcome-demo', 'click', () => startDemoMode());
 on('btn-exit-demo', 'click', () => exitDemoMode());
 on('btn-hero-scan', 'click', () => navigateTo('scan'));
+on('btn-hero-features', 'click', () => {
+  const target = $('features-section');
+  if (target) target.scrollIntoView({ behavior: 'smooth' });
+});
 on('btn-header-profile', 'click', () => navigateTo('profile'));
 on('btn-goto-history', 'click', () => navigateTo('history'));
 
@@ -1452,7 +1603,24 @@ on('sample', 'click', () => {
     const sampleVal = samples[type] || '';
     $('content').value = sampleVal;
     if ($('chars')) $('chars').textContent = `${sampleVal.length.toLocaleString()} / 15,000`;
-    if (type === 'QR_CODE') {
+    if (type === 'URL' && $('url-main-input')) {
+      $('url-main-input').value = sampleVal;
+      $('url-main-input').dispatchEvent(new Event('input'));
+    } else if (type === 'MESSAGE' && $('msg-chat-input')) {
+      $('msg-chat-input').value = sampleVal;
+      $('msg-chat-input').dispatchEvent(new Event('input'));
+    } else if (type === 'PAYMENT') {
+      if (currentUpiMode === 'URI' && $('upi-uri-input')) {
+        $('upi-uri-input').value = 'upi://pay?pa=refund.customercare@icici&pn=Support&am=500&cu=INR';
+        $('upi-uri-input').dispatchEvent(new Event('input'));
+      } else if ($('upi-vpa-input')) {
+        switchUpiMode('VPA');
+        $('upi-vpa-input').value = sampleVal;
+        $('upi-vpa-input').dispatchEvent(new Event('input'));
+      }
+    } else if (type === 'IMAGE' && $('image-context-input')) {
+      $('image-context-input').value = sampleVal;
+    } else if (type === 'QR_CODE') {
       if ($('qr-decoded-box')) $('qr-decoded-box').hidden = false;
       if ($('qr-decoded-content')) $('qr-decoded-content').textContent = sampleVal;
       if ($('error')) $('error').textContent = '';
@@ -1501,6 +1669,32 @@ function showResult(r) {
 
   if (r.notice) {
     box.append(element('p', r.notice, 'result-notice'));
+  }
+
+  if (r.technicalDetails && typeof r.technicalDetails === 'object' && Object.keys(r.technicalDetails).length > 0) {
+    const techCard = element('div', undefined, 'result-tech-card');
+    techCard.append(element('h4', 'Technical Analysis Details', 'tech-details-title'));
+    const techList = element('dl', undefined, 'tech-details-list');
+    for (const [key, val] of Object.entries(r.technicalDetails)) {
+      if (val === undefined || val === null || val === '') continue;
+      const label = key.replace(/([A-Z])/g, ' $1').replace(/^./, s => s.toUpperCase());
+      const dt = element('dt', label);
+      const dd = element('dd', typeof val === 'object' ? JSON.stringify(val) : String(val));
+      techList.append(dt, dd);
+    }
+    techCard.append(techList);
+    box.append(techCard);
+  }
+
+  if (r.highlightedPhrases && Array.isArray(r.highlightedPhrases) && r.highlightedPhrases.length > 0) {
+    const phrasesCard = element('div', undefined, 'result-phrases-card');
+    phrasesCard.append(element('h4', 'Suspicious Phrases & Indicators Detected', 'phrases-title'));
+    const phraseChips = element('div', undefined, 'phrase-chips-container');
+    for (const phrase of r.highlightedPhrases) {
+      phraseChips.append(element('span', `⚠ ${phrase}`, 'threat-highlight-chip'));
+    }
+    phrasesCard.append(phraseChips);
+    box.append(phrasesCard);
   }
 
   const disclaimerCard = element('div', undefined, 'result-disclaimer-box');
@@ -1566,6 +1760,17 @@ function showResult(r) {
   }
   box.append(list);
 
+  if (r.limitations && Array.isArray(r.limitations) && r.limitations.length > 0) {
+    const limitsBox = element('div', undefined, 'result-limitations-box');
+    limitsBox.append(element('h4', 'Analysis Scope & Limitations', 'limitations-title'));
+    const limitsList = element('ul', undefined, 'limitations-list');
+    for (const lim of r.limitations) {
+      limitsList.append(element('li', lim));
+    }
+    limitsBox.append(limitsList);
+    box.append(limitsBox);
+  }
+
   const actions = element('div', undefined, 'result-actions');
   const download = element('button', 'Download Report', 'btn-secondary');
   download.type = 'button';
@@ -1597,27 +1802,81 @@ function showResult(r) {
   box.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-const interactiveSelectors = '[data-type],#content,#image,#gallery-input,#camera-fallback-input,#remove-image,#btn-take-photo,#btn-open-gallery,#btn-retake,#sample,#ai,#voice,.scanner-card,#btn-copy-qr-text';
+const interactiveSelectors = '[data-type],#content,#image,#gallery-input,#camera-fallback-input,#remove-image,#btn-take-photo,#btn-open-gallery,#btn-retake,#sample,#ai,#voice,.scanner-card,#btn-copy-qr-text,.upi-seg-btn,#btn-upi-receipt-file,#btn-remove-receipt,#url-main-input,#msg-chat-input,#btn-clear-msg,#btn-image-browse,#btn-image-camera,#btn-qr-mode-camera,#btn-qr-mode-upload';
 
 on('scanform', 'submit', async event => {
   event.preventDefault();
   if (busy) return;
   if ($('error')) $('error').textContent = '';
+
+  // Synchronize dedicated module inputs into content or image
+  if (type === 'PAYMENT') {
+    if (currentUpiMode === 'VPA' && $('upi-vpa-input')) {
+      const vpaVal = $('upi-vpa-input').value.trim();
+      if (vpaVal) $('content').value = vpaVal;
+      image = null;
+    } else if (currentUpiMode === 'URI' && $('upi-uri-input')) {
+      const uriVal = $('upi-uri-input').value.trim();
+      if (uriVal) $('content').value = uriVal;
+      image = null;
+    } else if (currentUpiMode === 'RECEIPT') {
+      if (!image) {
+        if ($('error')) $('error').textContent = 'Please upload a payment receipt screenshot (PNG, JPEG or WebP up to 5 MB).';
+        return;
+      }
+      if ($('content')) $('content').value = 'Payment receipt image upload';
+    }
+  } else if (type === 'URL' && $('url-main-input')) {
+    const urlVal = $('url-main-input').value.trim();
+    if (urlVal) $('content').value = urlVal;
+  } else if (type === 'MESSAGE' && $('msg-chat-input')) {
+    const msgVal = $('msg-chat-input').value.trim();
+    if (msgVal) $('content').value = msgVal;
+  } else if (type === 'IMAGE' && $('image-context-input')) {
+    const ctxVal = $('image-context-input').value.trim();
+    if (ctxVal) $('content').value = ctxVal;
+  }
+
   const content = $('content') ? $('content').value.trim() : '';
+
+  // Module-specific frontend input validation
   if (type === 'QR_CODE') {
     if (!content) {
       if ($('error')) $('error').textContent = image ? 'Couldn’t read this QR code. Try a clearer image.' : 'Upload or scan a QR code, or paste its contents.';
       return;
     }
-  } else {
-    if (!content && !image) {
-      if ($('error')) $('error').textContent = 'Add content or a photo to check.';
+  } else if (type === 'URL') {
+    if (!content) {
+      if ($('error')) $('error').textContent = 'Enter a website URL to analyze.';
       return;
     }
-    if (type === 'IMAGE' && !image) {
-      if ($('error')) $('error').textContent = 'Upload an image or take a photo, or use the message scanner for text.';
+    // Reject non-http/https, UPI, or spaces
+    if (!/^(https?:\/\/|[a-zA-Z0-9.\-_]+\.[a-z]{2,})/i.test(content) || content.includes(' ') || /^(javascript|data|file):/i.test(content)) {
+      if ($('error')) $('error').textContent = 'Enter a valid HTTP or HTTPS website URL (e.g., https://example.com).';
       return;
     }
+  } else if (type === 'PAYMENT' && !image) {
+    if (!content) {
+      if ($('error')) $('error').textContent = 'Enter a UPI address, payment link, or upload a payment receipt.';
+      return;
+    }
+    if (!content.includes('@') && !/^upi:\/\//i.test(content)) {
+      if ($('error')) $('error').textContent = 'Enter a valid UPI address such as merchant@bank, or a upi://pay URI.';
+      return;
+    }
+  } else if (type === 'MESSAGE') {
+    if (!content) {
+      if ($('error')) $('error').textContent = 'Paste or type a message to analyze.';
+      return;
+    }
+  } else if (type === 'IMAGE' && !image) {
+    if ($('error')) $('error').textContent = 'Upload an image or take a photo, or use the message scanner for text.';
+    return;
+  }
+
+  if (!content && !image) {
+    if ($('error')) $('error').textContent = 'Add content or a photo to check.';
+    return;
   }
 
   busy = true;
@@ -1631,17 +1890,84 @@ on('scanform', 'submit', async event => {
     const useAI = $('ai') ? $('ai').checked : false;
     // For QR_CODE: content was decoded locally, do not send image to prevent Gemini guessing pixels
     const imagePayload = (type === 'QR_CODE') ? undefined : image;
-    const res = await fetch('/api/analyze', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type, content, image: imagePayload, useAI, language: prefs.reportLanguage || prefs.language }),
-      signal: AbortSignal.timeout(45000)
-    });
-    const r = await res.json();
-    if (!res.ok) throw new Error(r.error || 'Unable to scan.');
+    let res;
+    let targetEndpoint = ANALYZE_ENDPOINT;
+    try {
+      const apiCall = await fetchApi('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          type,
+          scanType: type,
+          content,
+          text: content,
+          image: imagePayload,
+          useAI,
+          language: prefs.reportLanguage || prefs.language
+        }),
+        signal: AbortSignal.timeout(45000)
+      });
+      res = apiCall.res;
+      targetEndpoint = apiCall.endpoint;
+    } catch (fetchErr) {
+      const failedUrl = fetchErr?.endpoint || ANALYZE_ENDPOINT;
+      const errDetail = fetchErr?.message ? ` (${fetchErr.message})` : '';
+      if (fetchErr.name === 'TimeoutError' || fetchErr.name === 'AbortError') {
+        throw new Error(`Request Timeout: The analysis server at ${failedUrl} took longer than 45 seconds to respond${errDetail}.`);
+      }
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        throw new Error(`Network Connection Failure: Offline while requesting ${failedUrl}${errDetail}. Check your internet connection.`);
+      }
+      throw new Error(`Network Connection Failure: Unable to reach ${failedUrl}${errDetail}.`);
+    }
+
+    if (!res.ok) {
+      let serverErrorMsg = '';
+      try {
+        const errJson = await res.json();
+        serverErrorMsg = errJson.error || errJson.message || '';
+      } catch {
+        try {
+          serverErrorMsg = (await res.text()).slice(0, 300).trim();
+        } catch { }
+      }
+
+      const statusPrefix = `HTTP ${res.status}${res.statusText ? ' ' + res.statusText : ''}`;
+      if (res.status === 400) {
+        throw new Error(serverErrorMsg ? `${statusPrefix}: ${serverErrorMsg}` : `${statusPrefix}: Validation Error — the submitted content or image format is invalid.`);
+      }
+      if (res.status === 403) {
+        throw new Error(serverErrorMsg ? `${statusPrefix}: ${serverErrorMsg}` : `${statusPrefix}: Access Forbidden — request was rejected by server origin policy.`);
+      }
+      if (res.status === 413) {
+        throw new Error(serverErrorMsg ? `${statusPrefix}: ${serverErrorMsg}` : `${statusPrefix}: File Too Large — the image or request payload exceeds the maximum 5 MB limit.`);
+      }
+      if (res.status === 415) {
+        throw new Error(serverErrorMsg ? `${statusPrefix}: ${serverErrorMsg}` : `${statusPrefix}: Unsupported Media — server requires application/json content.`);
+      }
+      if (res.status === 429) {
+        throw new Error(serverErrorMsg ? `${statusPrefix}: ${serverErrorMsg}` : `${statusPrefix}: Rate Limited — too many scan requests from your IP. Please wait a minute before scanning again.`);
+      }
+      if (res.status === 502 || res.status === 504) {
+        throw new Error(`${statusPrefix}: Gateway Error — backend service at ${targetEndpoint} is waking up, unreachable, or timed out.`);
+      }
+      if (res.status >= 500) {
+        throw new Error(serverErrorMsg ? `${statusPrefix}: ${serverErrorMsg}` : `${statusPrefix}: Internal server error during analysis at ${targetEndpoint}.`);
+      }
+      throw new Error(serverErrorMsg ? `${statusPrefix}: ${serverErrorMsg}` : `${statusPrefix} Analysis Error from ${targetEndpoint}`);
+    }
+
+    let r;
+    try {
+      r = await res.json();
+    } catch {
+      throw new Error('Invalid Server Response: Received malformed JSON from analysis API.');
+    }
 
     if (prefs.history !== false) {
-      const saved = { ...r, isDemo: isDemoMode, inputPreview: (type === 'QR_CODE') ? (content.slice(0, 160) || 'Decoded QR code') : (image ? (imageSource === 'camera' ? 'Captured photo' : 'Uploaded image') : (content.slice(0, 160) || `${type} scan`)) };
+      const rawPreview = (type === 'QR_CODE') ? (content.slice(0, 160) || 'Decoded QR code') : (image ? (imageSource === 'camera' ? 'Captured photo' : 'Uploaded image') : (content.slice(0, 160) || `${type} scan`));
+      const maskedPreview = rawPreview.replace(/\b(?:\d[ -]*?){13,19}\b/g, m => m.slice(0, 4) + ' •••• •••• ' + m.slice(-4));
+      const saved = { ...r, isDemo: isDemoMode, inputPreview: maskedPreview };
       if (isDemoMode) {
         demoHistory = [saved, ...demoHistory].slice(0, 50);
       } else {
@@ -1653,7 +1979,7 @@ on('scanform', 'submit', async event => {
     showResult(r);
   } catch (e) {
     if ($('error')) {
-      $('error').textContent = e.name === 'TimeoutError' ? 'Analysis timed out. Please try again.' : e.message === 'Failed to fetch' ? 'Cannot reach the server. Local history is still available.' : e.message;
+      $('error').textContent = e.message || 'An unexpected error occurred during scan.';
     }
   } finally {
     busy = false;
@@ -1679,7 +2005,11 @@ function renderHistory() {
 
   if (!allActive.length) {
     const emptyBox = element('div', undefined, 'empty-history-box');
+    const brandIcon = element('img', undefined, 'empty-state-shield');
+    brandIcon.src = '/assets/branding/logo-symbol-transparent-64.png';
+    brandIcon.alt = 'ScamShield AI';
     emptyBox.append(
+      brandIcon,
       element('p', 'No scans saved yet on this browser.'),
       element('small', 'Checks you perform with history enabled will appear here.')
     );
@@ -1690,7 +2020,11 @@ function renderHistory() {
   const filtered = getFilteredHistory();
   if (!filtered.length) {
     const noMatchBox = element('div', undefined, 'empty-history-box');
+    const brandIcon = element('img', undefined, 'empty-state-shield');
+    brandIcon.src = '/assets/branding/logo-symbol-transparent-64.png';
+    brandIcon.alt = 'ScamShield AI';
     noMatchBox.append(
+      brandIcon,
       element('p', 'No matching scan reports found.'),
       element('small', 'Try adjusting your search terms or active filter chips.')
     );
@@ -1836,22 +2170,7 @@ if (!SpeechAPI) {
   });
 }
 
-// API Server Status
-fetch('/api/status').then(r => r.json()).then(s => {
-  if ($('ai-status')) {
-    $('ai-status').textContent = s.aiConfigured ? '● AI Ready' : '● Local Rules Only';
-    $('ai-status').className = `status-pill ${s.aiConfigured ? 'status-ready' : 'status-local'}`;
-  }
-  if ($('tool-gemini-status')) {
-    $('tool-gemini-status').textContent = s.aiConfigured ? '● Configured (Optional)' : '● Not Configured';
-    $('tool-gemini-status').className = `tool-state ${s.aiConfigured ? 'active' : ''}`;
-  }
-}).catch(() => {
-  if ($('ai-status')) {
-    $('ai-status').textContent = '● Offline';
-    $('ai-status').className = 'status-pill status-local';
-  }
-});
+// API Server Status (handled via updateConnectivityStatus using STATUS_ENDPOINT)
 
 let lastActiveElement = null;
 
@@ -2750,9 +3069,344 @@ if ($('btn-safety-report')) {
   $('btn-safety-report').onclick = () => openReportModal();
 }
 
+// Receipt Image Processing Helper
+function processReceiptFile(file) {
+  if (!file) return;
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) {
+    if ($('error')) $('error').textContent = 'Please upload a PNG, JPEG or WebP image receipt.';
+    return;
+  }
+  if (file.size > 5_000_000) {
+    if ($('error')) $('error').textContent = 'Receipt image size exceeds maximum 5 MB limit.';
+    return;
+  }
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    image = e.target.result;
+    imageSource = 'receipt';
+    if ($('upi-receipt-preview')) $('upi-receipt-preview').src = image;
+    if ($('upi-receipt-preview-wrap')) $('upi-receipt-preview-wrap').hidden = false;
+    if ($('upi-receipt-dropzone')) $('upi-receipt-dropzone').hidden = true;
+    if ($('content')) $('content').value = 'Payment receipt image upload';
+    if ($('error')) $('error').textContent = '';
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearReceipt() {
+  image = null;
+  imageSource = null;
+  if ($('upi-receipt-preview')) $('upi-receipt-preview').removeAttribute('src');
+  if ($('upi-receipt-preview-wrap')) $('upi-receipt-preview-wrap').hidden = true;
+  if ($('upi-receipt-dropzone')) $('upi-receipt-dropzone').hidden = false;
+  if ($('upi-receipt-file-input')) $('upi-receipt-file-input').value = '';
+  if ($('content')) $('content').value = '';
+}
+
+// Module Interactions & Event Listeners
+function initModuleInteractions() {
+  // 1. UPI Mode Switchers
+  document.querySelectorAll('.upi-seg-btn').forEach(btn => {
+    btn.onclick = () => switchUpiMode(btn.dataset.upiMode);
+  });
+
+  // UPI VPA Input
+  if ($('upi-vpa-input')) {
+    $('upi-vpa-input').oninput = () => {
+      const v = $('upi-vpa-input').value.trim();
+      if ($('content')) $('content').value = v;
+      if ($('upi-vpa-feedback')) {
+        if (!v) {
+          $('upi-vpa-feedback').hidden = true;
+        } else if (/^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z0-9.\-_]{2,64}$/.test(v)) {
+          $('upi-vpa-feedback').hidden = false;
+          $('upi-vpa-feedback').className = 'vpa-validation-pill valid';
+          $('upi-vpa-feedback').textContent = '✓ Structurally Valid Format';
+        } else if (v.length >= 3) {
+          $('upi-vpa-feedback').hidden = false;
+          $('upi-vpa-feedback').className = 'vpa-validation-pill invalid';
+          $('upi-vpa-feedback').textContent = '⚠ Incomplete or invalid UPI format (user@bank)';
+        } else {
+          $('upi-vpa-feedback').hidden = true;
+        }
+      }
+    };
+  }
+
+  // UPI Handle Suggestions
+  document.querySelectorAll('.handle-pill-btn').forEach(btn => {
+    btn.onclick = () => {
+      const h = btn.dataset.handle;
+      if ($('upi-vpa-input')) {
+        let cur = $('upi-vpa-input').value.trim();
+        if (cur.includes('@')) cur = cur.split('@')[0];
+        if (!cur) cur = 'merchant';
+        $('upi-vpa-input').value = `${cur}@${h}`;
+        $('upi-vpa-input').dispatchEvent(new Event('input'));
+        $('upi-vpa-input').focus();
+      }
+    };
+  });
+
+  // UPI Payment URI Input
+  if ($('upi-uri-input')) {
+    $('upi-uri-input').oninput = () => {
+      const val = $('upi-uri-input').value.trim();
+      if ($('content')) $('content').value = val;
+      if (val.startsWith('upi://')) {
+        try {
+          const parsed = new URL(val);
+          if ($('upi-uri-params-box')) $('upi-uri-params-box').hidden = false;
+          if ($('upi-param-pa')) $('upi-param-pa').textContent = parsed.searchParams.get('pa') || '—';
+          if ($('upi-param-pn')) $('upi-param-pn').textContent = parsed.searchParams.get('pn') || '—';
+          if ($('upi-param-am')) $('upi-param-am').textContent = parsed.searchParams.get('am') ? `₹${parsed.searchParams.get('am')}` : '—';
+          if ($('upi-param-cu')) $('upi-param-cu').textContent = parsed.searchParams.get('cu') || 'INR';
+        } catch {
+          if ($('upi-uri-params-box')) $('upi-uri-params-box').hidden = true;
+        }
+      } else {
+        if ($('upi-uri-params-box')) $('upi-uri-params-box').hidden = true;
+      }
+    };
+  }
+
+  // Receipt File Selection & Drop
+  if ($('btn-upi-receipt-file') && $('upi-receipt-file-input')) {
+    $('btn-upi-receipt-file').onclick = () => $('upi-receipt-file-input').click();
+    $('upi-receipt-file-input').onchange = (e) => {
+      processReceiptFile(e.target.files?.[0]);
+    };
+  }
+
+  if ($('upi-receipt-dropzone')) {
+    $('upi-receipt-dropzone').ondragover = (e) => { e.preventDefault(); };
+    $('upi-receipt-dropzone').ondrop = (e) => {
+      e.preventDefault();
+      processReceiptFile(e.dataTransfer?.files?.[0]);
+    };
+  }
+
+  if ($('btn-remove-receipt')) {
+    $('btn-remove-receipt').onclick = () => clearReceipt();
+  }
+
+  // 2. URL Module
+  if ($('url-main-input')) {
+    $('url-main-input').oninput = () => {
+      const raw = $('url-main-input').value.trim();
+      if ($('content')) $('content').value = raw;
+      if (raw) {
+        if ($('url-parser-card')) $('url-parser-card').hidden = false;
+        try {
+          const u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+          if ($('url-parsed-host')) $('url-parsed-host').textContent = u.hostname || '—';
+          if ($('url-parsed-proto')) $('url-parsed-proto').textContent = u.protocol.toUpperCase().replace(':', '');
+          if ($('url-parsed-path')) $('url-parsed-path').textContent = u.pathname || '/';
+          const isIp = /^\d+\.\d+\.\d+\.\d+$/.test(u.hostname);
+          const isBlocked = isIp && (u.hostname.startsWith('127.') || u.hostname.startsWith('10.') || u.hostname.startsWith('192.168.') || u.hostname.startsWith('169.254.'));
+          if ($('url-parsed-ssrf')) {
+            $('url-parsed-ssrf').textContent = isBlocked ? 'Restricted Destination Blocked' : 'Protected (Private IPs Blocked)';
+            $('url-parsed-ssrf').className = isBlocked ? 'safe-badge-pill warn' : 'safe-badge-pill';
+          }
+        } catch {
+          if ($('url-parsed-host')) $('url-parsed-host').textContent = 'Invalid format';
+        }
+      } else {
+        if ($('url-parser-card')) $('url-parser-card').hidden = true;
+      }
+    };
+  }
+
+  document.querySelectorAll('.scenario-link-chip').forEach(btn => {
+    btn.onclick = () => {
+      if ($('url-main-input')) {
+        $('url-main-input').value = btn.dataset.sample;
+        $('url-main-input').dispatchEvent(new Event('input'));
+      }
+    };
+  });
+
+  // 3. SMS & Message Module
+  if ($('msg-chat-input')) {
+    $('msg-chat-input').oninput = () => {
+      const text = $('msg-chat-input').value;
+      if ($('content')) $('content').value = text;
+      const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+      if ($('msg-char-counter')) {
+        $('msg-char-counter').textContent = `${text.length} / 15,000 characters (${words} words)`;
+      }
+    };
+  }
+
+  if ($('btn-clear-msg')) {
+    $('btn-clear-msg').onclick = () => {
+      if ($('msg-chat-input')) {
+        $('msg-chat-input').value = '';
+        $('msg-chat-input').dispatchEvent(new Event('input'));
+      }
+    };
+  }
+
+  document.querySelectorAll('.msg-chip-btn').forEach(btn => {
+    btn.onclick = () => {
+      if ($('msg-chat-input')) {
+        $('msg-chat-input').value = btn.dataset.text;
+        $('msg-chat-input').dispatchEvent(new Event('input'));
+      }
+    };
+  });
+
+  // 4. Screenshot & Image Module
+  if ($('btn-image-browse') && $('gallery-input')) {
+    $('btn-image-browse').onclick = () => $('gallery-input').click();
+  }
+
+  if ($('btn-image-camera')) {
+    $('btn-image-camera').onclick = () => {
+      if (typeof startCamera === 'function') {
+        startCamera();
+      } else if ($('camera-fallback-input')) {
+        $('camera-fallback-input').click();
+      }
+    };
+  }
+
+  if ($('image-main-dropzone')) {
+    $('image-main-dropzone').ondragover = (e) => {
+      e.preventDefault();
+      $('image-main-dropzone').classList.add('drag-over');
+    };
+    $('image-main-dropzone').ondragleave = () => {
+      $('image-main-dropzone').classList.remove('drag-over');
+    };
+    $('image-main-dropzone').ondrop = (e) => {
+      e.preventDefault();
+      $('image-main-dropzone').classList.remove('drag-over');
+      const f = e.dataTransfer?.files?.[0];
+      if (f && typeof handleImageFile === 'function') {
+        handleImageFile(f);
+      }
+    };
+  }
+
+  // 5. QR Code Module Mode Toggles
+  if ($('btn-qr-mode-camera')) {
+    $('btn-qr-mode-camera').onclick = () => {
+      $('btn-qr-mode-camera').classList.add('active');
+      if ($('btn-qr-mode-upload')) $('btn-qr-mode-upload').classList.remove('active');
+      if (typeof startCamera === 'function') startCamera();
+    };
+  }
+
+  if ($('btn-qr-mode-upload')) {
+    $('btn-qr-mode-upload').onclick = () => {
+      $('btn-qr-mode-upload').classList.add('active');
+      if ($('btn-qr-mode-camera')) $('btn-qr-mode-camera').classList.remove('active');
+      if (typeof stopCamera === 'function') stopCamera();
+      if ($('gallery-input')) $('gallery-input').click();
+    };
+  }
+}
+
+// System Connectivity Monitor
+async function updateConnectivityStatus() {
+  const isOnline = typeof navigator !== 'undefined' ? navigator.onLine : true;
+  if ($('status-net-val')) {
+    $('status-net-val').textContent = isOnline ? 'Online' : 'Offline';
+    $('status-net-val').style.color = isOnline ? '#10B981' : '#EF4444';
+  }
+
+  try {
+    const { res } = await fetchApi('/api/status');
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const data = await res.json();
+    if ($('status-srv-val')) {
+      $('status-srv-val').textContent = 'Connected';
+      $('status-srv-val').style.color = '#10B981';
+    }
+    if ($('status-ai-val')) {
+      const aiText = data.aiConfigured ? `Active (${data.model || 'gemini-3.8-flash'})` : 'Not Configured';
+      $('status-ai-val').textContent = aiText;
+      $('status-ai-val').style.color = data.aiConfigured ? '#8B5CF6' : '#94A3B8';
+    }
+    if ($('status-loc-val')) {
+      $('status-loc-val').textContent = 'Ready (Local Rules)';
+      $('status-loc-val').style.color = '#06B6D4';
+    }
+    if ($('ai-status')) {
+      $('ai-status').className = `status-pill ${data.aiConfigured ? 'status-ready' : 'status-local'}`;
+    }
+    if ($('ai-status-text')) {
+      $('ai-status-text').textContent = data.aiConfigured ? 'AI Ready' : 'Local Rules Only';
+    } else if ($('ai-status')) {
+      $('ai-status').textContent = data.aiConfigured ? '● AI Ready' : '● Local Rules Only';
+    }
+    if ($('tool-gemini-status')) {
+      $('tool-gemini-status').textContent = data.aiConfigured ? '● Configured (Optional)' : '● Not Configured';
+      $('tool-gemini-status').className = `tool-state ${data.aiConfigured ? 'active' : ''}`;
+    }
+  } catch (statusErr) {
+    if ($('status-srv-val')) {
+      $('status-srv-val').textContent = statusErr?.message ? `Unreachable (${statusErr.message})` : 'Offline / Local Only';
+      $('status-srv-val').style.color = '#F59E0B';
+    }
+    if ($('status-ai-val')) {
+      $('status-ai-val').textContent = 'Unavailable';
+      $('status-ai-val').style.color = '#94A3B8';
+    }
+    if ($('ai-status')) {
+      $('ai-status').className = 'status-pill status-local';
+    }
+    if ($('ai-status-text')) {
+      $('ai-status-text').textContent = isOnline ? 'Local Engine' : 'Offline';
+    } else if ($('ai-status')) {
+      $('ai-status').textContent = '● Offline';
+    }
+  }
+}
+
+function initConnectivityMonitor() {
+  updateConnectivityStatus();
+  window.addEventListener('online', updateConnectivityStatus);
+  window.addEventListener('offline', updateConnectivityStatus);
+
+  if ($('connectivity-bar')) {
+    $('connectivity-bar').onclick = (e) => {
+      e.stopPropagation();
+      if ($('connectivity-popover')) {
+        $('connectivity-popover').hidden = !$('connectivity-popover').hidden;
+      }
+    };
+  }
+
+  document.addEventListener('click', (e) => {
+    if ($('connectivity-popover') && !$('connectivity-popover').hidden) {
+      if (!$('connectivity-bar').contains(e.target)) {
+        $('connectivity-popover').hidden = true;
+      }
+    }
+  });
+}
+
+function dismissSplash() {
+  const splash = $('app-splash');
+  if (!splash) return;
+  setTimeout(() => {
+    splash.classList.add('fade-out');
+    setTimeout(() => {
+      splash.hidden = true;
+    }, 450);
+  }, 350);
+}
+
 // App Initialization — parse initial hash (supports #scan/TYPE for direct links and refresh)
+initModuleInteractions();
+initConnectivityMonitor();
 navigateFromHash();
 updateAllStats();
+dismissSplash();
 
 // Lifecycle Handlers
 document.addEventListener('visibilitychange', () => {
@@ -2766,4 +3420,8 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('beforeunload', stopCamera);
 window.addEventListener('pagehide', stopCamera);
 
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => { });
+if ('serviceWorker' in navigator && (window.location?.protocol === 'http:' || window.location?.protocol === 'https:')) {
+  navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(reg => {
+    reg.update().catch(() => {});
+  }).catch(() => {});
+}

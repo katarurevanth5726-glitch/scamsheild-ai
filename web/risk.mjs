@@ -2,6 +2,27 @@ export const types = ['MESSAGE', 'URL', 'IMAGE', 'QR_CODE', 'PAYMENT'];
 
 export const INDICATOR_CATALOGUE = Object.freeze({
   // Category CRITICAL (Level 4/5 trigger)
+  KNOWN_SCAM_DATABASE_MATCH: {
+    code: 'KNOWN_SCAM_DATABASE_MATCH',
+    category: 'CRITICAL',
+    defaultSeverity: 'CRITICAL',
+    name: 'Verified scam database match',
+    description: 'Matches a confirmed fraudulent identifier or phishing record in the ScamShield Intelligence Database.'
+  },
+  MALICIOUS_NETWORK_RANGE_MATCH: {
+    code: 'MALICIOUS_NETWORK_RANGE_MATCH',
+    category: 'CRITICAL',
+    defaultSeverity: 'CRITICAL',
+    name: 'Malicious network range match',
+    description: 'Target IP belongs to a cybercrime, hijacked, or bulletproof hosting network CIDR range.'
+  },
+  MALWARE_PAYLOAD_MATCH: {
+    code: 'MALWARE_PAYLOAD_MATCH',
+    category: 'CRITICAL',
+    defaultSeverity: 'CRITICAL',
+    name: 'Malware payload indicator match',
+    description: 'Target identifier or file hash matches a known malware distribution payload or C2 endpoint.'
+  },
   CREDENTIAL_DISCLOSURE_REQUEST: {
     code: 'CREDENTIAL_DISCLOSURE_REQUEST',
     category: 'CRITICAL',
@@ -17,6 +38,13 @@ export const INDICATOR_CATALOGUE = Object.freeze({
     description: 'Request to install remote access tools (AnyDesk, TeamViewer, QuickSupport) or grant remote device control.'
   },
   // Category SUSPICIOUS (Meaningful suspicious indicators)
+  SUSPICIOUS_DATABASE_REPORT: {
+    code: 'SUSPICIOUS_DATABASE_REPORT',
+    category: 'SUSPICIOUS',
+    defaultSeverity: 'WARNING',
+    name: 'Historical scam report on file',
+    description: 'Matches an unverified or community-reported threat pattern under active review in the ScamShield Intelligence Database.'
+  },
   MISLEADING_URL_CREDENTIALS: {
     code: 'MISLEADING_URL_CREDENTIALS',
     category: 'SUSPICIOUS',

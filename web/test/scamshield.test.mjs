@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { assess, normalizeAI, computeRubricScore, INDICATOR_CATALOGUE } from '../risk.mjs';
 
 process.env.NODE_ENV = 'test';
-const { server } = await import('../server.mjs');
+const { server, buckets } = await import('../server.mjs');
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const base = `http://127.0.0.1:${server.address().port}`;
 test.after(() => server.close());
 
 const scan = async body => {
+  buckets.clear();
   const r = await fetch(base + '/api/analyze', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -202,3 +203,108 @@ test('untrusted proxy headers cannot bypass origin check or hijack host', async 
   const data = await r.json();
   assert.equal(data.error, 'Cross-origin requests are not allowed.');
 });
+
+test('contract compatibility: accepts scanType and text payload (production bug fix)', async () => {
+  const res = await scan({
+    scanType: 'MESSAGE',
+    text: 'Hello, this is a normal test message.'
+  });
+  assert.equal(res.status, 200);
+  assert.equal(res.data.scanType, 'MESSAGE');
+  assert.equal(res.data.riskScore, 0);
+  assert.equal(res.data.assessed, true);
+  assert.equal(res.data.inputPreview, 'Hello, this is a normal test message.');
+});
+
+test('contract compatibility: accepts standard type and content payload', async () => {
+  const res = await scan({
+    type: 'MESSAGE',
+    content: 'Hello, this is a normal test message.'
+  });
+  assert.equal(res.status, 200);
+  assert.equal(res.data.scanType, 'MESSAGE');
+  assert.equal(res.data.riskScore, 0);
+});
+
+test('contract compatibility: accepts dual-key payload sent by updated frontend', async () => {
+  const res = await scan({
+    type: 'MESSAGE',
+    scanType: 'MESSAGE',
+    content: 'Hello, this is a normal test message.',
+    text: 'Hello, this is a normal test message.'
+  });
+  assert.equal(res.status, 200);
+  assert.equal(res.data.scanType, 'MESSAGE');
+});
+
+test('five scanner modules: verified frontend-to-backend request contracts', async () => {
+  const valid1x1Png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+  // 1. UPI ID (VPA)
+  const upiVpa = await scan({ type: 'PAYMENT', content: 'merchant@okaxis' });
+  assert.equal(upiVpa.status, 200);
+  assert.equal(upiVpa.data.scanType, 'PAYMENT');
+
+  // 2. UPI payment URI
+  const upiUri = await scan({ scanType: 'PAYMENT', text: 'upi://pay?pa=store@icici&pn=Shop' });
+  assert.equal(upiUri.status, 200);
+  assert.equal(upiUri.data.scanType, 'PAYMENT');
+
+  // 3. Payment receipt image
+  const receipt = await scan({ type: 'PAYMENT', content: 'Payment receipt', image: valid1x1Png });
+  assert.equal(receipt.status, 200);
+  assert.equal(receipt.data.scanType, 'PAYMENT');
+
+  // 4. Website URL
+  const urlRes = await scan({ scanType: 'URL', text: 'https://example.com' });
+  assert.equal(urlRes.status, 200);
+  assert.equal(urlRes.data.scanType, 'URL');
+
+  // 5. SMS / message
+  const msgRes = await scan({ type: 'MESSAGE', content: 'Package update: delivered safely.' });
+  assert.equal(msgRes.status, 200);
+  assert.equal(msgRes.data.scanType, 'MESSAGE');
+
+  // 6. Screenshot image
+  const imgRes = await scan({ type: 'IMAGE', content: '', image: valid1x1Png });
+  assert.equal(imgRes.status, 200);
+  assert.equal(imgRes.data.scanType, 'IMAGE');
+
+  // 7. QR code containing a URL
+  const qrUrl = await scan({ type: 'QR_CODE', content: 'https://official-government-portal.gov.in/verify' });
+  assert.equal(qrUrl.status, 200);
+  assert.equal(qrUrl.data.scanType, 'QR_CODE');
+
+  // 8. QR code containing UPI payment info
+  const qrUpi = await scan({ type: 'QR_CODE', content: 'upi://pay?pa=store@icici&pn=Shop' });
+  assert.equal(qrUpi.status, 200);
+  assert.equal(qrUpi.data.scanType, 'QR_CODE');
+});
+
+test('validation safety: invalid inputs return HTTP 400 and never reach AI', async () => {
+  // Invalid scan type
+  const badType = await scan({ scanType: 'INVALID_TYPE', text: 'test' });
+  assert.equal(badType.status, 400);
+  assert.equal(badType.data.error, 'Invalid scan input.');
+
+  // Empty content and no image
+  const emptyInput = await scan({ type: 'MESSAGE', content: '   ' });
+  assert.equal(emptyInput.status, 400);
+  assert.equal(emptyInput.data.error, 'Add content to scan.');
+
+  // Malformed URL (SSRF private loopback)
+  const ssrf = await scan({ type: 'URL', content: 'http://127.0.0.1/admin' });
+  assert.equal(ssrf.status, 400);
+  assert.match(ssrf.data.error, /Loopback|SSRF|blocked/i);
+
+  // Invalid UPI VPA format
+  const badVpa = await scan({ type: 'PAYMENT', content: 'invalid..vpa@@bank' });
+  assert.equal(badVpa.status, 400);
+  assert.match(badVpa.data.error, /UPI/i);
+
+  // Corrupted image data (invalid magic bytes)
+  const fakeImg = await scan({ type: 'IMAGE', content: '', image: 'data:image/png;base64,bm90YW5pbWFnZQ==' });
+  assert.equal(fakeImg.status, 400);
+  assert.match(fakeImg.data.error, /Invalid image/i);
+});
+

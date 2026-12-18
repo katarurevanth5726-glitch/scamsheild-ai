@@ -1,1 +1,35 @@
-{"name":"ScamShield AI","short_name":"ScamShield","start_url":"/","display":"standalone","background_color":"#f5f6f2","theme_color":"#123b34","icons":[{"src":"/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"}]}
+{
+  "name": "ScamShield AI",
+  "short_name": "ScamShield",
+  "description": "ScamShield AI • Futuristic Cyberpunk Threat Detection Engine • Detect. Understand. Stay Safe.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#050817",
+  "theme_color": "#050817",
+  "icons": [
+    {
+      "src": "/assets/branding/logo-square-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/branding/logo-square-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/branding/logo-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
