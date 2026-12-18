@@ -2220,6 +2220,47 @@ function showResult(r) {
   box.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+function maskSensitiveNumbers(text) {
+  if (typeof text !== 'string') return '';
+  return text.replace(/\b(?:\d[ -]*?){13,19}\b/g, m => {
+    const compact = m.replace(/[ -]/g, '');
+    return `${compact.slice(0, 4)} •••• •••• ${compact.slice(-4)}`;
+  });
+}
+
+function sanitizeHistoryEntry(result, rawPreview, isDemo = false) {
+  const safeResult = { ...(result || {}) };
+  delete safeResult.image;
+  delete safeResult.imageBase64;
+  delete safeResult.imageData;
+  delete safeResult.imagePreviewUrl;
+  delete safeResult.fullInput;
+
+  const previewSource = typeof rawPreview === 'string' && rawPreview.trim()
+    ? rawPreview
+    : (typeof safeResult.inputPreview === 'string' ? safeResult.inputPreview : '');
+
+  safeResult.inputPreview = maskSensitiveNumbers(previewSource).slice(0, 160);
+  if (Array.isArray(safeResult.signals)) {
+    safeResult.signals = safeResult.signals.map(sig => (
+      sig && typeof sig === 'object'
+        ? { ...sig, evidence: typeof sig.evidence === 'string' ? maskSensitiveNumbers(sig.evidence) : sig.evidence }
+        : sig
+    ));
+  }
+  if (Array.isArray(safeResult.highlightedPhrases)) {
+    safeResult.highlightedPhrases = safeResult.highlightedPhrases.map(p => (
+      typeof p === 'string' ? maskSensitiveNumbers(p) : p
+    ));
+  }
+  safeResult.isDemo = Boolean(isDemo);
+  return safeResult;
+}
+if (typeof globalThis !== 'undefined') {
+  globalThis.maskSensitiveNumbers = maskSensitiveNumbers;
+  globalThis.sanitizeHistoryEntry = sanitizeHistoryEntry;
+}
+
 const interactiveSelectors = '[data-type],#content,#image,#gallery-input,#camera-fallback-input,#remove-image,#btn-take-photo,#btn-open-gallery,#btn-retake,#sample,#ai,#voice,.scanner-card,#btn-copy-qr-text,.upi-seg-btn,#btn-upi-receipt-file,#btn-remove-receipt,#url-main-input,#msg-chat-input,#btn-clear-msg,#btn-image-browse,#btn-image-camera,#btn-qr-mode-camera,#btn-qr-mode-upload';
 
 on('scanform', 'submit', async event => {
@@ -2383,8 +2424,7 @@ on('scanform', 'submit', async event => {
 
     if (prefs.history !== false) {
       const rawPreview = (type === 'QR_CODE') ? (content.slice(0, 160) || 'Decoded QR code') : (image ? (imageSource === 'camera' ? 'Captured photo' : 'Uploaded image') : (content.slice(0, 160) || `${type} scan`));
-      const maskedPreview = rawPreview.replace(/\b(?:\d[ -]*?){13,19}\b/g, m => m.slice(0, 4) + ' •••• •••• ' + m.slice(-4));
-      const saved = { ...r, isDemo: isDemoMode, inputPreview: maskedPreview };
+      const saved = sanitizeHistoryEntry(r, rawPreview, isDemoMode);
       if (isDemoMode) {
         demoHistory = [saved, ...demoHistory].slice(0, 50);
       } else {
@@ -2430,7 +2470,12 @@ function renderHistory() {
     emptyBox.append(
       brandIcon,
       element('p', 'No scans saved yet on this browser.'),
-      element('small', 'Checks you perform with history enabled will appear here.')
+      element(
+        'small',
+        prefs.history === false && !isDemoMode
+          ? 'History saving is currently paused in Privacy & Security settings.'
+          : 'Checks you perform with history enabled will appear here.'
+      )
     );
     list.append(emptyBox);
     return;
@@ -2908,6 +2953,8 @@ function getPrivacyPanel() {
     if (confirm('Clear all saved scan summaries from this device?')) {
       realHistory = [];
       write('ss-history', []);
+      currentScanResult = null;
+      if ($('result')) $('result').hidden = true;
       updateAllStats();
       renderHistory();
       alert('Local history cleared.');
@@ -3199,12 +3246,20 @@ function getResetPanel() {
       localStorage.removeItem('ss-preferences');
       localStorage.removeItem('ss-history');
       realHistory = [];
+      currentScanResult = null;
+      historySearchQuery = '';
+      historyTypeFilter = 'ALL';
+      historyRiskFilter = 'ALL';
+      if ($('history-search')) $('history-search').value = '';
+      if ($('btn-clear-search')) $('btn-clear-search').hidden = true;
+      if ($('result')) $('result').hidden = true;
       prefs = { name: '', email: '', avatar: null, history: true, language: 'English', reportLanguage: 'English', interfaceLanguage: 'en', theme: 'dark', textSize: 'normal', reducedMotion: 'system', welcomeSeen: false, aiConsentDefault: true };
       applyTheme('dark');
       applyTextSize('normal');
       applyReducedMotion('system');
       applyInterfaceLanguage('en');
       updateAllStats();
+      renderHistory();
       closeModal();
       page('welcome');
     }

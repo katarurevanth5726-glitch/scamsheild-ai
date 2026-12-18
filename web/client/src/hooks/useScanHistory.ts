@@ -4,6 +4,23 @@ import { AnalysisResult } from '../types';
 const HISTORY_STORAGE_KEY = 'scamshield_scan_history_v1';
 const HISTORY_ENABLED_KEY = 'scamshield_history_enabled';
 
+const MAX_HISTORY_ITEMS = 50;
+
+function sanitizeResultForStorage(result: AnalysisResult): AnalysisResult {
+  const maskedPreview = (result.inputPreview || '').replace(
+    /\b(?:\d[ -]*?){13,19}\b/g,
+    (m) => {
+      const compact = m.replace(/[ -]/g, '');
+      return `${compact.slice(0, 4)} •••• •••• ${compact.slice(-4)}`;
+    }
+  );
+  const { fullInput: _omitFullInput, imagePreviewUrl: _omitImageUrl, ...safeRest } = result;
+  return {
+    ...safeRest,
+    inputPreview: maskedPreview,
+  };
+}
+
 export function useScanHistory() {
   const [isHistoryEnabled, setIsHistoryEnabledState] = useState<boolean>(() => {
     const saved = localStorage.getItem(HISTORY_ENABLED_KEY);
@@ -37,10 +54,11 @@ export function useScanHistory() {
   const addScan = useCallback(
     (result: AnalysisResult) => {
       if (!isHistoryEnabled) return;
+      const sanitized = sanitizeResultForStorage(result);
       setHistory((prev) => {
         // Avoid duplicate ID
-        const filtered = prev.filter((item) => item.id !== result.id);
-        return [result, ...filtered];
+        const filtered = prev.filter((item) => item.id !== sanitized.id);
+        return [sanitized, ...filtered].slice(0, MAX_HISTORY_ITEMS);
       });
     },
     [isHistoryEnabled]

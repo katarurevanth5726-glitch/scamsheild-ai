@@ -760,7 +760,15 @@ export const server = http.createServer(async (req,res) => {
         result={scanType:type,assessed:false,riskScore:null,scoreMax:5,scoringVersion:'rubric-v1',riskLevel:'UNABLE',scoreLabel:'Unable to Assess',scoreReason:'Image analysis requires configured Gemini AI and your consent. No image risk score was generated.',signals:[],technicalDetails:{},explanation:'Image analysis requires configured Gemini AI and your consent. No image risk score was generated.',recommendations:['Enable AI analysis or paste visible text into the message scanner.'],analysisEngine:'Unavailable'};
       }
       else { result=assess(type,content);if(useAI&&!key)result.notice='AI is not configured. This result uses English local rules only.'; }
-      return json(res,200,{...result,id:crypto.randomUUID(),timestamp:new Date().toISOString(),inputPreview:hasImage?'Uploaded image':content.slice(0,160)});
+      const safeInputPreview = hasImage
+        ? 'Uploaded image'
+        : content
+            .slice(0, 160)
+            .replace(/\b(?:\d[ -]*?){13,19}\b/g, m => {
+              const compact = m.replace(/[ -]/g, '');
+              return `${compact.slice(0, 4)} **** **** ${compact.slice(-4)}`;
+            });
+      return json(res,200,{...result,id:crypto.randomUUID(),timestamp:new Date().toISOString(),inputPreview:safeInputPreview});
     }
     if (url.pathname === '/api/analyze') {
       res.setHeader('Allow', 'POST, OPTIONS');
