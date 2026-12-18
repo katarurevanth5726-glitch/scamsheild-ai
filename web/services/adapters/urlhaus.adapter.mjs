@@ -8,6 +8,12 @@ import zlib from 'node:zlib';
 import { BaseFeedAdapter } from './base.adapter.mjs';
 import { normalizeThreatKey } from '../intelligence.service.mjs';
 import { THREAT_CATEGORIES } from '../../db/threat.schema.mjs';
+import {
+  DEFAULT_MAX_SIZE_BYTES,
+  cancelResponseBody,
+  readResponseTextWithLimit,
+  readResponseBufferWithLimit
+} from '../feed-fetcher.service.mjs';
 
 export const TRUSTED_URLHAUS_HOSTS = Object.freeze([
   'urlhaus-api.abuse.ch',
@@ -21,7 +27,7 @@ export const MAX_PILOT_LIMIT = 25;
 export const MAX_BULK_LIMIT = 2500;
 export const DEFAULT_TIMEOUT_MS = 15000;
 export const DEFAULT_BULK_TIMEOUT_MS = 30000;
-export const MAX_DECOMPRESSION_SIZE = 50 * 1024 * 1024; // 50 MB decompression guard
+export const MAX_DECOMPRESSION_SIZE = 16 * 1024 * 1024; // 16 MB decompression guard for Render safety
 export const MIN_EXPORT_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes (300,000 ms)
 
 /**
@@ -64,24 +70,36 @@ function cleanCsvField(str) {
 }
 
 /**
- * Parses URLhaus CSV export text into structured indicator row objects.
+ * Parses URLhaus CSV export text into structured indicator row objects line-by-line
+ * without allocating a full lines array.
  * Skips lines starting with '#' unless it's the column header row.
  * Validates that required headers ('id', 'url') are present.
  * 
  * @param {string} csvText
+ * @param {Object} [options]
+ * @param {number} [options.maxRows]
  * @returns {Array<Record<string, any>>}
  */
-export function parseUrlhausCsv(csvText) {
+export function parseUrlhausCsv(csvText, options = {}) {
   if (typeof csvText !== 'string' || !csvText.trim()) {
     return [];
   }
 
-  const lines = csvText.split(/\r?\n/);
+  const maxRows = Number.isInteger(options.maxRows) && options.maxRows > 0
+    ? options.maxRows
+    : Infinity;
   const dataRows = [];
   let headerColumns = null;
 
-  for (const rawLine of lines) {
-    const line = rawLine.trim();
+  let pos = 0;
+  const len = csvText.length;
+
+  while (pos < len && dataRows.length < maxRows) {
+    const nextNl = csvText.indexOf('\n', pos);
+    const end = nextNl === -1 ? len : nextNl;
+    const line = csvText.slice(pos, end).trim();
+    pos = end + 1;
+
     if (!line) continue;
 
     let effectiveLine = line;
@@ -297,14 +315,27 @@ export class UrlhausAdapter extends BaseFeedAdapter {
     }
 
     if (!response || !response.ok) {
+      await cancelResponseBody(response);
       const status = response ? response.status : 'Unknown';
       throw new Error(`URLhaus feed HTTP error: ${status}`);
     }
 
+    const maxSizeBytes = Number(runtimeOptions.maxSizeBytes) > 0
+      ? Number(runtimeOptions.maxSizeBytes)
+      : DEFAULT_MAX_SIZE_BYTES;
     let payload;
     try {
-      payload = await response.json();
+      if (response.body || typeof response.text === 'function') {
+        let { text } = await readResponseTextWithLimit(response, maxSizeBytes, { abortController: controller });
+        payload = JSON.parse(text);
+        text = null;
+      } else {
+        payload = await response.json();
+      }
     } catch (err) {
+      if (err?.code === 'PAYLOAD_TOO_LARGE') {
+        throw new Error(`URLhaus response rejected: ${err.message}`);
+      }
       throw new Error(`URLhaus response parsing failed: Invalid JSON (${err.message})`);
     }
 
@@ -321,15 +352,18 @@ export class UrlhausAdapter extends BaseFeedAdapter {
     }
 
     const sliced = payload.urls.slice(0, safeLimit);
+    payload = null;
     return this.parse(sliced);
   }
 
   /**
    * Helper to parse export payload text, supporting both CSV export format and fallback JSON.
    * @param {string} text
+   * @param {Object} [options]
+   * @param {number} [options.maxRows]
    * @returns {Array<Record<string, any>>}
    */
-  parseRawExport(text) {
+  parseRawExport(text, options = {}) {
     if (!text || typeof text !== 'string') return [];
     const trimmed = text.trim();
     if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
@@ -338,7 +372,7 @@ export class UrlhausAdapter extends BaseFeedAdapter {
         return Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.urls) ? parsed.urls : Object.values(parsed));
       } catch {}
     }
-    return parseUrlhausCsv(trimmed);
+    return parseUrlhausCsv(trimmed, options);
   }
 
   /**
@@ -420,6 +454,7 @@ export class UrlhausAdapter extends BaseFeedAdapter {
     }
 
     if (!response || !response.ok) {
+      await cancelResponseBody(response);
       const status = response ? response.status : 'Unknown';
       if (status === 401 || status === 403) {
         throw new Error(`URLhaus bulk export authentication failed (HTTP ${status}): Invalid or unauthorized URLHAUS_AUTH_KEY. Please verify your abuse.ch Auth-Key.`);
@@ -436,19 +471,34 @@ export class UrlhausAdapter extends BaseFeedAdapter {
       throw new Error(`URLhaus bulk feed HTTP error: ${status}`);
     }
 
+    const maxBytes = Number(runtimeOptions.maxSizeBytes) > 0
+      ? Number(runtimeOptions.maxSizeBytes)
+      : MAX_DECOMPRESSION_SIZE;
     let rawList = [];
 
-    // Check if response supports arrayBuffer for safe gzip decompression
-    if (typeof response.arrayBuffer === 'function') {
-      const arrayBuf = await response.arrayBuffer();
-      const text = UrlhausAdapter.safeDecompressGzip(arrayBuf);
-      rawList = this.parseRawExport(text);
+    // Check if response supports arrayBuffer or stream for safe gzip decompression with size ceiling
+    if (response.body || typeof response.arrayBuffer === 'function') {
+      if (typeof response.arrayBuffer === 'function' || response.body) {
+        if (typeof response.text === 'function' && typeof response.arrayBuffer !== 'function' && !response.body) {
+          let { text } = await readResponseTextWithLimit(response, maxBytes, { abortController: controller });
+          rawList = this.parseRawExport(text, { maxRows: safeTargetCount });
+          text = null;
+        } else {
+          let buf = await readResponseBufferWithLimit(response, maxBytes, { abortController: controller });
+          let text = UrlhausAdapter.safeDecompressGzip(buf);
+          buf = null;
+          rawList = this.parseRawExport(text, { maxRows: safeTargetCount });
+          text = null;
+        }
+      }
     } else if (typeof response.text === 'function') {
-      const text = await response.text();
-      rawList = this.parseRawExport(text);
+      let { text } = await readResponseTextWithLimit(response, maxBytes, { abortController: controller });
+      rawList = this.parseRawExport(text, { maxRows: safeTargetCount });
+      text = null;
     } else if (typeof response.json === 'function') {
-      const payload = await response.json();
+      let payload = await response.json();
       rawList = Array.isArray(payload) ? payload : (Array.isArray(payload?.urls) ? payload.urls : Object.values(payload));
+      payload = null;
     }
 
     if (!Array.isArray(rawList) || rawList.length === 0) {
@@ -459,7 +509,8 @@ export class UrlhausAdapter extends BaseFeedAdapter {
     UrlhausAdapter.lastBulkExportAt = Date.now();
 
     // Clamp strictly to targetCount (maximum 2,500)
-    const sliced = rawList.slice(0, safeTargetCount);
+    const sliced = rawList.length > safeTargetCount ? rawList.slice(0, safeTargetCount) : rawList;
+    rawList = null;
     return this.parse(sliced);
   }
 

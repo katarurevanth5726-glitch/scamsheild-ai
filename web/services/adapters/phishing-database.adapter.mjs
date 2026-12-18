@@ -8,6 +8,7 @@
 import { BaseFeedAdapter } from './base.adapter.mjs';
 import { normalizeThreatKey } from '../intelligence.service.mjs';
 import { THREAT_CATEGORIES } from '../../db/threat.schema.mjs';
+import { DEFAULT_MAX_SIZE_BYTES, cancelResponseBody } from '../feed-fetcher.service.mjs';
 
 export const TRUSTED_GITHUB_HOSTS = Object.freeze([
   'raw.githubusercontent.com',
@@ -19,6 +20,7 @@ export const DEFAULT_PHISHING_DB_IPS = 'https://raw.githubusercontent.com/Phishi
 export const DEFAULT_PHISHING_DB_LINKS = 'https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-links-ACTIVE.txt';
 export const DEFAULT_TIMEOUT_MS = 20000;
 export const MAX_LINE_BUFFER = 20000;
+export const DEFAULT_MAX_PARSE_RECORDS = 5000;
 
 export class PhishingDatabaseAdapter extends BaseFeedAdapter {
   constructor(options = {}) {
@@ -78,6 +80,11 @@ export class PhishingDatabaseAdapter extends BaseFeedAdapter {
 
     const controller = new AbortController();
     const timeoutTimer = setTimeout(() => controller.abort(), timeoutMs);
+    const maxSizeBytes = Number(runtimeOptions.maxSizeBytes) > 0
+      ? Number(runtimeOptions.maxSizeBytes)
+      : DEFAULT_MAX_SIZE_BYTES;
+    let rawText = '';
+    let truncatedEarly = false;
 
     try {
       const response = await fetchFn(endpointUrl.href, {
@@ -90,24 +97,39 @@ export class PhishingDatabaseAdapter extends BaseFeedAdapter {
       });
 
       if (!response || !response.ok) {
+        await cancelResponseBody(response);
         throw new Error(`Phishing.Database feed HTTP error: ${response ? response.status : 'Unknown'}`);
       }
 
-      // Stream text reader with safe early-break once sufficient lines have been acquired
-      let rawText = '';
+      // Stream text reader with safe early-break and byte ceiling
       if (response.body && typeof response.body.getReader === 'function') {
         const reader = response.body.getReader();
         const decoder = new TextDecoder('utf-8');
         let linesCount = 0;
+        let totalBytes = 0;
 
         try {
           while (true) {
             const { done, value } = await reader.read();
             if (done) break;
+            if (!value) continue;
+
+            totalBytes += value.byteLength ?? Buffer.byteLength(value);
+            if (totalBytes > maxSizeBytes) {
+              rawText = '';
+              try { await reader.cancel('Payload size limit exceeded'); } catch {}
+              controller.abort();
+              throw new Error(`Phishing.Database feed exceeded maximum size limit (${maxSizeBytes} bytes).`);
+            }
+
             const chunk = decoder.decode(value, { stream: true });
             rawText += chunk;
-            linesCount += (chunk.match(/\n/g) || []).length;
+            for (let i = 0; i < chunk.length; i++) {
+              if (chunk.charCodeAt(i) === 10) linesCount++;
+            }
             if (linesCount >= safeLimit * 3) {
+              truncatedEarly = true;
+              try { await reader.cancel('Target line limit reached'); } catch {}
               controller.abort();
               break;
             }
@@ -119,15 +141,23 @@ export class PhishingDatabaseAdapter extends BaseFeedAdapter {
         }
       } else {
         rawText = await response.text();
+        if (Buffer.byteLength(rawText, 'utf8') > maxSizeBytes) {
+          rawText = '';
+          throw new Error(`Phishing.Database feed exceeded maximum size limit (${maxSizeBytes} bytes).`);
+        }
       }
 
-      return this.parse(rawText, { limit: safeLimit, sourceUrl: endpointUrl.href });
+      const parsed = this.parse(rawText, { limit: safeLimit, sourceUrl: endpointUrl.href });
+      rawText = '';
+      return parsed;
     } catch (err) {
+      if (truncatedEarly && rawText && rawText.length > 50) {
+        const parsed = this.parse(rawText, { limit: safeLimit, sourceUrl: endpointUrl.href });
+        rawText = '';
+        return parsed;
+      }
+      rawText = '';
       if (err.name === 'AbortError' || controller.signal?.aborted) {
-        // If aborted intentionally because we gathered enough text, parse the gathered text
-        if (rawText && rawText.length > 50) {
-          return this.parse(rawText, { limit: safeLimit });
-        }
         throw new Error(`Phishing.Database feed request timed out after ${timeoutMs}ms`);
       }
       throw new Error(`Phishing.Database network request failed: ${err.message}`);
@@ -137,7 +167,7 @@ export class PhishingDatabaseAdapter extends BaseFeedAdapter {
   }
 
   /**
-   * Parses raw line-delimited text into candidate threat records.
+   * Parses raw line-delimited text into candidate threat records without splitting into a full lines array.
    * NEVER visits target URLs or domains.
    * 
    * @param {string} rawText
@@ -151,20 +181,25 @@ export class PhishingDatabaseAdapter extends BaseFeedAdapter {
       return [];
     }
 
-    const lines = rawText.split(/\r?\n/);
-    const limit = options.limit ? Math.min(lines.length, options.limit) : lines.length;
+    const limit = Number(options.limit) > 0
+      ? Math.min(DEFAULT_MAX_PARSE_RECORDS, Math.floor(Number(options.limit)))
+      : DEFAULT_MAX_PARSE_RECORDS;
     const candidates = [];
     const seenKeys = new Set();
     const sourceUrl = options.sourceUrl || '';
     const isInactiveFeed = sourceUrl.toLowerCase().includes('inactive');
 
-    for (const rawLine of lines) {
-      if (candidates.length >= limit) break;
+    let pos = 0;
+    const len = rawText.length;
 
-      const line = rawLine.trim();
+    while (pos < len && candidates.length < limit) {
+      const nextNl = rawText.indexOf('\n', pos);
+      const end = nextNl === -1 ? len : nextNl;
+      const line = rawText.slice(pos, end).trim();
+      pos = end + 1;
+
       if (!line || line.startsWith('#')) continue;
 
-      let type = 'URL';
       let key = null;
       let category = THREAT_CATEGORIES.PHISHING_DOMAIN;
       let title = '';
@@ -203,16 +238,15 @@ export class PhishingDatabaseAdapter extends BaseFeedAdapter {
 
       // Phase 3.1 Verification Policy: Open community aggregator records without
       // independent multi-engine detonation logs are treated as high-confidence unverified heuristics.
-      // Source reputation does NOT automatically imply independently verified malicious status.
       const verified = false;
       const verificationStatus = 'UNVERIFIED';
       const status = isInactiveFeed ? 'RESOLVED' : 'ACTIVE';
       const riskScore = isInactiveFeed ? 2 : 4;
       const riskLevel = 'SUSPICIOUS';
-      const confidence = isInactiveFeed ? 0.40 : 0.80;
+      const confidence = 0.50;
 
       candidates.push({
-        type,
+        type: 'URL',
         key,
         riskScore,
         riskLevel,
@@ -227,9 +261,6 @@ export class PhishingDatabaseAdapter extends BaseFeedAdapter {
         confidence,
         status,
         isEphemeral: true, // Safeguard 3: non-destructive TTL safe
-        verificationStatus: verified ? 'VERIFIED' : 'UNVERIFIED',
-        confidence: verified ? 0.90 : 0.50,
-        status,
         tags: ['phishing_database', 'phishing', category.toLowerCase()].filter(Boolean),
         metadata: {
           rawEntry: line,
@@ -240,6 +271,7 @@ export class PhishingDatabaseAdapter extends BaseFeedAdapter {
       });
     }
 
+    seenKeys.clear();
     return candidates;
   }
 }

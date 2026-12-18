@@ -60,19 +60,17 @@ export class OpenPhishAdapter extends BaseFeedAdapter {
   parse(rawData) {
     this.checkLicensing(true);
 
-    const list = Array.isArray(rawData) ? rawData : (typeof rawData === 'string' ? rawData.split('\n').filter(Boolean) : []);
     const candidates = [];
-
-    for (const item of list) {
-      const url = typeof item === 'string' ? item.trim() : item?.url;
-      if (!url) continue;
+    const collectItem = (rawItem) => {
+      const url = typeof rawItem === 'string' ? rawItem.trim() : rawItem?.url;
+      if (!url) return;
 
       // Safe URL parsing without network requests (Safeguard 8)
       const parseResult = BaseFeedAdapter.safeParseTargetUrl(url);
-      if (!parseResult.valid) continue;
+      if (!parseResult.valid) return;
 
       const norm = normalizeThreatKey('URL', url);
-      if (!norm.primaryKey) continue;
+      if (!norm.primaryKey) return;
 
       candidates.push({
         type: 'URL',
@@ -84,7 +82,7 @@ export class OpenPhishAdapter extends BaseFeedAdapter {
         description: `Verified phishing URL identified by OpenPhish threat intelligence.`,
         source: 'openphish',
         sourceId: 'openphish',
-        sourceRef: item?.id ? String(item.id) : null,
+        sourceRef: rawItem?.id ? String(rawItem.id) : null,
         verified: true,
         verificationStatus: 'VERIFIED',
         confidence: 0.90,
@@ -97,6 +95,22 @@ export class OpenPhishAdapter extends BaseFeedAdapter {
         collectedAt: new Date(),
         lastSeen: new Date()
       });
+    };
+
+    if (Array.isArray(rawData)) {
+      for (const item of rawData) {
+        collectItem(item);
+      }
+    } else if (typeof rawData === 'string') {
+      let pos = 0;
+      const len = rawData.length;
+      while (pos < len) {
+        const nextNl = rawData.indexOf('\n', pos);
+        const end = nextNl === -1 ? len : nextNl;
+        const line = rawData.slice(pos, end).trim();
+        pos = end + 1;
+        if (line) collectItem(line);
+      }
     }
 
     return candidates;

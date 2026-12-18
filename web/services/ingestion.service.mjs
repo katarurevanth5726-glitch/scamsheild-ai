@@ -40,6 +40,17 @@ import {
 
 export const DEFAULT_CHUNK_SIZE = 250;
 export const MAX_CHUNK_SIZE = 250;
+export const MAX_LOG_ERRORS = 50;
+
+function yieldToEventLoop() {
+  return new Promise(resolve => setImmediate(resolve));
+}
+
+function pushBoundedError(errors, entry) {
+  if (errors.length < MAX_LOG_ERRORS) {
+    errors.push(entry);
+  }
+}
 
 /**
  * Generates a unique batch execution identifier.
@@ -84,12 +95,15 @@ export async function ingestThreatRecord(candidate, customDb, options = {}) {
   }
 
   const sanitized = sanitizeThreatRecord(candidate);
+  const includeRecord = options.includeRecord !== false;
 
   // In dryRun without a DB connection, report as inserted simulation
   const collection = getThreatCollection(targetDb);
   if (!collection) {
     if (isDryRun) {
-      return { action: 'INSERTED', record: sanitized, dryRun: true };
+      return includeRecord
+        ? { action: 'INSERTED', record: sanitized, dryRun: true }
+        : { action: 'INSERTED', dryRun: true };
     }
     return {
       action: 'SKIPPED',
@@ -101,14 +115,21 @@ export async function ingestThreatRecord(candidate, customDb, options = {}) {
 
   if (!existing) {
     if (isDryRun) {
-      return { action: 'INSERTED', record: sanitized, dryRun: true };
+      return includeRecord
+        ? { action: 'INSERTED', record: sanitized, dryRun: true }
+        : { action: 'INSERTED', dryRun: true };
     }
-    const docToInsert = options.batchId
-      ? { ...sanitized, metadata: { ...(sanitized.metadata || {}), batchId: options.batchId } }
-      : sanitized;
+    if (options.batchId) {
+      if (!sanitized.metadata || typeof sanitized.metadata !== 'object') {
+        sanitized.metadata = {};
+      }
+      sanitized.metadata.batchId = options.batchId;
+    }
     try {
-      await collection.insertOne(docToInsert);
-      return { action: 'INSERTED', record: docToInsert };
+      await collection.insertOne(sanitized);
+      return includeRecord
+        ? { action: 'INSERTED', record: sanitized }
+        : { action: 'INSERTED' };
     } catch (insertErr) {
       if (insertErr.code === 11000) {
         // Concurrency race condition recovery: Another worker or batch thread inserted this key
@@ -182,7 +203,9 @@ export async function ingestThreatRecord(candidate, customDb, options = {}) {
   }
 
   if (isDryRun) {
-    return { action: 'UPDATED', record: { ...existing, sources: mergedSources, verified: updatedVerified }, dryRun: true };
+    return includeRecord
+      ? { action: 'UPDATED', record: { ...existing, sources: mergedSources, verified: updatedVerified }, dryRun: true }
+      : { action: 'UPDATED', dryRun: true };
   }
 
   // Update in place
@@ -206,7 +229,9 @@ export async function ingestThreatRecord(candidate, customDb, options = {}) {
 
   threatIntelligenceCache.invalidate(sanitized.type, sanitized.key);
 
-  return { action: 'UPDATED', record: { ...existing, sources: mergedSources, verified: updatedVerified } };
+  return includeRecord
+    ? { action: 'UPDATED', record: { ...existing, sources: mergedSources, verified: updatedVerified } }
+    : { action: 'UPDATED' };
 }
 
 /**
@@ -218,9 +243,10 @@ export async function ingestThreatRecord(candidate, customDb, options = {}) {
  * @returns {Promise<{ insertedCount: number, updatedCount: number, skippedCount: number, errors: string[] }>}
  */
 export async function ingestCommunityReports(reports, customDb) {
+  const list = Array.isArray(reports) ? reports : [];
   const collection = getCommunityReportsCollection(customDb);
   if (!collection) {
-    return { insertedCount: 0, updatedCount: 0, skippedCount: reports.length, errors: ['Database offline'] };
+    return { insertedCount: 0, updatedCount: 0, skippedCount: list.length, errors: ['Database offline'] };
   }
 
   let insertedCount = 0;
@@ -228,31 +254,35 @@ export async function ingestCommunityReports(reports, customDb) {
   let skippedCount = 0;
   const errors = [];
 
-  for (const report of reports) {
-    const val = validateCommunityReport(report);
-    if (!val.valid) {
-      skippedCount++;
-      errors.push(val.errors.join('; '));
-      continue;
-    }
+  for (let i = 0; i < list.length; i += DEFAULT_CHUNK_SIZE) {
+    const end = Math.min(list.length, i + DEFAULT_CHUNK_SIZE);
+    for (let j = i; j < end; j++) {
+      const report = list[j];
+      const val = validateCommunityReport(report);
+      if (!val.valid) {
+        skippedCount++;
+        pushBoundedError(errors, val.errors.join('; '));
+        continue;
+      }
 
-    const sanitized = sanitizeCommunityReport(report);
-    const existing = await collection.findOne({ normalizedKey: sanitized.normalizedKey });
+      const sanitized = sanitizeCommunityReport(report);
+      const existing = await collection.findOne({ normalizedKey: sanitized.normalizedKey });
 
-    if (existing) {
-      // Increment report count on existing unverified complaint
-      await collection.updateOne(
-        { _id: existing._id },
-        {
-          $inc: { reportCount: 1 },
-          $set: { lastReportedAt: new Date(), updatedAt: new Date() }
-        }
-      );
-      updatedCount++;
-    } else {
-      await collection.insertOne(sanitized);
-      insertedCount++;
+      if (existing) {
+        await collection.updateOne(
+          { _id: existing._id },
+          {
+            $inc: { reportCount: 1 },
+            $set: { lastReportedAt: new Date(), updatedAt: new Date() }
+          }
+        );
+        updatedCount++;
+      } else {
+        await collection.insertOne(sanitized);
+        insertedCount++;
+      }
     }
+    if (end < list.length) await yieldToEventLoop();
   }
 
   return { insertedCount, updatedCount, skippedCount, errors };
@@ -267,32 +297,38 @@ export async function ingestCommunityReports(reports, customDb) {
  * @returns {Promise<{ insertedCount: number, skippedCount: number, errors: string[] }>}
  */
 export async function ingestTrainingExamples(examples, customDb) {
+  const list = Array.isArray(examples) ? examples : [];
   const collection = getTrainingExamplesCollection(customDb);
   if (!collection) {
-    return { insertedCount: 0, skippedCount: examples.length, errors: ['Database offline'] };
+    return { insertedCount: 0, skippedCount: list.length, errors: ['Database offline'] };
   }
 
   let insertedCount = 0;
   let skippedCount = 0;
   const errors = [];
 
-  for (const item of examples) {
-    const val = validateTrainingExample(item);
-    if (!val.valid) {
-      skippedCount++;
-      errors.push(val.errors.join('; '));
-      continue;
-    }
+  for (let i = 0; i < list.length; i += DEFAULT_CHUNK_SIZE) {
+    const end = Math.min(list.length, i + DEFAULT_CHUNK_SIZE);
+    for (let j = i; j < end; j++) {
+      const item = list[j];
+      const val = validateTrainingExample(item);
+      if (!val.valid) {
+        skippedCount++;
+        pushBoundedError(errors, val.errors.join('; '));
+        continue;
+      }
 
-    const sanitized = sanitizeTrainingExample(item);
-    const existing = await collection.findOne({ exampleId: sanitized.exampleId });
+      const sanitized = sanitizeTrainingExample(item);
+      const existing = await collection.findOne({ exampleId: sanitized.exampleId });
 
-    if (existing) {
-      skippedCount++;
-    } else {
-      await collection.insertOne(sanitized);
-      insertedCount++;
+      if (existing) {
+        skippedCount++;
+      } else {
+        await collection.insertOne(sanitized);
+        insertedCount++;
+      }
     }
+    if (end < list.length) await yieldToEventLoop();
   }
 
   return { insertedCount, skippedCount, errors };
@@ -300,23 +336,45 @@ export async function ingestTrainingExamples(examples, customDb) {
 
 /**
  * Ingests network CIDR ranges into the network_ranges collection with deduplication and provenance merging.
+ * Processes records in bounded batches to avoid heap spikes.
  * Phase 4 Advanced Network Intelligence.
  * 
  * @param {Array<Record<string, any>>} ranges
  * @param {import('mongodb').Db} [customDb]
  * @param {Object} [options]
  * @param {boolean} [options.dryRun=false]
- * @returns {Promise<{ insertedCount: number, updatedCount: number, skippedCount: number, errors: string[] }>}
+ * @param {number} [options.batchSize=250]
+ * @returns {Promise<{ received: number, inserted: number, updated: number, insertedCount: number, updatedCount: number, skippedCount: number, deduplicated: number, errors: string[] }>}
  */
 export async function ingestNetworkRanges(ranges, customDb, options = {}) {
+  const list = Array.isArray(ranges) ? ranges : [];
   const collection = getNetworkRangesCollection(customDb);
   const isDryRun = Boolean(options.dryRun);
+  const batchSize = Math.max(1, Math.min(MAX_CHUNK_SIZE, Number.isInteger(options.batchSize) && options.batchSize > 0 ? options.batchSize : DEFAULT_CHUNK_SIZE));
 
   if (!collection) {
     if (isDryRun) {
-      return { insertedCount: ranges.length, updatedCount: 0, skippedCount: 0, errors: [] };
+      return {
+        received: list.length,
+        inserted: list.length,
+        updated: 0,
+        insertedCount: list.length,
+        updatedCount: 0,
+        skippedCount: 0,
+        deduplicated: 0,
+        errors: []
+      };
     }
-    return { insertedCount: 0, updatedCount: 0, skippedCount: ranges.length, errors: ['Database offline'] };
+    return {
+      received: list.length,
+      inserted: 0,
+      updated: 0,
+      insertedCount: 0,
+      updatedCount: 0,
+      skippedCount: list.length,
+      deduplicated: 0,
+      errors: ['Database offline']
+    };
   }
 
   let insertedCount = 0;
@@ -325,70 +383,74 @@ export async function ingestNetworkRanges(ranges, customDb, options = {}) {
   const errors = [];
   const now = new Date();
 
-  for (const range of ranges) {
-    if (!range || !range.cidr) {
-      skippedCount++;
-      continue;
-    }
+  for (let i = 0; i < list.length; i += batchSize) {
+    const end = Math.min(list.length, i + batchSize);
+    for (let j = i; j < end; j++) {
+      const range = list[j];
+      if (!range || !range.cidr) {
+        skippedCount++;
+        continue;
+      }
 
-    try {
-      const existing = await collection.findOne({ cidr: range.cidr });
+      try {
+        const existing = await collection.findOne({ cidr: range.cidr });
 
-      if (!existing) {
-        if (!isDryRun) {
-          await collection.insertOne({
-            ...range,
-            createdAt: now,
-            updatedAt: now
-          });
-        }
-        insertedCount++;
-      } else {
-        if (!isDryRun) {
-          // Merge provenance sources
-          const existingSources = Array.isArray(existing.sources) ? existing.sources : [];
-          const incomingSource = range.sourceId || range.source || 'spamhaus_drop';
-          let found = false;
-
-          const mergedSources = existingSources.map(s => {
-            if (s.source === incomingSource) {
-              found = true;
-              return { ...s, lastSeen: now, sourceRef: range.sblId || s.sourceRef };
-            }
-            return s;
-          });
-
-          if (!found) {
-            mergedSources.push({
-              source: incomingSource,
-              sourceRef: range.sblId || range.sourceRef || null,
-              confidence: range.confidence || 0.85,
-              lastSeen: now
+        if (!existing) {
+          if (!isDryRun) {
+            await collection.insertOne({
+              ...range,
+              createdAt: now,
+              updatedAt: now
             });
           }
+          insertedCount++;
+        } else {
+          if (!isDryRun) {
+            const existingSources = Array.isArray(existing.sources) ? existing.sources : [];
+            const incomingSource = range.sourceId || range.source || 'spamhaus_drop';
+            let found = false;
 
-          await collection.updateOne(
-            { _id: existing._id },
-            {
-              $set: {
-                sources: mergedSources,
-                lastSeen: now,
-                updatedAt: now,
-                confidence: Math.max(existing.confidence || 0, range.confidence || 0)
+            const mergedSources = existingSources.map(s => {
+              if (s.source === incomingSource) {
+                found = true;
+                return { ...s, lastSeen: now, sourceRef: range.sblId || s.sourceRef };
               }
+              return s;
+            });
+
+            if (!found) {
+              mergedSources.push({
+                source: incomingSource,
+                sourceRef: range.sblId || range.sourceRef || null,
+                confidence: range.confidence || 0.85,
+                lastSeen: now
+              });
             }
-          );
+
+            await collection.updateOne(
+              { _id: existing._id },
+              {
+                $set: {
+                  sources: mergedSources,
+                  lastSeen: now,
+                  updatedAt: now,
+                  confidence: Math.max(existing.confidence || 0, range.confidence || 0)
+                }
+              }
+            );
+          }
+          updatedCount++;
         }
-        updatedCount++;
+      } catch (err) {
+        skippedCount++;
+        pushBoundedError(errors, `[${range.cidr}] ${err.message}`);
       }
-    } catch (err) {
-      skippedCount++;
-      errors.push(`[${range.cidr}] ${err.message}`);
     }
+    if (end < list.length) await yieldToEventLoop();
   }
 
   return {
-    received: ranges.length,
+    received: list.length,
     inserted: insertedCount,
     updated: updatedCount,
     insertedCount,
@@ -430,26 +492,39 @@ export async function runIngestionBatch(adapter, rawFeedData, options = {}) {
     adapter.checkLicensing(isCommercial);
 
     // 2. Parse payload into threat candidates (Safeguard 8: URL parsing only, no network calls)
-    const candidates = (Array.isArray(rawFeedData) && rawFeedData.length > 0 && rawFeedData[0]?.type && rawFeedData[0]?.key)
+    const isPreParsed = options.preParsed === true || (
+      Array.isArray(rawFeedData) &&
+      rawFeedData.length > 0 &&
+      typeof rawFeedData[0]?.type === 'string' &&
+      typeof rawFeedData[0]?.key === 'string'
+    );
+    let candidates = isPreParsed
       ? rawFeedData
       : await adapter.parse(rawFeedData);
     fetchedCount = Array.isArray(candidates) ? candidates.length : 0;
 
     // 3. Ingest candidates with deduplication and provenance preservation (Safeguard 1 & 2)
-    for (const cand of candidates) {
-      try {
-        const result = await ingestThreatRecord(cand, targetDb, { ...options, batchId });
-        if (result.action === 'INSERTED') insertedCount++;
-        else if (result.action === 'UPDATED') updatedCount++;
-        else {
-          skippedCount++;
-          if (result.reason) {
-            errors.push({ code: 'SKIPPED', message: result.reason, sample: cand.key });
+    if (Array.isArray(candidates)) {
+      const ingestOpts = { ...options, batchId, includeRecord: false };
+      for (let i = 0; i < candidates.length; i++) {
+        const cand = candidates[i];
+        try {
+          const result = await ingestThreatRecord(cand, targetDb, ingestOpts);
+          if (result.action === 'INSERTED') insertedCount++;
+          else if (result.action === 'UPDATED') updatedCount++;
+          else {
+            skippedCount++;
+            if (result.reason) {
+              pushBoundedError(errors, { code: 'SKIPPED', message: result.reason, sample: cand?.key });
+            }
           }
+        } catch (err) {
+          errorCount++;
+          pushBoundedError(errors, { code: 'INGEST_ERROR', message: err.message, sample: cand?.key });
         }
-      } catch (err) {
-        errorCount++;
-        errors.push({ code: 'INGEST_ERROR', message: err.message, sample: cand?.key });
+      }
+      if (!isPreParsed) {
+        candidates = null;
       }
     }
 
@@ -461,7 +536,7 @@ export async function runIngestionBatch(adapter, rawFeedData, options = {}) {
   } catch (err) {
     status = 'FAILED';
     errorCount++;
-    errors.push({ code: err.name || 'FATAL_ERROR', message: err.message, sample: null });
+    pushBoundedError(errors, { code: err.name || 'FATAL_ERROR', message: err.message, sample: null });
   }
 
   const completedAt = new Date();
@@ -590,39 +665,79 @@ export async function listFeedSources(customDb) {
 
 /**
  * Executes bulk threat ingestion divided into manageable batches of 250 records.
- * Supports unified logging, dry-run simulation, and partial-batch error containment.
+ * Supports arrays and iterables, unified logging, dry-run simulation, and partial-batch error containment.
  * 
  * @param {import('./adapters/base.adapter.mjs').BaseFeedAdapter} adapter
- * @param {Array<Record<string, any>>} candidates - Pre-parsed candidate array (e.g. up to 2500)
+ * @param {Array<Record<string, any>> | Iterable<Record<string, any>>} candidates - Pre-parsed candidates
  * @param {Object} [options]
  * @param {number} [options.batchSize=250]
  * @param {boolean} [options.dryRun=false]
+ * @param {boolean} [options.retainBatchSummaries=true]
  * @param {import('mongodb').Db} [options.customDb]
  * @returns {Promise<{ totalFetched: number, totalInserted: number, totalUpdated: number, totalSkipped: number, totalErrors: number, chunksCount: number, batchSummaries: Array<Record<string, any>>, dryRun: boolean, durationMs: number }>}
  */
 export async function runChunkedIngestion(adapter, candidates, options = {}) {
-  const list = Array.isArray(candidates) ? candidates : [];
+  const isArray = Array.isArray(candidates);
+  const isIterable = !isArray && candidates && typeof candidates[Symbol.iterator] === 'function';
   const batchSize = Math.max(1, Math.min(MAX_CHUNK_SIZE, Number.isInteger(options.batchSize) && options.batchSize > 0 ? options.batchSize : DEFAULT_CHUNK_SIZE));
   const startedAt = new Date();
   const isDryRun = Boolean(options.dryRun);
+  const retainBatchSummaries = options.retainBatchSummaries !== false;
 
-  let totalFetched = list.length;
+  let totalFetched = isArray ? candidates.length : 0;
   let totalInserted = 0;
   let totalUpdated = 0;
   let totalSkipped = 0;
   let totalErrors = 0;
+  let chunksCount = 0;
   const batchSummaries = [];
 
-  // Slice candidate array into chunks of batchSize (default 250)
-  for (let i = 0; i < list.length; i += batchSize) {
-    const chunk = list.slice(i, i + batchSize);
-    const summary = await runIngestionBatch(adapter, chunk, options);
-    batchSummaries.push(summary);
+  if (isArray) {
+    for (let i = 0; i < candidates.length; i += batchSize) {
+      let chunk = candidates.slice(i, i + batchSize);
+      const summary = await runIngestionBatch(adapter, chunk, options);
+      chunk = null;
+      chunksCount++;
+      if (retainBatchSummaries) batchSummaries.push(summary);
 
-    totalInserted += summary.insertedCount;
-    totalUpdated += summary.updatedCount;
-    totalSkipped += summary.skippedCount;
-    totalErrors += summary.errorCount;
+      totalInserted += summary.insertedCount;
+      totalUpdated += summary.updatedCount;
+      totalSkipped += summary.skippedCount;
+      totalErrors += summary.errorCount;
+
+      if (i + batchSize < candidates.length) {
+        await yieldToEventLoop();
+      }
+    }
+  } else if (isIterable) {
+    let chunk = [];
+    for (const item of candidates) {
+      chunk.push(item);
+      totalFetched++;
+      if (chunk.length >= batchSize) {
+        const summary = await runIngestionBatch(adapter, chunk, options);
+        chunk = [];
+        chunksCount++;
+        if (retainBatchSummaries) batchSummaries.push(summary);
+
+        totalInserted += summary.insertedCount;
+        totalUpdated += summary.updatedCount;
+        totalSkipped += summary.skippedCount;
+        totalErrors += summary.errorCount;
+        await yieldToEventLoop();
+      }
+    }
+    if (chunk.length > 0) {
+      const summary = await runIngestionBatch(adapter, chunk, options);
+      chunk = null;
+      chunksCount++;
+      if (retainBatchSummaries) batchSummaries.push(summary);
+
+      totalInserted += summary.insertedCount;
+      totalUpdated += summary.updatedCount;
+      totalSkipped += summary.skippedCount;
+      totalErrors += summary.errorCount;
+    }
   }
 
   const completedAt = new Date();
@@ -634,10 +749,250 @@ export async function runChunkedIngestion(adapter, candidates, options = {}) {
     totalUpdated,
     totalSkipped,
     totalErrors,
-    chunksCount: batchSummaries.length,
+    chunksCount,
     batchSummaries,
     dryRun: isDryRun,
     durationMs
   };
+}
+
+function* iterateRawJsonEntries(data) {
+  if (Array.isArray(data)) {
+    for (let i = 0; i < data.length; i++) yield data[i];
+    return;
+  }
+  if (!data || typeof data !== 'object') return;
+
+  if (Array.isArray(data.results)) {
+    for (let i = 0; i < data.results.length; i++) yield data.results[i];
+    return;
+  }
+  if (Array.isArray(data.urls)) {
+    for (let i = 0; i < data.urls.length; i++) yield data.urls[i];
+    return;
+  }
+  if (Array.isArray(data.data)) {
+    for (let i = 0; i < data.data.length; i++) yield data.data[i];
+    return;
+  }
+  if (data.query_status === undefined) {
+    for (const val of Object.values(data)) {
+      if (Array.isArray(val)) {
+        for (let i = 0; i < val.length; i++) yield val[i];
+      } else if (val && typeof val === 'object') {
+        yield val;
+      }
+    }
+  }
+}
+
+/**
+ * Memory-bounded streaming/chunked feed ingestion.
+ * Parses and ingests raw feed payloads in fixed-size batches (max 250 records)
+ * without materializing full intermediate line arrays or full candidate object arrays in heap.
+ *
+ * @param {import('./adapters/base.adapter.mjs').BaseFeedAdapter} adapter
+ * @param {any} rawPayload
+ * @param {Object} [options]
+ * @param {boolean} [options.isCommercialProduction=true]
+ * @param {import('mongodb').Db} [options.customDb]
+ * @param {boolean} [options.dryRun=false]
+ * @param {number} [options.batchSize=250]
+ * @param {number} [options.maxRecords=2500]
+ * @param {boolean} [options.isJson=false]
+ * @param {boolean} [options.isNetworkRanges=false]
+ * @returns {Promise<{ fetchedCount: number, insertedCount: number, updatedCount: number, skippedCount: number, errorCount: number, chunksCount: number }>}
+ */
+export async function runBoundedFeedIngestion(adapter, rawPayload, options = {}) {
+  const isCommercial = options.isCommercialProduction !== false;
+  adapter.checkLicensing(isCommercial);
+
+  const batchSize = Math.max(1, Math.min(MAX_CHUNK_SIZE, Number.isInteger(options.batchSize) && options.batchSize > 0 ? options.batchSize : DEFAULT_CHUNK_SIZE));
+  const maxRecords = Number.isInteger(options.maxRecords) && options.maxRecords > 0 ? options.maxRecords : Infinity;
+  const isDryRun = Boolean(options.dryRun);
+  const targetDb = options.customDb;
+
+  let fetchedCount = 0;
+  let insertedCount = 0;
+  let updatedCount = 0;
+  let skippedCount = 0;
+  let errorCount = 0;
+  let chunksCount = 0;
+  const seenKeys = new Set();
+
+  const ingestCandidateSlice = async (parsedCandidates) => {
+    if (!Array.isArray(parsedCandidates) || parsedCandidates.length === 0) return;
+
+    const deduped = [];
+    for (let i = 0; i < parsedCandidates.length; i++) {
+      const c = parsedCandidates[i];
+      if (!c || !c.key) continue;
+      const dedupeKey = `${c.type || 'URL'}:${c.key}`;
+      if (seenKeys.has(dedupeKey)) continue;
+      seenKeys.add(dedupeKey);
+      deduped.push(c);
+      if (fetchedCount + deduped.length >= maxRecords) break;
+    }
+
+    if (deduped.length === 0) return;
+    fetchedCount += deduped.length;
+
+    const summary = await runIngestionBatch(adapter, deduped, {
+      ...options,
+      customDb: targetDb,
+      dryRun: isDryRun
+    });
+    chunksCount++;
+    insertedCount += summary.insertedCount;
+    updatedCount += summary.updatedCount;
+    skippedCount += summary.skippedCount;
+    errorCount += summary.errorCount;
+  };
+
+  try {
+    // 1. Network CIDR ranges (e.g. Spamhaus DROP NDJSON / JSON / text)
+    if (options.isNetworkRanges) {
+      if (typeof rawPayload === 'string') {
+        let pos = 0;
+        const len = rawPayload.length;
+        let lineBuffer = [];
+        let processed = 0;
+
+        while (pos < len && processed < maxRecords) {
+          const nextNl = rawPayload.indexOf('\n', pos);
+          const end = nextNl === -1 ? len : nextNl;
+          const trimmed = rawPayload.slice(pos, end).trim();
+          pos = end + 1;
+
+          if (!trimmed || trimmed.startsWith(';') || trimmed.startsWith('#')) continue;
+          lineBuffer.push(trimmed);
+
+          if (lineBuffer.length >= batchSize || pos >= len) {
+            let chunkText = lineBuffer.join('\n');
+            lineBuffer = [];
+            let ranges = adapter.parseNetworkRanges(chunkText, { limit: Math.min(batchSize, maxRecords - processed) });
+            chunkText = null;
+            if (ranges.length > 0) {
+              processed += ranges.length;
+              fetchedCount += ranges.length;
+              const res = await ingestNetworkRanges(ranges, targetDb, { dryRun: isDryRun, batchSize });
+              ranges = null;
+              chunksCount++;
+              insertedCount += res.insertedCount || res.inserted || 0;
+              updatedCount += res.updatedCount || res.updated || 0;
+              skippedCount += res.skippedCount || 0;
+              errorCount += (res.errors || []).length;
+            }
+            if (pos < len && processed < maxRecords) await yieldToEventLoop();
+          }
+        }
+        if (lineBuffer.length > 0 && processed < maxRecords) {
+          let chunkText = lineBuffer.join('\n');
+          lineBuffer = [];
+          let ranges = adapter.parseNetworkRanges(chunkText, { limit: Math.min(batchSize, maxRecords - processed) });
+          chunkText = null;
+          if (ranges.length > 0) {
+            fetchedCount += ranges.length;
+            const res = await ingestNetworkRanges(ranges, targetDb, { dryRun: isDryRun, batchSize });
+            ranges = null;
+            chunksCount++;
+            insertedCount += res.insertedCount || res.inserted || 0;
+            updatedCount += res.updatedCount || res.updated || 0;
+            skippedCount += res.skippedCount || 0;
+            errorCount += (res.errors || []).length;
+          }
+        }
+      } else {
+        let ranges = adapter.parseNetworkRanges ? adapter.parseNetworkRanges(rawPayload, { limit: maxRecords }) : [];
+        for (let i = 0; i < ranges.length; i += batchSize) {
+          let slice = ranges.slice(i, i + batchSize);
+          fetchedCount += slice.length;
+          const res = await ingestNetworkRanges(slice, targetDb, { dryRun: isDryRun, batchSize });
+          slice = null;
+          chunksCount++;
+          insertedCount += res.insertedCount || res.inserted || 0;
+          updatedCount += res.updatedCount || res.updated || 0;
+          skippedCount += res.skippedCount || 0;
+          errorCount += (res.errors || []).length;
+          if (i + batchSize < ranges.length) await yieldToEventLoop();
+        }
+        ranges = null;
+      }
+      return { fetchedCount, insertedCount, updatedCount, skippedCount, errorCount, chunksCount };
+    }
+
+    // 2. Line-delimited text or CSV feeds (e.g. Phishing.Database, TweetFeed)
+    if (!options.isJson && typeof rawPayload === 'string') {
+      let pos = 0;
+      const len = rawPayload.length;
+      let lineBuffer = [];
+
+      while (pos < len && fetchedCount < maxRecords) {
+        const nextNl = rawPayload.indexOf('\n', pos);
+        const end = nextNl === -1 ? len : nextNl;
+        const trimmed = rawPayload.slice(pos, end).trim();
+        pos = end + 1;
+
+        if (!trimmed || trimmed.startsWith('#')) continue;
+        lineBuffer.push(trimmed);
+
+        if (lineBuffer.length >= batchSize || pos >= len) {
+          let chunkText = lineBuffer.join('\n');
+          lineBuffer = [];
+          let parsed = await adapter.parse(chunkText, { limit: batchSize });
+          chunkText = null;
+          await ingestCandidateSlice(parsed);
+          parsed = null;
+          if (pos < len && fetchedCount < maxRecords) await yieldToEventLoop();
+        }
+      }
+
+      if (lineBuffer.length > 0 && fetchedCount < maxRecords) {
+        let chunkText = lineBuffer.join('\n');
+        lineBuffer = [];
+        let parsed = await adapter.parse(chunkText, { limit: batchSize });
+        chunkText = null;
+        await ingestCandidateSlice(parsed);
+        parsed = null;
+      }
+
+      return { fetchedCount, insertedCount, updatedCount, skippedCount, errorCount, chunksCount };
+    }
+
+    // 3. JSON / Object / Array feeds (e.g. Phishunt, URLhaus, ThreatFox)
+    let data = typeof rawPayload === 'string' ? JSON.parse(rawPayload) : rawPayload;
+    rawPayload = null;
+    if (!data || typeof data !== 'object') {
+      return { fetchedCount: 0, insertedCount: 0, updatedCount: 0, skippedCount: 0, errorCount: 0, chunksCount: 0 };
+    }
+
+    let rawChunk = [];
+    for (const item of iterateRawJsonEntries(data)) {
+      if (fetchedCount >= maxRecords) break;
+      rawChunk.push(item);
+
+      if (rawChunk.length >= batchSize) {
+        const isPreParsed = Boolean(rawChunk[0]?.type && rawChunk[0]?.key && !rawChunk[0]?.url && !rawChunk[0]?.ioc);
+        let parsed = isPreParsed ? rawChunk : await adapter.parse(rawChunk, { limit: rawChunk.length });
+        rawChunk = [];
+        await ingestCandidateSlice(parsed);
+        parsed = null;
+        if (fetchedCount < maxRecords) await yieldToEventLoop();
+      }
+    }
+
+    if (rawChunk.length > 0 && fetchedCount < maxRecords) {
+      const isPreParsed = Boolean(rawChunk[0]?.type && rawChunk[0]?.key && !rawChunk[0]?.url && !rawChunk[0]?.ioc);
+      let parsed = isPreParsed ? rawChunk : await adapter.parse(rawChunk, { limit: rawChunk.length });
+      rawChunk = [];
+      await ingestCandidateSlice(parsed);
+      parsed = null;
+    }
+
+    data = null;
+    return { fetchedCount, insertedCount, updatedCount, skippedCount, errorCount, chunksCount };
+  } finally {
+    seenKeys.clear();
+  }
 }
 

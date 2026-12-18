@@ -7,6 +7,7 @@
 import { BaseFeedAdapter } from './base.adapter.mjs';
 import { normalizeThreatKey } from '../intelligence.service.mjs';
 import { THREAT_CATEGORIES } from '../../db/threat.schema.mjs';
+import { DEFAULT_MAX_SIZE_BYTES, cancelResponseBody, readResponseTextWithLimit } from '../feed-fetcher.service.mjs';
 
 export const TRUSTED_PHISHUNT_HOSTS = Object.freeze([
   'phishunt.io',
@@ -16,7 +17,7 @@ export const TRUSTED_PHISHUNT_HOSTS = Object.freeze([
 export const DEFAULT_PHISHUNT_FEED = 'https://phishunt.io/feed.json';
 export const PHISHUNT_DOMAINS_API = 'https://phishunt.io/api/v1/domains';
 export const DEFAULT_TIMEOUT_MS = 15000;
-export const MAX_RESPONSE_SIZE = 15 * 1024 * 1024; // 15 MB safeguard
+export const MAX_RESPONSE_SIZE = DEFAULT_MAX_SIZE_BYTES; // 8 MB safeguard
 
 export class PhishuntAdapter extends BaseFeedAdapter {
   constructor(options = {}) {
@@ -88,11 +89,27 @@ export class PhishuntAdapter extends BaseFeedAdapter {
       });
 
       if (!response || !response.ok) {
+        await cancelResponseBody(response);
         throw new Error(`Phishunt feed HTTP error: ${response ? response.status : 'Unknown'}`);
       }
 
-      const payload = await response.json();
-      return this.parse(payload, { limit: safeLimit });
+      const maxSizeBytes = Number(runtimeOptions.maxSizeBytes) > 0
+        ? Number(runtimeOptions.maxSizeBytes)
+        : MAX_RESPONSE_SIZE;
+      let payload;
+      if (response.body || typeof response.text === 'function') {
+        let { text } = await readResponseTextWithLimit(response, maxSizeBytes, { abortController: controller });
+        payload = JSON.parse(text);
+        text = null;
+      } else if (typeof response.json === 'function') {
+        payload = await response.json();
+      } else {
+        throw new Error('Phishunt response does not expose JSON payload.');
+      }
+
+      const parsed = this.parse(payload, { limit: safeLimit });
+      payload = null;
+      return parsed;
     } catch (err) {
       if (err.name === 'AbortError' || controller.signal?.aborted) {
         throw new Error(`Phishunt feed request timed out after ${timeoutMs}ms`);

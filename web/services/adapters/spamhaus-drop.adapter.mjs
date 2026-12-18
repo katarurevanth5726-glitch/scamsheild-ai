@@ -7,6 +7,7 @@
 
 import { BaseFeedAdapter } from './base.adapter.mjs';
 import { calculateCidrRange } from '../cidr-matcher.mjs';
+import { DEFAULT_MAX_SIZE_BYTES, cancelResponseBody, readResponseTextWithLimit } from '../feed-fetcher.service.mjs';
 
 export const TRUSTED_SPAMHAUS_HOSTS = Object.freeze([
   'www.spamhaus.org',
@@ -16,6 +17,7 @@ export const TRUSTED_SPAMHAUS_HOSTS = Object.freeze([
 export const DEFAULT_SPAMHAUS_DROP_V4 = 'https://www.spamhaus.org/drop/drop_v4.json';
 export const DEFAULT_SPAMHAUS_DROP_V6 = 'https://www.spamhaus.org/drop/drop_v6.json';
 export const DEFAULT_TIMEOUT_MS = 15000;
+export const DEFAULT_MAX_PARSE_RECORDS = 5000;
 
 export class SpamhausDropAdapter extends BaseFeedAdapter {
   constructor(options = {}) {
@@ -53,7 +55,7 @@ export class SpamhausDropAdapter extends BaseFeedAdapter {
 
   /**
    * Safely fetches live Spamhaus DROP feed entries.
-   * 
+   *
    * @param {number} [limit=100]
    * @param {Object} [runtimeOptions]
    * @returns {Promise<Array<Record<string, any>>>}
@@ -86,10 +88,16 @@ export class SpamhausDropAdapter extends BaseFeedAdapter {
       });
 
       if (!response || !response.ok) {
+        await cancelResponseBody(response);
         throw new Error(`Spamhaus DROP feed HTTP error: ${response ? response.status : 'Unknown'}`);
       }
 
-      const rawText = await response.text();
+      const maxSizeBytes = Number(runtimeOptions.maxSizeBytes) > 0
+        ? Number(runtimeOptions.maxSizeBytes)
+        : DEFAULT_MAX_SIZE_BYTES;
+      const { text: rawText } = await readResponseTextWithLimit(response, maxSizeBytes, {
+        abortController: controller
+      });
       return this.parse(rawText, { limit: safeLimit });
     } catch (err) {
       if (err.name === 'AbortError' || controller.signal?.aborted) {
@@ -102,87 +110,42 @@ export class SpamhausDropAdapter extends BaseFeedAdapter {
   }
 
   /**
-   * Parses raw Spamhaus DROP NDJSON or JSON lines into candidate threat records.
-   * 
-   * @param {string|Array<any>} rawData
+   * Internal single-pass parser supporting NDJSON, classic text lines, arrays, or single objects
+   * without allocating full intermediate line/row arrays.
+   *
+   * @param {string|Array<any>|Record<string, any>} rawData
    * @param {Object} [options]
-   * @param {number} [options.limit]
+   * @param {boolean} [asNetworkRange=false]
    * @returns {Array<Record<string, any>>}
    */
-  parse(rawData, options = {}) {
-    let rows = [];
-
-    if (Array.isArray(rawData)) {
-      rows = rawData;
-    } else if (typeof rawData === 'string') {
-      const lines = rawData.trim().split(/\r?\n/);
-      for (const line of lines) {
-        const trimmed = line.trim();
-        if (!trimmed || trimmed.startsWith(';') || trimmed.startsWith('#')) continue;
-        try {
-          const parsed = JSON.parse(trimmed);
-          rows.push(parsed);
-        } catch {
-          // Support classic text lines: <cidr> ; <sblid>
-          const textMatch = trimmed.match(/^([0-9a-fA-F:.\/]+)\s*;\s*([A-Za-z0-9_-]+)/);
-          if (textMatch) {
-            rows.push({
-              cidr: textMatch[1].trim(),
-              sblid: textMatch[2].trim()
-            });
-          }
-        }
-      }
-    } else if (typeof rawData === 'object' && rawData !== null) {
-      rows = [rawData];
-    }
-
-    const limit = options.limit ? Math.min(rows.length, options.limit) : rows.length;
-    const candidates = [];
+  _parseInternal(rawData, options = {}, asNetworkRange = false) {
+    const limit = Number(options.limit) > 0
+      ? Math.min(DEFAULT_MAX_PARSE_RECORDS, Math.floor(Number(options.limit)))
+      : DEFAULT_MAX_PARSE_RECORDS;
+    const results = [];
     const seenCidrs = new Set();
+    const now = asNetworkRange ? new Date() : null;
 
-    for (let i = 0; i < limit; i++) {
-      const item = rows[i];
-      if (!item || !item.cidr || typeof item.cidr !== 'string') continue;
+    const processEntry = (item) => {
+      if (results.length >= limit) return false;
+      if (!item || !item.cidr || typeof item.cidr !== 'string') return true;
 
       const cidr = item.cidr.trim();
-      // Basic CIDR validation (IPv4 or IPv6 with prefix)
-      if (!cidr.includes('/')) continue;
-
-      if (seenCidrs.has(cidr)) continue;
-      seenCidrs.add(cidr);
-
-      const sblid = item.sblid ? String(item.sblid).trim() : 'SBL_UNKNOWN';
-      const rir = item.rir ? String(item.rir).trim().toUpperCase() : 'UNKNOWN';
+      if (!cidr.includes('/') || seenCidrs.has(cidr)) return true;
 
       let range = null;
       try {
         range = calculateCidrRange(cidr);
       } catch {
-        continue;
+        return true;
       }
 
-      // Phase 3.1 & Phase 4 CIDR Support:
-      // In Phase 4, CIDR matching is performed via CidrIndex & network_ranges collection.
-      // Stores computed numerical ranges for microsecond LPM queries.
-      candidates.push({
-        type: 'URL',
-        key: range.cidr,
-        riskScore: 4,
-        riskLevel: 'HIGH_RISK',
-        category: 'MALICIOUS_CIDR',
-        title: `Spamhaus DROP Malicious CIDR (${range.cidr})`,
-        description: `Stolen, hijacked or cybercrime-controlled network range. Direct advisory from Spamhaus DROP list (${sblid}, RIR: ${rir}).`,
-        source: 'spamhaus_drop',
-        sourceId: 'spamhaus_drop',
-        sourceRef: sblid,
-        verified: false,
-        verificationStatus: 'UNVERIFIED',
-        confidence: 0.85,
-        status: 'ACTIVE',
-        isEphemeral: true,
-        tags: ['spamhaus', 'drop', 'malicious_cidr', rir.toLowerCase()].filter(Boolean),
-        metadata: {
+      seenCidrs.add(cidr);
+      const sblid = item.sblid ? String(item.sblid).trim() : 'SBL_UNKNOWN';
+      const rir = item.rir ? String(item.rir).trim().toUpperCase() : 'UNKNOWN';
+
+      if (asNetworkRange) {
+        results.push({
           cidr: range.cidr,
           version: range.version,
           prefix: range.prefix,
@@ -190,55 +153,124 @@ export class SpamhausDropAdapter extends BaseFeedAdapter {
           endHex: range.endHex,
           startIp: range.startIp,
           endIp: range.endIp,
-          sblid,
+          sourceId: 'spamhaus_drop',
+          sourceName: 'Spamhaus DROP',
+          sblId: sblid,
           rir,
-          attribution: 'Copyright (c) The Spamhaus Project'
+          confidence: 0.85,
+          riskScore: 4,
+          riskLevel: 'HIGH_RISK',
+          category: 'MALICIOUS_CIDR',
+          active: true,
+          attribution: 'Copyright (c) The Spamhaus Project',
+          sources: [
+            {
+              source: 'spamhaus_drop',
+              sourceRef: sblid,
+              confidence: 0.85,
+              lastSeen: now
+            }
+          ],
+          createdAt: now,
+          updatedAt: now
+        });
+      } else {
+        results.push({
+          type: 'URL',
+          key: range.cidr,
+          riskScore: 4,
+          riskLevel: 'HIGH_RISK',
+          category: 'MALICIOUS_CIDR',
+          title: `Spamhaus DROP Malicious CIDR (${range.cidr})`,
+          description: `Stolen, hijacked or cybercrime-controlled network range. Direct advisory from Spamhaus DROP list (${sblid}, RIR: ${rir}).`,
+          source: 'spamhaus_drop',
+          sourceId: 'spamhaus_drop',
+          sourceRef: sblid,
+          verified: false,
+          verificationStatus: 'UNVERIFIED',
+          confidence: 0.85,
+          status: 'ACTIVE',
+          isEphemeral: true,
+          tags: ['spamhaus', 'drop', 'malicious_cidr', rir.toLowerCase()].filter(Boolean),
+          metadata: {
+            cidr: range.cidr,
+            version: range.version,
+            prefix: range.prefix,
+            startHex: range.startHex,
+            endHex: range.endHex,
+            startIp: range.startIp,
+            endIp: range.endIp,
+            sblid,
+            rir,
+            attribution: 'Copyright (c) The Spamhaus Project'
+          }
+        });
+      }
+
+      return results.length < limit;
+    };
+
+    if (Array.isArray(rawData)) {
+      for (let i = 0; i < rawData.length; i++) {
+        if (!processEntry(rawData[i])) break;
+      }
+    } else if (typeof rawData === 'string') {
+      let pos = 0;
+      const len = rawData.length;
+      while (pos < len && results.length < limit) {
+        const nextNl = rawData.indexOf('\n', pos);
+        const end = nextNl === -1 ? len : nextNl;
+        const trimmed = rawData.slice(pos, end).trim();
+        pos = end + 1;
+
+        if (!trimmed || trimmed.startsWith(';') || trimmed.startsWith('#')) continue;
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (Array.isArray(parsed)) {
+            for (const entry of parsed) {
+              if (!processEntry(entry)) break;
+            }
+          } else {
+            processEntry(parsed);
+          }
+        } catch {
+          const textMatch = trimmed.match(/^([0-9a-fA-F:.\/]+)\s*;\s*([A-Za-z0-9_-]+)/);
+          if (textMatch) {
+            processEntry({
+              cidr: textMatch[1].trim(),
+              sblid: textMatch[2].trim()
+            });
+          }
         }
-      });
+      }
+    } else if (typeof rawData === 'object' && rawData !== null) {
+      processEntry(rawData);
     }
 
-    return candidates;
+    seenCidrs.clear();
+    return results;
   }
 
   /**
-   * Parses raw Spamhaus DROP payload into dedicated network_ranges documents.
+   * Parses raw Spamhaus DROP NDJSON or JSON lines into candidate threat records.
+   *
+   * @param {string|Array<any>} rawData
+   * @param {Object} [options]
+   * @param {number} [options.limit]
+   * @returns {Array<Record<string, any>>}
+   */
+  parse(rawData, options = {}) {
+    return this._parseInternal(rawData, options, false);
+  }
+
+  /**
+   * Parses raw Spamhaus DROP payload directly into dedicated network_ranges documents.
    * @param {string|Array<any>} rawData
    * @param {Object} [options]
    * @returns {Array<Record<string, any>>}
    */
   parseNetworkRanges(rawData, options = {}) {
-    const threatCandidates = this.parse(rawData, options);
-    const now = new Date();
-
-    return threatCandidates.map(c => ({
-      cidr: c.metadata.cidr,
-      version: c.metadata.version,
-      prefix: c.metadata.prefix,
-      startHex: c.metadata.startHex,
-      endHex: c.metadata.endHex,
-      startIp: c.metadata.startIp,
-      endIp: c.metadata.endIp,
-      sourceId: 'spamhaus_drop',
-      sourceName: 'Spamhaus DROP',
-      sblId: c.metadata.sblid,
-      rir: c.metadata.rir,
-      confidence: c.confidence,
-      riskScore: c.riskScore,
-      riskLevel: c.riskLevel,
-      category: c.category,
-      active: true,
-      attribution: 'Copyright (c) The Spamhaus Project',
-      sources: [
-        {
-          source: 'spamhaus_drop',
-          sourceRef: c.metadata.sblid,
-          confidence: c.confidence,
-          lastSeen: now
-        }
-      ],
-      createdAt: now,
-      updatedAt: now
-    }));
+    return this._parseInternal(rawData, options, true);
   }
 }
 

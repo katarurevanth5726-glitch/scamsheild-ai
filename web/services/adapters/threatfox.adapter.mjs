@@ -10,6 +10,7 @@
 import { BaseFeedAdapter } from './base.adapter.mjs';
 import { normalizeIndicator, INDICATOR_TYPES } from '../indicator-normalizer.mjs';
 import { THREAT_CATEGORIES } from '../../db/threat.schema.mjs';
+import { DEFAULT_MAX_SIZE_BYTES, cancelResponseBody, readResponseTextWithLimit } from '../feed-fetcher.service.mjs';
 
 export const TRUSTED_THREATFOX_HOSTS = Object.freeze([
   'threatfox-api.abuse.ch',
@@ -129,11 +130,27 @@ export class ThreatFoxAdapter extends BaseFeedAdapter {
       });
 
       if (!response || !response.ok) {
+        await cancelResponseBody(response);
         throw new Error(`ThreatFox feed HTTP error: ${response ? response.status : 'Unknown'}`);
       }
 
-      const payload = await response.json();
-      return this.parse(payload, { limit: safeLimit });
+      const maxSizeBytes = Number(runtimeOptions.maxSizeBytes) > 0
+        ? Number(runtimeOptions.maxSizeBytes)
+        : DEFAULT_MAX_SIZE_BYTES;
+      let payload;
+      if (response.body || typeof response.text === 'function') {
+        let { text } = await readResponseTextWithLimit(response, maxSizeBytes, { abortController: controller });
+        payload = JSON.parse(text);
+        text = null;
+      } else if (typeof response.json === 'function') {
+        payload = await response.json();
+      } else {
+        throw new Error('ThreatFox response does not expose JSON payload.');
+      }
+
+      const parsed = this.parse(payload, { limit: safeLimit });
+      payload = null;
+      return parsed;
     } catch (err) {
       if (err.name === 'AbortError' || controller.signal?.aborted) {
         throw new Error(`ThreatFox feed request timed out after ${timeoutMs}ms`);
@@ -157,18 +174,17 @@ export class ThreatFoxAdapter extends BaseFeedAdapter {
       return [];
     }
 
-    const items = Array.isArray(rawData) ? rawData : (Array.isArray(rawData.data) ? rawData.data : []);
     const limit = Math.max(1, Math.min(MAX_IOC_LIMIT, Number(options.limit) || 100));
     const candidates = [];
     const now = new Date();
 
-    for (const item of items) {
-      if (candidates.length >= limit) break;
-      if (!item || typeof item !== 'object') continue;
+    const processItem = (item) => {
+      if (candidates.length >= limit) return false;
+      if (!item || typeof item !== 'object') return true;
 
       const rawIoc = String(item.ioc || '').trim();
       const iocType = String(item.ioc_type || '').toLowerCase().trim();
-      if (!rawIoc) continue;
+      if (!rawIoc) return true;
 
       let normalized;
       let routedType = 'URL';
@@ -191,7 +207,7 @@ export class ThreatFoxAdapter extends BaseFeedAdapter {
       }
 
       if (!normalized || !normalized.valid || !normalized.key) {
-        continue;
+        return true;
       }
 
       const confidenceLevel = Number(item.confidence_level);
@@ -243,6 +259,30 @@ export class ThreatFoxAdapter extends BaseFeedAdapter {
           iocType
         }
       });
+
+      return candidates.length < limit;
+    };
+
+    if (Array.isArray(rawData)) {
+      for (let i = 0; i < rawData.length; i++) {
+        if (!processItem(rawData[i])) break;
+      }
+    } else if (Array.isArray(rawData.data)) {
+      for (let i = 0; i < rawData.data.length; i++) {
+        if (!processItem(rawData.data[i])) break;
+      }
+    } else if (rawData.query_status === undefined && rawData.data === undefined) {
+      // Support ThreatFox export JSON keyed by IOC ID: { "12345": [ { ... } ] }
+      for (const val of Object.values(rawData)) {
+        if (candidates.length >= limit) break;
+        if (Array.isArray(val)) {
+          for (let j = 0; j < val.length; j++) {
+            if (!processItem(val[j])) break;
+          }
+        } else if (val && typeof val === 'object') {
+          processItem(val);
+        }
+      }
     }
 
     return candidates;

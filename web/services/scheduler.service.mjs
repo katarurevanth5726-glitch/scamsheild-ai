@@ -28,14 +28,17 @@ import {
 } from './adapters/index.mjs';
 import {
   runChunkedIngestion,
+  runBoundedFeedIngestion,
   ingestNetworkRanges,
-  generateBatchId
+  generateBatchId,
+  DEFAULT_CHUNK_SIZE
 } from './ingestion.service.mjs';
 import {
   fetchFeedWithCache,
   fetchWithRetry,
   sanitizeEndpointUrl,
-  FetchError
+  FetchError,
+  DEFAULT_MAX_SIZE_BYTES
 } from './feed-fetcher.service.mjs';
 import {
   acquireLock,
@@ -56,6 +59,8 @@ export const DEFAULT_SOURCE_SCHEDULES = Object.freeze({
     adapterClass: PhishuntAdapter,
     feedUrl: 'https://phishunt.io/feed.json',
     expectedContentType: 'application/json',
+    maxSizeBytes: DEFAULT_MAX_SIZE_BYTES,
+    maxRecords: 2500,
     requiresApiKey: false,
     commercialAllowed: true,
     active: true
@@ -67,6 +72,9 @@ export const DEFAULT_SOURCE_SCHEDULES = Object.freeze({
     adapterClass: PhishingDatabaseAdapter,
     feedUrl: 'https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.txt',
     expectedContentType: 'text/plain',
+    maxSizeBytes: 4 * 1024 * 1024, // 4MB cap for Render Free
+    maxLines: 5000,
+    maxRecords: 2500,
     requiresApiKey: false,
     commercialAllowed: true,
     active: true
@@ -78,6 +86,9 @@ export const DEFAULT_SOURCE_SCHEDULES = Object.freeze({
     adapterClass: TweetFeedAdapter,
     feedUrl: 'https://raw.githubusercontent.com/0xDanielLopez/TweetFeed/master/today.csv',
     expectedContentType: 'text/',
+    maxSizeBytes: 4 * 1024 * 1024,
+    maxLines: 5000,
+    maxRecords: 2500,
     requiresApiKey: false,
     commercialAllowed: true,
     active: true
@@ -89,6 +100,8 @@ export const DEFAULT_SOURCE_SCHEDULES = Object.freeze({
     adapterClass: UrlhausAdapter,
     feedUrl: 'https://urlhaus.abuse.ch/downloads/json_recent/',
     expectedContentType: 'application/json',
+    maxSizeBytes: DEFAULT_MAX_SIZE_BYTES,
+    maxRecords: 2500,
     requiresApiKey: false,
     commercialAllowed: true,
     active: true
@@ -100,6 +113,8 @@ export const DEFAULT_SOURCE_SCHEDULES = Object.freeze({
     adapterClass: ThreatFoxAdapter,
     feedUrl: 'https://threatfox.abuse.ch/export/json/recent/',
     expectedContentType: 'application/json',
+    maxSizeBytes: DEFAULT_MAX_SIZE_BYTES,
+    maxRecords: 2500,
     requiresApiKey: false,
     commercialAllowed: true,
     active: true
@@ -111,19 +126,23 @@ export const DEFAULT_SOURCE_SCHEDULES = Object.freeze({
     adapterClass: SpamhausDropAdapter,
     feedUrl: 'https://www.spamhaus.org/drop/drop_v4.json',
     expectedContentType: 'json',
+    maxSizeBytes: 4 * 1024 * 1024,
+    maxRecords: 2500,
     requiresApiKey: false,
     commercialAllowed: true,
     active: true
   }
 });
 
-// Maximum concurrent ingestion workers
-export const MAX_CONCURRENT_FEED_JOBS = 2;
+// Maximum concurrent ingestion workers (1 at a time on Render Free to prevent heap spikes)
+export const MAX_CONCURRENT_FEED_JOBS = 1;
 
 // Active state of the scheduler service
 let isRunning = false;
+let isTickInProgress = false;
 let schedulerIntervalTimer = null;
 const activeTimers = new Map();
+const activeLockEntries = new Map();
 let activeRunningJobCount = 0;
 
 /**
@@ -132,6 +151,27 @@ let activeRunningJobCount = 0;
  */
 export function isSchedulerRunning() {
   return isRunning;
+}
+
+/**
+ * Returns whether a scheduler tick is currently executing.
+ * @returns {boolean}
+ */
+export function isTickRunning() {
+  return isTickInProgress;
+}
+
+/**
+ * Returns live scheduler runtime state for diagnostics and testing.
+ */
+export function getSchedulerRuntimeState() {
+  return {
+    isRunning,
+    isTickInProgress,
+    activeRunningJobCount,
+    activeTimerCount: activeTimers.size,
+    activeLockCount: activeLockEntries.size
+  };
 }
 
 /**
@@ -321,15 +361,11 @@ export async function executeScheduledSync(sourceId, options = {}) {
     };
   }
 
-  // 1. Acquire distributed lock to guarantee single-worker execution across instances
-  const lockKey = `feed:${cleanId}`;
-  const lock = await acquireLock(lockKey, {
-    instanceId: CURRENT_INSTANCE_ID,
-    ttlMs: 5 * 60 * 1000,
-    customDb: targetDb
-  });
+  const maxConcurrent = Number.isInteger(options.maxConcurrentJobs) && options.maxConcurrentJobs > 0
+    ? Math.min(MAX_CONCURRENT_FEED_JOBS, options.maxConcurrentJobs)
+    : MAX_CONCURRENT_FEED_JOBS;
 
-  if (!lock.acquired && !options.force) {
+  if (activeRunningJobCount >= maxConcurrent) {
     return {
       success: false,
       sourceId: cleanId,
@@ -340,321 +376,371 @@ export async function executeScheduledSync(sourceId, options = {}) {
       updatedCount: 0,
       skippedCount: 0,
       durationMs: 0,
-      error: `Job skipped: Lock currently held by another worker instance (${lock.reason})`
+      error: `Job skipped: Maximum concurrent feed jobs (${maxConcurrent}) already active.`
     };
   }
 
-  // Lock heartbeat timer
-  let heartbeatTimer = null;
-  heartbeatTimer = setInterval(async () => {
-    try {
-      await renewLock(lockKey, { instanceId: CURRENT_INSTANCE_ID, ttlMs: 5 * 60 * 1000, customDb: targetDb });
-    } catch {}
-  }, 30 * 1000);
-
-  const sourcesCol = getFeedSourcesCollection(targetDb);
-  const logsCol = getIngestionLogsCollection(targetDb);
-  const adapter = new config.adapterClass();
-
-  let fetchedCount = 0;
-  let insertedCount = 0;
-  let updatedCount = 0;
-  let skippedCount = 0;
-  let errorCount = 0;
-  let syncStatus = 'SUCCESS';
-  let syncError = null;
-  let etag = null;
-  let lastModified = null;
-  let downloadSize = 0;
-  let httpStatus = 200;
-
+  activeRunningJobCount++;
   try {
-    // 2. Read stored ETag & Last-Modified from feed_sources for incremental synchronization
-    let storedEtag = null;
-    let storedLastModified = null;
+    // 1. Acquire distributed lock to guarantee single-worker execution across instances
+    const lockKey = `feed:${cleanId}`;
+    const lock = await acquireLock(lockKey, {
+      instanceId: CURRENT_INSTANCE_ID,
+      ttlMs: 5 * 60 * 1000,
+      customDb: targetDb
+    });
+
+    if (!lock.acquired && !options.force) {
+      return {
+        success: false,
+        sourceId: cleanId,
+        batchId,
+        status: 'SKIPPED',
+        fetchedCount: 0,
+        insertedCount: 0,
+        updatedCount: 0,
+        skippedCount: 0,
+        durationMs: 0,
+        error: `Job skipped: Lock currently held by another worker instance (${lock.reason})`
+      };
+    }
+
+    const timerKey = `${lockKey}:${batchId}`;
+    activeLockEntries.set(timerKey, { lockKey, customDb: targetDb });
+
+    // Lock heartbeat timer (tracked in activeTimers and guarded against overlapping renewals)
+    let heartbeatTimer = null;
+    let isRenewingLock = false;
+    heartbeatTimer = setInterval(async () => {
+      if (isRenewingLock) return;
+      isRenewingLock = true;
+      try {
+        await renewLock(lockKey, { instanceId: CURRENT_INSTANCE_ID, ttlMs: 5 * 60 * 1000, customDb: targetDb });
+      } catch {
+        // Ignored
+      } finally {
+        isRenewingLock = false;
+      }
+    }, 30 * 1000);
+    heartbeatTimer.unref?.();
+    activeTimers.set(timerKey, heartbeatTimer);
+
+    const sourcesCol = getFeedSourcesCollection(targetDb);
+    const logsCol = getIngestionLogsCollection(targetDb);
+    const adapter = new config.adapterClass();
+
+    let fetchedCount = 0;
+    let insertedCount = 0;
+    let updatedCount = 0;
+    let skippedCount = 0;
+    let errorCount = 0;
+    let syncStatus = 'SUCCESS';
+    let syncError = null;
+    let etag = null;
+    let lastModified = null;
+    let downloadSize = 0;
+    let httpStatus = 200;
+    let sourceUpdated = false;
     let intervalMinutes = config.intervalMinutes;
 
-    if (sourcesCol) {
-      const sourceDoc = await sourcesCol.findOne({ sourceId: cleanId });
-      if (sourceDoc) {
-        if (!sourceDoc.active && !options.force) {
-          syncStatus = 'SKIPPED';
+    try {
+      // 2. Read stored ETag & Last-Modified from feed_sources for incremental synchronization
+      let storedEtag = null;
+      let storedLastModified = null;
+
+      if (sourcesCol) {
+        const sourceDoc = await sourcesCol.findOne({ sourceId: cleanId });
+        if (sourceDoc) {
+          if (!sourceDoc.active && !options.force) {
+            syncStatus = 'SKIPPED';
+            return {
+              success: true,
+              sourceId: cleanId,
+              batchId,
+              status: 'SKIPPED',
+              fetchedCount: 0,
+              insertedCount: 0,
+              updatedCount: 0,
+              skippedCount: 0,
+              durationMs: 0,
+              error: 'Feed is disabled in scheduler.'
+            };
+          }
+          storedEtag = sourceDoc.metadata?.etag || null;
+          storedLastModified = sourceDoc.metadata?.lastModified || null;
+          if (Number(sourceDoc.scheduleIntervalMinutes) > 0) {
+            intervalMinutes = sourceDoc.scheduleIntervalMinutes;
+          }
+        }
+      }
+
+      // 3. Record attempt timestamp
+      if (sourcesCol && !isDryRun) {
+        await sourcesCol.updateOne(
+          { sourceId: cleanId },
+          { $set: { lastAttemptedAt: startedAt, updatedAt: startedAt } }
+        );
+      }
+
+      // 4. Fetch raw feed data (or use provided test payload)
+      let rawPayload = options.customPayload;
+      if (rawPayload === undefined) {
+        let fetchResult = await fetchWithRetry(
+          config.feedUrl,
+          {
+            etag: storedEtag,
+            lastModified: storedLastModified,
+            expectedContentType: config.expectedContentType,
+            maxSizeBytes: options.maxSizeBytes ?? config.maxSizeBytes,
+            maxLines: options.maxLines ?? config.maxLines,
+            customFetch: options.customFetch
+          },
+          { maxRetries: 2, baseDelayMs: 200 }
+        );
+
+        httpStatus = fetchResult.status;
+        etag = fetchResult.etag;
+        lastModified = fetchResult.lastModified;
+        downloadSize = fetchResult.downloadSize;
+
+        // Handle HTTP 304 Not Modified
+        if (fetchResult.notModified) {
+          fetchResult = null;
+          syncStatus = 'NOT_MODIFIED';
+          const completedAt = new Date();
+          const durationMs = completedAt.getTime() - startedAt.getTime();
+          const nextRunAt = new Date(completedAt.getTime() + (intervalMinutes * 60 * 1000));
+
+          if (sourcesCol && !isDryRun) {
+            await sourcesCol.updateOne(
+              { sourceId: cleanId },
+              {
+                $set: {
+                  lastSuccessfulFetch: completedAt,
+                  lastSuccessfulSync: completedAt,
+                  nextRunAt,
+                  consecutiveFailures: 0,
+                  lastHttpStatus: 304,
+                  fetchDurationMs: durationMs,
+                  lastError: null,
+                  freshnessStatus: 'FRESH',
+                  updatedAt: completedAt
+                }
+              }
+            );
+            sourceUpdated = true;
+          }
+
           return {
             success: true,
             sourceId: cleanId,
             batchId,
-            status: 'SKIPPED',
+            status: 'NOT_MODIFIED',
             fetchedCount: 0,
             insertedCount: 0,
             updatedCount: 0,
             skippedCount: 0,
-            durationMs: 0,
-            error: 'Feed is disabled in scheduler.'
+            durationMs,
+            etag: storedEtag
           };
         }
-        storedEtag = sourceDoc.metadata?.etag || null;
-        storedLastModified = sourceDoc.metadata?.lastModified || null;
-        if (Number(sourceDoc.scheduleIntervalMinutes) > 0) {
-          intervalMinutes = sourceDoc.scheduleIntervalMinutes;
-        }
-      }
-    }
 
-    // 3. Record attempt timestamp
-    if (sourcesCol && !isDryRun) {
-      await sourcesCol.updateOne(
-        { sourceId: cleanId },
-        { $set: { lastAttemptedAt: startedAt, updatedAt: startedAt } }
-      );
-    }
-
-    // 4. Fetch raw feed data (or use provided test payload)
-    let rawPayload = options.customPayload;
-    if (rawPayload === undefined) {
-      const fetchResult = await fetchWithRetry(
-        config.feedUrl,
-        {
-          etag: storedEtag,
-          lastModified: storedLastModified,
-          expectedContentType: config.expectedContentType,
-          customFetch: options.customFetch
-        },
-        { maxRetries: 2, baseDelayMs: 200 }
-      );
-
-      httpStatus = fetchResult.status;
-      etag = fetchResult.etag;
-      lastModified = fetchResult.lastModified;
-      downloadSize = fetchResult.downloadSize;
-
-      // Handle HTTP 304 Not Modified
-      if (fetchResult.notModified) {
-        syncStatus = 'NOT_MODIFIED';
-        const completedAt = new Date();
-        const durationMs = completedAt.getTime() - startedAt.getTime();
-        const nextRunAt = new Date(completedAt.getTime() + (intervalMinutes * 60 * 1000));
-
-        if (sourcesCol && !isDryRun) {
-          await sourcesCol.updateOne(
-            { sourceId: cleanId },
-            {
-              $set: {
-                lastSuccessfulFetch: completedAt,
-                lastSuccessfulSync: completedAt,
-                nextRunAt,
-                consecutiveFailures: 0,
-                lastHttpStatus: 304,
-                fetchDurationMs: durationMs,
-                lastError: null,
-                freshnessStatus: 'FRESH',
-                updatedAt: completedAt
-              }
-            }
-          );
-        }
-
-        return {
-          success: true,
-          sourceId: cleanId,
-          batchId,
-          status: 'NOT_MODIFIED',
-          fetchedCount: 0,
-          insertedCount: 0,
-          updatedCount: 0,
-          skippedCount: 0,
-          durationMs,
-          etag: storedEtag
-        };
+        rawPayload = fetchResult.data;
+        fetchResult.data = null;
+        fetchResult = null;
       }
 
-      rawPayload = fetchResult.data;
-    }
+      // 5. Memory-bounded batch parsing & ingestion (max 250 records in heap per chunk)
+      const isNetworkRanges = cleanId === 'spamhaus_drop';
+      const isJson = !isNetworkRanges && config.expectedContentType.includes('json');
 
-    // Parse JSON string if payload is string and expected content is JSON
-    let parsedData = rawPayload;
-    if (typeof rawPayload === 'string' && config.expectedContentType.includes('json')) {
-      parsedData = JSON.parse(rawPayload);
-    }
-
-    // 5. Ingestion based on source type
-    if (cleanId === 'spamhaus_drop') {
-      // Spamhaus DROP network ranges ingestion
-      const networkRanges = adapter.parseNetworkRanges
-        ? adapter.parseNetworkRanges(parsedData)
-        : [];
-
-      fetchedCount = networkRanges.length;
-      const ingestRes = await ingestNetworkRanges(networkRanges, targetDb, { dryRun: isDryRun });
-      insertedCount = ingestRes.insertedCount || ingestRes.inserted || 0;
-      updatedCount = ingestRes.updatedCount || ingestRes.updated || 0;
-      skippedCount = ingestRes.skippedCount || 0;
-      errorCount = (ingestRes.errors || []).length;
-    } else {
-      // Standard indicator feed ingestion (chunked into 250)
-      const candidates = adapter.parse(parsedData);
-      fetchedCount = candidates.length;
-
-      const chunkRes = await runChunkedIngestion(adapter, candidates, {
-        dryRun: isDryRun,
+      const ingestRes = await runBoundedFeedIngestion(adapter, rawPayload, {
+        isCommercialProduction: true,
         customDb: targetDb,
-        batchSize: 250
+        dryRun: isDryRun,
+        batchSize: DEFAULT_CHUNK_SIZE,
+        maxRecords: options.maxRecords ?? config.maxRecords,
+        isJson,
+        isNetworkRanges
       });
+      rawPayload = null;
 
-      insertedCount = chunkRes.totalInserted;
-      updatedCount = chunkRes.totalUpdated;
-      skippedCount = chunkRes.totalSkipped;
-      errorCount = chunkRes.totalErrors;
-    }
+      fetchedCount = ingestRes.fetchedCount;
+      insertedCount = ingestRes.insertedCount;
+      updatedCount = ingestRes.updatedCount;
+      skippedCount = ingestRes.skippedCount;
+      errorCount = ingestRes.errorCount;
 
-    syncStatus = errorCount > 0 ? (insertedCount > 0 || updatedCount > 0 ? 'PARTIAL' : 'FAILED') : 'SUCCESS';
-  } catch (err) {
-    syncStatus = 'FAILED';
-    syncError = err.message || 'Unknown synchronization error';
-    errorCount++;
-  } finally {
-    // Stop heartbeat & release distributed lock
-    if (heartbeatTimer) clearInterval(heartbeatTimer);
-    try {
-      await releaseLock(lockKey, { instanceId: CURRENT_INSTANCE_ID, customDb: targetDb });
-    } catch {}
+      syncStatus = errorCount > 0 ? (insertedCount > 0 || updatedCount > 0 ? 'PARTIAL' : 'FAILED') : 'SUCCESS';
+    } catch (err) {
+      syncStatus = 'FAILED';
+      syncError = err.message || 'Unknown synchronization error';
+      errorCount++;
+    } finally {
+      // Stop heartbeat, untrack timer, & release distributed lock
+      if (heartbeatTimer) {
+        clearInterval(heartbeatTimer);
+        heartbeatTimer = null;
+      }
+      activeTimers.delete(timerKey);
+      activeLockEntries.delete(timerKey);
 
-    const completedAt = new Date();
-    const durationMs = completedAt.getTime() - startedAt.getTime();
-    const isSuccess = syncStatus === 'SUCCESS' || syncStatus === 'PARTIAL' || syncStatus === 'NOT_MODIFIED';
-
-    // 6. Update feed_sources health & metrics
-    if (sourcesCol && !isDryRun) {
       try {
-        const intervalMinutes = config.intervalMinutes;
-        const nextRunAt = new Date(completedAt.getTime() + (intervalMinutes * 60 * 1000));
-        const freshnessStatus = evaluateFeedFreshness(
-          isSuccess ? completedAt : null,
-          intervalMinutes,
-          completedAt
-        );
-
-        const updateSet = {
-          lastHttpStatus: httpStatus,
-          fetchDurationMs: durationMs,
-          downloadSizeBytes: downloadSize,
-          nextRunAt,
-          updatedAt: completedAt
-        };
-
-        if (isSuccess) {
-          updateSet.lastSuccessfulFetch = completedAt;
-          updateSet.lastSuccessfulSync = completedAt;
-          updateSet.consecutiveFailures = 0;
-          updateSet.lastError = null;
-          updateSet.freshnessStatus = freshnessStatus;
-          if (etag) updateSet['metadata.etag'] = etag;
-          if (lastModified) updateSet['metadata.lastModified'] = lastModified;
-        } else {
-          updateSet.lastError = syncError ? sanitizeEndpointUrl(syncError).slice(0, 300) : 'Sync failed';
-        }
-
-        const updateOp = { $set: updateSet };
-        if (!isSuccess) {
-          updateOp.$inc = { consecutiveFailures: 1 };
-        } else if (insertedCount > 0 || updatedCount > 0) {
-          updateOp.$inc = { totalRecordsIngested: insertedCount + updatedCount };
-        }
-
-        await sourcesCol.updateOne({ sourceId: cleanId }, updateOp);
+        await releaseLock(lockKey, { instanceId: CURRENT_INSTANCE_ID, customDb: targetDb });
       } catch {}
-    }
 
-    // 7. Audit log in ingestion_logs
-    if (logsCol && !isDryRun && syncStatus !== 'SKIPPED') {
-      try {
-        await logsCol.insertOne({
-          batchId,
-          sourceId: cleanId,
-          startedAt,
-          completedAt,
-          durationMs,
-          status: syncStatus,
-          fetchedCount,
-          insertedCount,
-          updatedCount,
-          skippedCount,
-          errorCount,
-          errors: syncError ? [{ code: 'SYNC_ERROR', message: syncError.slice(0, 300) }] : [],
-          metadata: {
-            httpStatus,
+      const completedAt = new Date();
+      const durationMs = completedAt.getTime() - startedAt.getTime();
+      const isSuccess = syncStatus === 'SUCCESS' || syncStatus === 'PARTIAL' || syncStatus === 'NOT_MODIFIED';
+
+      // 6. Update feed_sources health & metrics (skip for SKIPPED or already-updated NOT_MODIFIED)
+      if (sourcesCol && !isDryRun && !sourceUpdated && syncStatus !== 'SKIPPED') {
+        try {
+          const nextRunAt = new Date(completedAt.getTime() + (intervalMinutes * 60 * 1000));
+          const freshnessStatus = evaluateFeedFreshness(
+            isSuccess ? completedAt : null,
+            intervalMinutes,
+            completedAt
+          );
+
+          const updateSet = {
+            lastHttpStatus: httpStatus,
+            fetchDurationMs: durationMs,
             downloadSizeBytes: downloadSize,
-            etag,
-            instanceId: CURRENT_INSTANCE_ID
-          },
-          createdAt: completedAt
-        });
-      } catch {}
-    }
-  }
+            nextRunAt,
+            updatedAt: completedAt
+          };
 
-  const durationMs = Date.now() - startedAt.getTime();
-  return {
-    success: syncStatus === 'SUCCESS' || syncStatus === 'PARTIAL' || syncStatus === 'NOT_MODIFIED',
-    sourceId: cleanId,
-    batchId,
-    status: syncStatus,
-    fetchedCount,
-    insertedCount,
-    updatedCount,
-    skippedCount,
-    durationMs,
-    etag,
-    error: syncError
-  };
+          if (isSuccess) {
+            updateSet.lastSuccessfulFetch = completedAt;
+            updateSet.lastSuccessfulSync = completedAt;
+            updateSet.consecutiveFailures = 0;
+            updateSet.lastError = null;
+            updateSet.freshnessStatus = freshnessStatus;
+            if (etag) updateSet['metadata.etag'] = etag;
+            if (lastModified) updateSet['metadata.lastModified'] = lastModified;
+          } else {
+            updateSet.lastError = syncError ? sanitizeEndpointUrl(syncError).slice(0, 300) : 'Sync failed';
+          }
+
+          const updateOp = { $set: updateSet };
+          if (!isSuccess) {
+            updateOp.$inc = { consecutiveFailures: 1 };
+          } else if (insertedCount > 0 || updatedCount > 0) {
+            updateOp.$inc = { totalRecordsIngested: insertedCount + updatedCount };
+          }
+
+          await sourcesCol.updateOne({ sourceId: cleanId }, updateOp);
+        } catch {}
+      }
+
+      // 7. Audit log in ingestion_logs
+      if (logsCol && !isDryRun && syncStatus !== 'SKIPPED') {
+        try {
+          await logsCol.insertOne({
+            batchId,
+            sourceId: cleanId,
+            startedAt,
+            completedAt,
+            durationMs,
+            status: syncStatus,
+            fetchedCount,
+            insertedCount,
+            updatedCount,
+            skippedCount,
+            errorCount,
+            errors: syncError ? [{ code: 'SYNC_ERROR', message: syncError.slice(0, 300) }] : [],
+            metadata: {
+              httpStatus,
+              downloadSizeBytes: downloadSize,
+              etag,
+              instanceId: CURRENT_INSTANCE_ID
+            },
+            createdAt: completedAt
+          });
+        } catch {}
+      }
+    }
+
+    const durationMs = Date.now() - startedAt.getTime();
+    return {
+      success: syncStatus === 'SUCCESS' || syncStatus === 'PARTIAL' || syncStatus === 'NOT_MODIFIED',
+      sourceId: cleanId,
+      batchId,
+      status: syncStatus,
+      fetchedCount,
+      insertedCount,
+      updatedCount,
+      skippedCount,
+      durationMs,
+      etag,
+      error: syncError
+    };
+  } finally {
+    activeRunningJobCount = Math.max(0, activeRunningJobCount - 1);
+  }
 }
 
 /**
  * Checks all registered feeds and executes due synchronization jobs.
- * Enforces maximum concurrency limit of 2 concurrent feed jobs.
+ * Enforces a strict single-flight tick guard so overlapping ticks cannot start
+ * while a previous tick is still running, and respects MAX_CONCURRENT_FEED_JOBS.
  * 
  * @param {Object} [options]
  * @param {import('mongodb').Db} [options.customDb]
+ * @param {Function} [options.customFetch]
+ * @param {boolean} [options.dryRun]
  * @returns {Promise<Array<any>>}
  */
 export async function tickScheduler(options = {}) {
-  const collection = getFeedSourcesCollection(options.customDb);
-  if (!collection) return [];
-
-  const now = new Date();
-  let dueSources = [];
-
-  try {
-    dueSources = await collection.find({
-      active: true,
-      $or: [
-        { nextRunAt: { $lte: now } },
-        { nextRunAt: null }
-      ]
-    }).sort({ nextRunAt: 1 }).toArray();
-  } catch {
+  if (isTickInProgress) {
     return [];
   }
 
-  if (dueSources.length === 0) return [];
+  isTickInProgress = true;
+  try {
+    const collection = getFeedSourcesCollection(options.customDb);
+    if (!collection) return [];
 
-  const results = [];
-  for (const src of dueSources) {
-    if (activeRunningJobCount >= MAX_CONCURRENT_FEED_JOBS) {
-      break; // Concurrency limit reached for this tick
-    }
+    const now = new Date();
+    let dueSources = [];
 
-    activeRunningJobCount++;
     try {
-      const res = await executeScheduledSync(src.sourceId, { customDb: options.customDb });
-      results.push(res);
-    } catch (err) {
-      results.push({ sourceId: src.sourceId, success: false, error: err.message });
-    } finally {
-      activeRunningJobCount--;
+      dueSources = await collection.find({
+        active: true,
+        $or: [
+          { nextRunAt: { $lte: now } },
+          { nextRunAt: null }
+        ]
+      }).sort({ nextRunAt: 1 }).toArray();
+    } catch {
+      return [];
     }
-  }
 
-  return results;
+    if (dueSources.length === 0) return [];
+
+    const results = [];
+    for (const src of dueSources) {
+      if (activeRunningJobCount >= MAX_CONCURRENT_FEED_JOBS) {
+        break; // Concurrency limit reached for this tick
+      }
+
+      try {
+        const res = await executeScheduledSync(src.sourceId, {
+          customDb: options.customDb,
+          customFetch: options.customFetch,
+          dryRun: options.dryRun
+        });
+        results.push(res);
+      } catch (err) {
+        results.push({ sourceId: src.sourceId, success: false, error: err.message });
+      }
+    }
+
+    return results;
+  } finally {
+    isTickInProgress = false;
+  }
 }
 
 /**
@@ -679,14 +765,15 @@ export function startScheduler(options = {}) {
 
   if (isRunning) return true;
 
-  const tickMs = Number(options.tickIntervalMs) || 60000;
+  const tickMs = Math.max(50, Number(options.tickIntervalMs) || 60000);
   isRunning = true;
 
   // Run initial registration
   registerDefaultSchedules(options.customDb).catch(() => {});
 
-  // Setup interval loop
+  // Setup interval loop with single-flight guard
   schedulerIntervalTimer = setInterval(async () => {
+    if (!isRunning || isTickInProgress) return;
     try {
       await tickScheduler(options);
     } catch (err) {
@@ -695,6 +782,7 @@ export function startScheduler(options = {}) {
       }
     }
   }, tickMs);
+  schedulerIntervalTimer.unref?.();
 
   if (process.env.NODE_ENV !== 'test') {
     console.log(`ScamShield Feed Scheduler: Active (polling every ${tickMs / 1000}s, instance: ${CURRENT_INSTANCE_ID})`);
@@ -717,7 +805,16 @@ export function stopScheduler() {
   }
   activeTimers.clear();
 
+  for (const lockEntry of activeLockEntries.values()) {
+    releaseLock(lockEntry.lockKey, {
+      instanceId: CURRENT_INSTANCE_ID,
+      customDb: lockEntry.customDb
+    }).catch(() => {});
+  }
+  activeLockEntries.clear();
+
   isRunning = false;
+  isTickInProgress = false;
   activeRunningJobCount = 0;
 
   if (process.env.NODE_ENV !== 'test') {

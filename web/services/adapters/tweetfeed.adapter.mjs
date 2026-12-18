@@ -9,6 +9,7 @@ import { BaseFeedAdapter } from './base.adapter.mjs';
 import { normalizeThreatKey } from '../intelligence.service.mjs';
 import { THREAT_CATEGORIES } from '../../db/threat.schema.mjs';
 import { splitCsvLine } from './urlhaus.adapter.mjs';
+import { DEFAULT_MAX_SIZE_BYTES, cancelResponseBody, readResponseTextWithLimit } from '../feed-fetcher.service.mjs';
 
 export const TRUSTED_TWEETFEED_HOSTS = Object.freeze([
   'raw.githubusercontent.com',
@@ -18,6 +19,7 @@ export const TRUSTED_TWEETFEED_HOSTS = Object.freeze([
 export const DEFAULT_TWEETFEED_TODAY = 'https://raw.githubusercontent.com/0xDanielLopez/TweetFeed/master/today.csv';
 export const DEFAULT_TWEETFEED_WEEK = 'https://raw.githubusercontent.com/0xDanielLopez/TweetFeed/master/week.csv';
 export const DEFAULT_TIMEOUT_MS = 15000;
+export const DEFAULT_MAX_PARSE_RECORDS = 5000;
 
 export class TweetFeedAdapter extends BaseFeedAdapter {
   constructor(options = {}) {
@@ -88,11 +90,19 @@ export class TweetFeedAdapter extends BaseFeedAdapter {
       });
 
       if (!response || !response.ok) {
+        await cancelResponseBody(response);
         throw new Error(`TweetFeed feed HTTP error: ${response ? response.status : 'Unknown'}`);
       }
 
-      const rawCsv = await response.text();
-      return this.parse(rawCsv, { limit: safeLimit });
+      const maxSizeBytes = Number(runtimeOptions.maxSizeBytes) > 0
+        ? Number(runtimeOptions.maxSizeBytes)
+        : DEFAULT_MAX_SIZE_BYTES;
+      const { text: rawCsv } = await readResponseTextWithLimit(response, maxSizeBytes, {
+        abortController: controller,
+        maxLines: safeLimit * 3
+      });
+      const parsed = this.parse(rawCsv, { limit: safeLimit });
+      return parsed;
     } catch (err) {
       if (err.name === 'AbortError' || controller.signal?.aborted) {
         throw new Error(`TweetFeed feed request timed out after ${timeoutMs}ms`);
@@ -104,7 +114,7 @@ export class TweetFeedAdapter extends BaseFeedAdapter {
   }
 
   /**
-   * Parses raw TweetFeed CSV text into candidate threat records.
+   * Parses raw TweetFeed CSV text into candidate threat records without splitting into a full lines array.
    * Format: date, user, type, value, tags, tweet_url
    * 
    * @param {string} rawCsv
@@ -117,15 +127,21 @@ export class TweetFeedAdapter extends BaseFeedAdapter {
       return [];
     }
 
-    const lines = rawCsv.split(/\r?\n/);
-    const limit = options.limit ? Math.min(lines.length, options.limit) : lines.length;
+    const limit = Number(options.limit) > 0
+      ? Math.min(DEFAULT_MAX_PARSE_RECORDS, Math.floor(Number(options.limit)))
+      : DEFAULT_MAX_PARSE_RECORDS;
     const candidates = [];
     const seenKeys = new Set();
 
-    for (const rawLine of lines) {
-      if (candidates.length >= limit) break;
+    let pos = 0;
+    const len = rawCsv.length;
 
-      const line = rawLine.trim();
+    while (pos < len && candidates.length < limit) {
+      const nextNl = rawCsv.indexOf('\n', pos);
+      const end = nextNl === -1 ? len : nextNl;
+      const line = rawCsv.slice(pos, end).trim();
+      pos = end + 1;
+
       if (!line || line.startsWith('#')) continue;
 
       const fields = splitCsvLine(line);
