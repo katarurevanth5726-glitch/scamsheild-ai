@@ -1226,6 +1226,9 @@ async function handleImageFile(file, sourceName = 'gallery') {
         ctx.imageSmoothingQuality = 'high';
         ctx.drawImage(bitmap, 0, 0, w, h);
         dataUrl = canvas.toDataURL(file.type === 'image/png' ? 'image/png' : 'image/jpeg', 0.90);
+        if (file.type === 'image/png' && dataUrl && dataUrl.length > 6000000) {
+          dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+        }
       }
     }
     bitmap.close();
