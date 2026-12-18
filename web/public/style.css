@@ -1787,6 +1787,29 @@ body.light .recommendations-list li {
   border-top: 1px solid var(--line);
 }
 
+.speech-icon {
+  flex-shrink: 0;
+}
+
+.btn-secondary.speaking,
+.btn-primary.speaking {
+  color: #FCA5A5;
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.45);
+}
+
+.btn-secondary.speaking:hover,
+.btn-primary.speaking:hover {
+  background: rgba(239, 68, 68, 0.22);
+  border-color: rgba(239, 68, 68, 0.65);
+}
+
+.speech-status {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: #FBBF24;
+}
+
 /* 4. SAFETY HUB */
 .rules-card {
   padding: 20px;

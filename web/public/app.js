@@ -1314,6 +1314,7 @@ const scannerTitles = {
 };
 
 function page(id, updateHash = true) {
+  speechController.stop();
   stopCamera();
   if (typeof closeModal === 'function') closeModal();
   if (!VALID_PAGES.includes(id)) id = 'home';
@@ -1347,6 +1348,7 @@ function page(id, updateHash = true) {
 function openScanner(scannerType, updateHash = true) {
   if (!VALID_TYPES.includes(scannerType)) scannerType = 'URL';
 
+  speechController.stop();
   stopCamera();
   if (typeof closeModal === 'function') closeModal();
   type = scannerType;
@@ -1383,6 +1385,7 @@ function openScanner(scannerType, updateHash = true) {
 
 // Return from scanner detail view to selector cards
 function closeScannerView() {
+  speechController.stop();
   stopCamera();
   if ($('scan-selector-view')) $('scan-selector-view').hidden = false;
   if ($('scan-detail-view')) $('scan-detail-view').hidden = true;
@@ -1425,7 +1428,10 @@ function _configureForm(t) {
   if ($('content') && meta[t]) $('content').placeholder = meta[t][1];
   if ($('upload-area')) $('upload-area').hidden = !['IMAGE', 'QR_CODE'].includes(t);
   if ($('qr-note')) $('qr-note').hidden = t !== 'QR_CODE';
-  if ($('result')) $('result').hidden = true;
+  if ($('result')) {
+    speechController.stop();
+    $('result').hidden = true;
+  }
   if ($('error')) $('error').textContent = '';
   if ($('ai')) $('ai').checked = prefs.aiConsentDefault !== false;
 
@@ -1639,7 +1645,373 @@ function element(tag, text, className) {
   return node;
 }
 
+const SPEECH_LANG_CODES = {
+  English: 'en-IN',
+  Telugu: 'te-IN',
+  Hindi: 'hi-IN',
+  Tamil: 'ta-IN',
+  Urdu: 'ur-PK',
+  Kannada: 'kn-IN',
+  Malayalam: 'ml-IN',
+  Marathi: 'mr-IN',
+  Bengali: 'bn-IN',
+  Gujarati: 'gu-IN',
+  Punjabi: 'pa-IN',
+  Odia: 'or-IN',
+  Assamese: 'as-IN',
+  Nepali: 'ne-NP',
+  Sanskrit: 'sa-IN',
+  Maithili: 'mai-IN',
+  Konkani: 'kok-IN',
+  Sindhi: 'sd-IN'
+};
+
+function resolveSpeechLanguage(preferredLanguage, reportLanguages = REPORT_LANGUAGES) {
+  if (!preferredLanguage) return 'en-IN';
+  if (SPEECH_LANG_CODES[preferredLanguage]) return SPEECH_LANG_CODES[preferredLanguage];
+  const entry = Array.isArray(reportLanguages)
+    ? reportLanguages.find(l => l.name === preferredLanguage || l.code === preferredLanguage)
+    : null;
+  if (entry && entry.code) return SPEECH_LANG_CODES[entry.name] || entry.code;
+  return 'en';
+}
+
+function buildSpeechIconNode(doc, kind) {
+  const svgNs = 'http://www.w3.org/2000/svg';
+  if (doc && typeof doc.createElementNS === 'function') {
+    try {
+      const svg = doc.createElementNS(svgNs, 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('width', '16');
+      svg.setAttribute('height', '16');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('class', 'speech-icon');
+      svg.setAttribute('data-icon', kind);
+      if (kind === 'stop') {
+        svg.setAttribute('fill', 'currentColor');
+        const rect = doc.createElementNS(svgNs, 'rect');
+        rect.setAttribute('x', '6');
+        rect.setAttribute('y', '6');
+        rect.setAttribute('width', '12');
+        rect.setAttribute('height', '12');
+        rect.setAttribute('rx', '2');
+        svg.appendChild(rect);
+      } else {
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        const poly = doc.createElementNS(svgNs, 'polygon');
+        poly.setAttribute('points', '11 5 6 9 2 9 2 15 6 15 11 19 11 5');
+        const p1 = doc.createElementNS(svgNs, 'path');
+        p1.setAttribute('d', 'M15.54 8.46a5 5 0 0 1 0 7.07');
+        const p2 = doc.createElementNS(svgNs, 'path');
+        p2.setAttribute('d', 'M19.07 4.93a10 10 0 0 1 0 14.14');
+        svg.appendChild(poly);
+        svg.appendChild(p1);
+        svg.appendChild(p2);
+      }
+      return svg;
+    } catch {
+      // Fall back to text icon when running under minimal DOM mocks.
+    }
+  }
+  const span = doc.createElement('span');
+  span.className = 'speech-icon';
+  span.setAttribute('aria-hidden', 'true');
+  span.setAttribute('data-icon', kind);
+  span.textContent = kind === 'stop' ? '⏹' : '🔊';
+  return span;
+}
+
+function setSpeechButtonUI(button, {
+  speaking,
+  idleLabel = 'Read Aloud',
+  speakingLabel = 'Stop Reading',
+  doc = typeof document !== 'undefined' ? document : null
+} = {}) {
+  if (!button) return;
+  const label = speaking ? speakingLabel : idleLabel;
+  const iconKind = speaking ? 'stop' : 'speaker';
+
+  if (button.classList && typeof button.classList.toggle === 'function') {
+    button.classList.toggle('speaking', Boolean(speaking));
+  }
+  if (typeof button.setAttribute === 'function') {
+    button.setAttribute('aria-pressed', speaking ? 'true' : 'false');
+    button.setAttribute('data-speech-state', speaking ? 'speaking' : 'idle');
+  }
+
+  if (doc && typeof doc.createElement === 'function') {
+    const icon = buildSpeechIconNode(doc, iconKind);
+    const labelSpan = doc.createElement('span');
+    labelSpan.className = 'speech-label';
+    labelSpan.textContent = label;
+    if (typeof button.replaceChildren === 'function') {
+      button.replaceChildren(icon, labelSpan);
+    } else {
+      button.textContent = '';
+      if (typeof button.appendChild === 'function') {
+        button.appendChild(icon);
+        button.appendChild(labelSpan);
+      } else {
+        button.textContent = label;
+      }
+    }
+  } else {
+    button.textContent = label;
+  }
+}
+
+function createSpeechController(deps = {}) {
+  const getWindow = () => (deps.window !== undefined ? deps.window : (typeof window !== 'undefined' ? window : undefined));
+  const getDocument = () => (deps.document !== undefined ? deps.document : (typeof document !== 'undefined' ? document : undefined));
+  const getUtteranceCtor = () => {
+    if (deps.SpeechSynthesisUtterance !== undefined) return deps.SpeechSynthesisUtterance;
+    const win = getWindow();
+    if (win && typeof win.SpeechSynthesisUtterance === 'function') return win.SpeechSynthesisUtterance;
+    if (typeof SpeechSynthesisUtterance === 'function') return SpeechSynthesisUtterance;
+    return null;
+  };
+  const getSynth = () => {
+    if (deps.speechSynthesis !== undefined) return deps.speechSynthesis;
+    const win = getWindow();
+    if (win && 'speechSynthesis' in win && win.speechSynthesis) return win.speechSynthesis;
+    return null;
+  };
+
+  let isSpeaking = false;
+  let activeToken = 0;
+  let activeButton = null;
+  let activeConfig = null;
+  let activeObservers = [];
+
+  function disconnectObservers() {
+    for (const observer of activeObservers) {
+      if (observer && typeof observer.disconnect === 'function') {
+        try { observer.disconnect(); } catch { }
+      }
+    }
+    activeObservers = [];
+  }
+
+  function showStatusMessage(statusEl, msg, onMessage) {
+    if (statusEl) {
+      statusEl.textContent = msg || '';
+      if ('hidden' in statusEl) statusEl.hidden = !msg;
+    }
+    if (typeof onMessage === 'function' && msg) {
+      onMessage(msg);
+    }
+  }
+
+  function resetActiveUI() {
+    disconnectObservers();
+    if (activeButton) {
+      setSpeechButtonUI(activeButton, {
+        speaking: false,
+        idleLabel: activeConfig?.idleLabel || 'Read Aloud',
+        speakingLabel: activeConfig?.speakingLabel || 'Stop Reading',
+        doc: getDocument()
+      });
+    }
+    isSpeaking = false;
+    activeButton = null;
+    activeConfig = null;
+  }
+
+  function isSupported() {
+    const synth = getSynth();
+    const UtteranceCtor = getUtteranceCtor();
+    return Boolean(
+      synth &&
+      typeof synth.speak === 'function' &&
+      typeof synth.cancel === 'function' &&
+      typeof UtteranceCtor === 'function'
+    );
+  }
+
+  function selectVoice(synth, lang) {
+    if (!synth || typeof synth.getVoices !== 'function' || !lang) return null;
+    try {
+      const voices = synth.getVoices();
+      if (!Array.isArray(voices) || voices.length === 0) return null;
+      const normalized = lang.toLowerCase();
+      const base = normalized.split('-')[0];
+      return (
+        voices.find(v => typeof v?.lang === 'string' && v.lang.toLowerCase() === normalized) ||
+        voices.find(v => typeof v?.lang === 'string' && v.lang.toLowerCase().startsWith(`${base}-`)) ||
+        voices.find(v => typeof v?.lang === 'string' && v.lang.toLowerCase() === base) ||
+        null
+      );
+    } catch {
+      return null;
+    }
+  }
+
+  function attachRemovalObservers(button, container) {
+    const win = getWindow();
+    const ObserverCtor = deps.MutationObserver || (win && win.MutationObserver) || (typeof MutationObserver === 'function' ? MutationObserver : null);
+    if (typeof ObserverCtor !== 'function' || !container) return;
+
+    const checkLifecycle = () => {
+      if (!isSpeaking) return;
+      const hidden = Boolean(container.hidden);
+      const containerDisconnected = 'isConnected' in container && container.isConnected === false;
+      const disconnected = button && 'isConnected' in button && button.isConnected === false;
+      const removedFromContainer = button && typeof container.contains === 'function' && !container.contains(button);
+      if (hidden || containerDisconnected || disconnected || removedFromContainer) {
+        stop();
+      }
+    };
+
+    try {
+      const containerObserver = new ObserverCtor(checkLifecycle);
+      containerObserver.observe(container, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] });
+      activeObservers.push(containerObserver);
+
+      if (container.parentNode && typeof container.parentNode === 'object') {
+        const parentObserver = new ObserverCtor(checkLifecycle);
+        parentObserver.observe(container.parentNode, { childList: true, subtree: false });
+        activeObservers.push(parentObserver);
+      }
+    } catch {
+      // Ignore observer errors in non-standard environments
+    }
+  }
+
+  function stop() {
+    const synth = getSynth();
+    activeToken += 1;
+    const wasSpeaking = isSpeaking;
+    resetActiveUI();
+    if (wasSpeaking && synth && typeof synth.cancel === 'function') {
+      try { synth.cancel(); } catch { }
+    }
+    return wasSpeaking;
+  }
+
+  function start(text, options = {}) {
+    const {
+      button = null,
+      container = null,
+      statusEl = null,
+      lang = 'en-IN',
+      rate = 1,
+      idleLabel = 'Read Aloud',
+      speakingLabel = 'Stop Reading',
+      onError = null
+    } = options;
+
+    if (!isSupported()) {
+      stop();
+      if (button) {
+        setSpeechButtonUI(button, { speaking: false, idleLabel, speakingLabel, doc: getDocument() });
+      }
+      showStatusMessage(statusEl, 'Read Aloud is not supported in this browser.', onError);
+      return false;
+    }
+
+    const cleanText = typeof text === 'string' ? text.trim() : String(text || '').trim();
+    if (!cleanText) {
+      stop();
+      if (button) {
+        setSpeechButtonUI(button, { speaking: false, idleLabel, speakingLabel, doc: getDocument() });
+      }
+      showStatusMessage(statusEl, 'Nothing available to read aloud.', onError);
+      return false;
+    }
+
+    const synth = getSynth();
+    const UtteranceCtor = getUtteranceCtor();
+
+    // Prevent simultaneous speech utterances: invalidate stale callbacks and cancel active speech first.
+    activeToken += 1;
+    resetActiveUI();
+    try { synth.cancel(); } catch { }
+
+    showStatusMessage(statusEl, '', null);
+
+    const token = activeToken;
+    activeButton = button;
+    activeConfig = { idleLabel, speakingLabel, statusEl };
+    isSpeaking = true;
+
+    if (button) {
+      setSpeechButtonUI(button, { speaking: true, idleLabel, speakingLabel, doc: getDocument() });
+    }
+    if (button && container) {
+      attachRemovalObservers(button, container);
+    }
+
+    const utterance = new UtteranceCtor(cleanText);
+    utterance.lang = lang || 'en-IN';
+    const numericRate = Number(rate);
+    utterance.rate = Number.isFinite(numericRate) && numericRate > 0 ? Math.min(2, Math.max(0.5, numericRate)) : 1;
+
+    const matchedVoice = selectVoice(synth, utterance.lang);
+    if (matchedVoice) {
+      try { utterance.voice = matchedVoice; } catch { }
+    }
+
+    utterance.onend = () => {
+      if (token !== activeToken) return;
+      resetActiveUI();
+    };
+
+    utterance.onerror = event => {
+      if (token !== activeToken) return;
+      resetActiveUI();
+      const errCode = event && event.error;
+      if (errCode && errCode !== 'canceled' && errCode !== 'interrupted') {
+        showStatusMessage(statusEl, 'Could not play audio readout in this browser.', onError);
+      }
+    };
+
+    try {
+      synth.speak(utterance);
+      return true;
+    } catch {
+      if (token === activeToken) {
+        resetActiveUI();
+      }
+      showStatusMessage(statusEl, 'Could not start Read Aloud in this browser.', onError);
+      return false;
+    }
+  }
+
+  function toggle(text, options = {}) {
+    const targetButton = options.button || null;
+    if (isSpeaking && (!targetButton || activeButton === targetButton)) {
+      stop();
+      return false;
+    }
+    return start(text, options);
+  }
+
+  return {
+    isSupported,
+    isSpeaking: () => isSpeaking,
+    getActiveButton: () => activeButton,
+    start,
+    stop,
+    toggle
+  };
+}
+
+const speechController = createSpeechController();
+if (typeof globalThis !== 'undefined') {
+  globalThis.createSpeechController = createSpeechController;
+  globalThis.resolveSpeechLanguage = resolveSpeechLanguage;
+  globalThis.setSpeechButtonUI = setSpeechButtonUI;
+}
+if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+  window.addEventListener('pagehide', () => speechController.stop());
+}
+
 function showResult(r) {
+  speechController.stop();
   currentScanResult = r;
   const box = $('result');
   box.replaceChildren();
@@ -1780,15 +2152,32 @@ function showResult(r) {
   download.onclick = () => downloadJSON(r, 'scamshield-report.json');
   actions.append(download);
 
-  const speak = element('button', 'Read Aloud', 'btn-secondary');
+  const speak = element('button', undefined, 'btn-secondary btn-read-aloud');
   speak.type = 'button';
+  setSpeechButtonUI(speak, { speaking: false });
+
+  const speechStatus = element('p', '', 'speech-status');
+  speechStatus.setAttribute('role', 'status');
+  speechStatus.setAttribute('aria-live', 'polite');
+  speechStatus.hidden = true;
+
+  const speechText = [r.explanation, ...(Array.isArray(r.recommendations) ? r.recommendations : [])]
+    .filter(part => typeof part === 'string' && part.trim().length > 0)
+    .join('. ');
+
   speak.onclick = () => {
-    if (!('speechSynthesis' in window)) return;
-    speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance([r.explanation, ...(r.recommendations || [])].join('. '));
-    const codes = { Telugu: 'te-IN', Hindi: 'hi-IN', Tamil: 'ta-IN', English: 'en-IN' };
-    utterance.lang = codes[prefs.language] || 'en';
-    speechSynthesis.speak(utterance);
+    speechController.toggle(speechText, {
+      button: speak,
+      container: box,
+      statusEl: speechStatus,
+      lang: resolveSpeechLanguage(prefs.reportLanguage || prefs.language),
+      rate: prefs.speechRate || 1,
+      idleLabel: 'Read Aloud',
+      speakingLabel: 'Stop Reading',
+      onError: msg => {
+        if ($('error') && !speechStatus.isConnected) $('error').textContent = msg;
+      }
+    });
   };
   actions.append(speak);
 
@@ -1798,7 +2187,7 @@ function showResult(r) {
   reportBtn.onclick = () => openReportModal(r);
   actions.append(reportBtn);
 
-  box.append(actions);
+  box.append(actions, speechStatus);
 
   box.hidden = false;
   box.focus();
@@ -1882,6 +2271,7 @@ on('scanform', 'submit', async event => {
     return;
   }
 
+  speechController.stop();
   busy = true;
   if ($('analyze')) {
     $('analyze').disabled = true;
@@ -2190,6 +2580,10 @@ function openModal(title, contentElement) {
 }
 
 function closeModal() {
+  const activeSpeechBtn = speechController.getActiveButton();
+  if (activeSpeechBtn && $('settings-modal') && typeof $('settings-modal').contains === 'function' && $('settings-modal').contains(activeSpeechBtn)) {
+    speechController.stop();
+  }
   $('settings-modal').hidden = true;
   document.body.style.overflow = '';
   if (lastActiveElement && typeof lastActiveElement.focus === 'function') {
@@ -2742,20 +3136,30 @@ function getVoicePanel() {
   const wrap = element('div');
   const desc = element('p', 'Configure text-to-speech report readout and voice dictation settings.', 'card-desc');
 
-  const testBtn = element('button', 'Play Voice Sample (Read Aloud)', 'btn-primary full-width');
+  const testBtn = element('button', undefined, 'btn-primary full-width');
   testBtn.type = 'button';
+  setSpeechButtonUI(testBtn, { speaking: false, idleLabel: 'Play Voice Sample (Read Aloud)' });
+
+  const statusMsg = element('p', '', 'speech-status');
+  statusMsg.setAttribute('role', 'status');
+  statusMsg.setAttribute('aria-live', 'polite');
+  statusMsg.hidden = true;
+
   testBtn.onclick = () => {
-    if (!('speechSynthesis' in window)) {
-      alert('SpeechSynthesis is unavailable in this browser.');
-      return;
-    }
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance('ScamShield AI speech assistant is ready. I can read scan assessments and safety recommendations aloud.');
-    const codes = { Telugu: 'te-IN', Hindi: 'hi-IN', Tamil: 'ta-IN', Urdu: 'ur-PK', English: 'en-IN' };
-    u.lang = codes[prefs.reportLanguage || prefs.language] || 'en-IN';
-    speechSynthesis.speak(u);
+    speechController.toggle(
+      'ScamShield AI speech assistant is ready. I can read scan assessments and safety recommendations aloud.',
+      {
+        button: testBtn,
+        container: wrap,
+        statusEl: statusMsg,
+        lang: resolveSpeechLanguage(prefs.reportLanguage || prefs.language),
+        rate: prefs.speechRate || 1,
+        idleLabel: 'Play Voice Sample (Read Aloud)',
+        speakingLabel: 'Stop Reading'
+      }
+    );
   };
-  wrap.append(desc, testBtn);
+  wrap.append(desc, testBtn, statusMsg);
   return wrap;
 }
 
