@@ -116,3 +116,55 @@ test('pingMongo: updates isConnected to false and logs sanitized error when ping
   assert.ok(health.lastError);
 });
 
+test('pingMongo: non-blocking mode returns false immediately when disconnected even with MONGODB_URI set', async () => {
+  await closeMongo();
+  const originalUri = process.env.MONGODB_URI;
+  const originalCooldown = process.env.MONGODB_RECONNECT_COOLDOWN_MS;
+  process.env.MONGODB_URI = 'mongodb://127.0.0.1:27998/scamshield';
+  process.env.MONGODB_RECONNECT_COOLDOWN_MS = '60000';
+
+  try {
+    const start = Date.now();
+    const isOnline = await pingMongo(undefined, { waitForConnect: false });
+    const elapsedMs = Date.now() - start;
+    assert.equal(isOnline, false);
+    assert.equal(isMongoConnected(), false);
+    assert.ok(elapsedMs < 500, `Expected non-blocking health check (<500ms), got ${elapsedMs}ms`);
+  } finally {
+    await closeMongo();
+    if (originalUri) process.env.MONGODB_URI = originalUri;
+    else delete process.env.MONGODB_URI;
+    if (originalCooldown) process.env.MONGODB_RECONNECT_COOLDOWN_MS = originalCooldown;
+    else delete process.env.MONGODB_RECONNECT_COOLDOWN_MS;
+  }
+});
+
+test('connectMongo: applies reconnect cooldown after failed attempt unless forceReconnect is set', async () => {
+  await closeMongo();
+  const originalUri = process.env.MONGODB_URI;
+  const originalTimeout = process.env.MONGODB_TIMEOUT_MS;
+  const originalCooldown = process.env.MONGODB_RECONNECT_COOLDOWN_MS;
+  process.env.MONGODB_URI = 'mongodb://127.0.0.1:27998/scamshield';
+  process.env.MONGODB_TIMEOUT_MS = '250';
+  process.env.MONGODB_RECONNECT_COOLDOWN_MS = '60000';
+
+  try {
+    const first = await connectMongo();
+    assert.equal(first, null);
+
+    const start = Date.now();
+    const second = await connectMongo();
+    const elapsedMs = Date.now() - start;
+    assert.equal(second, null);
+    assert.ok(elapsedMs < 100, `Expected cooldown short-circuit (<100ms), got ${elapsedMs}ms`);
+  } finally {
+    await closeMongo();
+    if (originalUri) process.env.MONGODB_URI = originalUri;
+    else delete process.env.MONGODB_URI;
+    if (originalTimeout) process.env.MONGODB_TIMEOUT_MS = originalTimeout;
+    else delete process.env.MONGODB_TIMEOUT_MS;
+    if (originalCooldown) process.env.MONGODB_RECONNECT_COOLDOWN_MS = originalCooldown;
+    else delete process.env.MONGODB_RECONNECT_COOLDOWN_MS;
+  }
+});
+

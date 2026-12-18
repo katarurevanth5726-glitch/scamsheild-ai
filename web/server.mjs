@@ -222,7 +222,7 @@ export const server = http.createServer(async (req,res) => {
       return res.end();
     }
     if ((url.pathname === '/api/status' || url.pathname === '/api/health') && req.method === 'GET') {
-      const dbOnline = await pingMongo();
+      const dbOnline = await pingMongo(undefined, { waitForConnect: false });
       return json(res, 200, {
         status: 'ok',
         service: 'ScamShield AI',

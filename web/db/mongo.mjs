@@ -10,8 +10,10 @@ let db = null;
 let isConnected = false;
 let connectionPromise = null;
 let lastConnectionError = null;
+let lastConnectionFailureAt = 0;
 
 const DEFAULT_TIMEOUT_MS = 2500;
+const DEFAULT_RECONNECT_COOLDOWN_MS = 15_000;
 
 /**
  * Sanitizes MongoDB error messages and strings to prevent leaking credentials or connection strings.
@@ -48,13 +50,22 @@ export function isMongoConnected() {
  * Designed to FAIL OPEN: never throws, returns false if offline.
  * 
  * @param {import('mongodb').Db} [targetDb]
+ * @param {{ waitForConnect?: boolean }} [options]
  * @returns {Promise<boolean>}
  */
-export async function pingMongo(targetDb) {
+export async function pingMongo(targetDb, options = {}) {
+  const { waitForConnect = true } = options;
   let activeDb = targetDb || db;
 
   if (!activeDb) {
     if (process.env.MONGODB_URI) {
+      if (!waitForConnect) {
+        if (!connectionPromise) {
+          connectMongo().catch(() => {});
+        }
+        isConnected = false;
+        return false;
+      }
       try {
         activeDb = await connectMongo();
       } catch (connErr) {
@@ -196,6 +207,11 @@ export async function connectMongo(customUri, customOptions = {}) {
     return connectionPromise;
   }
 
+  const reconnectCooldownMs = Number(process.env.MONGODB_RECONNECT_COOLDOWN_MS) || DEFAULT_RECONNECT_COOLDOWN_MS;
+  if (!customUri && !customOptions.forceReconnect && lastConnectionFailureAt > 0 && (Date.now() - lastConnectionFailureAt) < reconnectCooldownMs) {
+    return null;
+  }
+
   connectionPromise = (async () => {
     try {
       const dbName = process.env.MONGODB_DB_NAME || 'scamshield';
@@ -229,10 +245,12 @@ export async function connectMongo(customUri, customOptions = {}) {
       }
 
       lastConnectionError = null;
+      lastConnectionFailureAt = 0;
       return db;
     } catch (err) {
       isConnected = false;
       db = null;
+      lastConnectionFailureAt = Date.now();
       lastConnectionError = sanitizeMongoErrorMessage(err);
       if (client) {
         try { await client.close(); } catch {}
@@ -432,6 +450,7 @@ export async function closeMongo() {
   isConnected = false;
   db = null;
   connectionPromise = null;
+  lastConnectionFailureAt = 0;
   if (client) {
     try {
       await client.close();
