@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Globe,
   MessageSquare,
@@ -43,6 +43,15 @@ export const ScanForm: React.FC<ScanFormProps> = ({
   const [qrDecodedData, setQrDecodedData] = useState<DecodedQRResult | null>(null);
   const [copiedQr, setCopiedQr] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setSelectedType(initialType);
+    setQrDecodedData(null);
+    setErrorMessage(null);
+    if (!['IMAGE', 'QR_CODE', 'PAYMENT'].includes(initialType)) {
+      setImageBase64(null);
+    }
+  }, [initialType]);
 
   const tabs = [
     { id: 'URL' as ScanType, label: t.tabUrl, icon: Globe },
@@ -188,7 +197,11 @@ export const ScanForm: React.FC<ScanFormProps> = ({
               type="button"
               onClick={() => {
                 setSelectedType(tab.id);
+                setQrDecodedData(null);
                 setErrorMessage(null);
+                if (!['IMAGE', 'QR_CODE', 'PAYMENT'].includes(tab.id)) {
+                  setImageBase64(null);
+                }
               }}
               className={`flex items-center space-x-2 px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm font-semibold whitespace-nowrap transition-all ${
                 isActive

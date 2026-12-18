@@ -1180,6 +1180,7 @@ function setImage(dataUrl, source = 'gallery') {
   $('preview').src = dataUrl;
   $('preview-container').hidden = false;
   $('image-source-options').hidden = true;
+  if ($('image-main-dropzone')) $('image-main-dropzone').hidden = true;
   $('camera-view').hidden = true;
   $('camera-alert').hidden = true;
   $('error').textContent = '';
@@ -1195,7 +1196,8 @@ function clearImage() {
   if ($('camera-fallback-input')) $('camera-fallback-input').value = '';
   $('preview').removeAttribute('src');
   $('preview-container').hidden = true;
-  $('image-source-options').hidden = false;
+  if ($('image-main-dropzone')) $('image-main-dropzone').hidden = false;
+  $('image-source-options').hidden = (type === 'IMAGE');
   $('camera-alert').hidden = true;
   if (type === 'QR_CODE') {
     if ($('qr-decoded-box')) $('qr-decoded-box').hidden = true;
@@ -1288,8 +1290,10 @@ on('btn-camera-cancel', 'click', () => {
   if (image) {
     $('preview-container').hidden = false;
     $('image-source-options').hidden = true;
+    if ($('image-main-dropzone')) $('image-main-dropzone').hidden = true;
   } else {
-    $('image-source-options').hidden = false;
+    $('image-source-options').hidden = (type === 'IMAGE');
+    if ($('image-main-dropzone')) $('image-main-dropzone').hidden = false;
   }
 });
 on('btn-camera-switch', 'click', () => switchCamera());
@@ -1322,6 +1326,16 @@ const scannerTitles = {
   PAYMENT: 'UPI \u0026 Payment Checker'
 };
 
+function syncNavIndicators(activePage) {
+  document.querySelectorAll('.nav-tab').forEach(el => el.classList.toggle('active', el.dataset.page === activePage));
+  document.querySelectorAll('.site-nav-link').forEach(el => {
+    const href = el.getAttribute('href') || '';
+    if (href.startsWith('#')) {
+      el.classList.toggle('active', href.slice(1) === activePage);
+    }
+  });
+}
+
 function page(id, updateHash = true) {
   speechController.stop();
   stopCamera();
@@ -1330,13 +1344,7 @@ function page(id, updateHash = true) {
 
   document.querySelectorAll('.page').forEach(el => el.hidden = el.id !== id);
   if ($('app-shell')) $('app-shell').hidden = (id === 'welcome');
-  document.querySelectorAll('.nav-tab').forEach(el => el.classList.toggle('active', el.dataset.page === id));
-  document.querySelectorAll('.site-nav-link').forEach(el => {
-    const href = el.getAttribute('href') || '';
-    if (href.startsWith('#')) {
-      el.classList.toggle('active', href.slice(1) === id);
-    }
-  });
+  syncNavIndicators(id);
 
   // When navigating to scan page directly (not via openScanner), show selector view
   if (id === 'scan') {
@@ -1365,7 +1373,7 @@ function openScanner(scannerType, updateHash = true) {
   // Make sure the scan section is visible
   document.querySelectorAll('.page').forEach(el => el.hidden = el.id !== 'scan');
   if ($('app-shell')) $('app-shell').hidden = false;
-  document.querySelectorAll('.nav-tab').forEach(el => el.classList.toggle('active', el.dataset.page === 'scan'));
+  syncNavIndicators('scan');
 
   // Switch sub-views
   if ($('scan-selector-view')) $('scan-selector-view').hidden = true;
@@ -1400,7 +1408,7 @@ function closeScannerView() {
   if ($('scan-detail-view')) $('scan-detail-view').hidden = true;
   if ($('result')) $('result').hidden = true;
   if ($('error')) $('error').textContent = '';
-  document.querySelectorAll('.nav-tab').forEach(el => el.classList.toggle('active', el.dataset.page === 'scan'));
+  syncNavIndicators('scan');
   navigateTo('scan');
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
@@ -1417,9 +1425,10 @@ function switchUpiMode(mode) {
   if ($('panel-upi-vpa')) $('panel-upi-vpa').hidden = (mode !== 'VPA');
   if ($('panel-upi-uri')) $('panel-upi-uri').hidden = (mode !== 'URI');
   if ($('panel-upi-receipt')) $('panel-upi-receipt').hidden = (mode !== 'RECEIPT');
+  if ($('error')) $('error').textContent = '';
 
   if (mode === 'RECEIPT') {
-    if ($('content')) $('content').value = '';
+    if ($('content')) $('content').value = image ? 'Payment receipt image upload' : '';
   } else if (mode === 'VPA') {
     if ($('upi-vpa-input') && $('content')) $('content').value = $('upi-vpa-input').value.trim();
     clearImage();
@@ -1471,11 +1480,18 @@ function _configureForm(t) {
   }
 
   const isQr = (t === 'QR_CODE');
+  const isImg = (t === 'IMAGE');
   if ($('scanform')) $('scanform').classList.toggle('is-qr-mode', isQr);
+  if ($('qr-paste-section')) {
+    $('qr-paste-section').hidden = !isQr;
+    $('qr-paste-section').open = false;
+  }
   if ($('qr-paste-summary')) $('qr-paste-summary').hidden = !isQr;
-  if ($('qr-paste-section')) $('qr-paste-section').open = !isQr;
   if ($('qr-decoded-box')) $('qr-decoded-box').hidden = true;
   if ($('qr-decoded-content')) $('qr-decoded-content').textContent = '';
+
+  const uploadLabelGroup = $('upload-area')?.querySelector?.('.upload-label-group');
+  if (uploadLabelGroup) uploadLabelGroup.hidden = isImg;
 
   if (isQr) {
     if ($('upload-label-title')) $('upload-label-title').textContent = 'Scan or upload QR code';
@@ -1484,7 +1500,8 @@ function _configureForm(t) {
     if ($('btn-open-gallery-sub')) $('btn-open-gallery-sub').textContent = 'PNG, JPEG or WebP files';
     if ($('btn-take-photo-title')) $('btn-take-photo-title').textContent = 'Scan QR with camera';
     if ($('btn-take-photo-sub')) $('btn-take-photo-sub').textContent = 'Live camera viewfinder';
-  } else if (t === 'IMAGE') {
+  } else if (isImg) {
+    if ($('image-main-dropzone')) $('image-main-dropzone').hidden = false;
     if ($('upload-label-title')) $('upload-label-title').textContent = 'Photo or screenshot';
     if ($('upload-label-sub')) $('upload-label-sub').textContent = 'PNG, JPEG or WebP · up to 5 MB';
     if ($('btn-open-gallery-title')) $('btn-open-gallery-title').textContent = 'Upload from gallery';
@@ -2211,12 +2228,10 @@ on('scanform', 'submit', async event => {
   // Synchronize dedicated module inputs into content or image
   if (type === 'PAYMENT') {
     if (currentUpiMode === 'VPA' && $('upi-vpa-input')) {
-      const vpaVal = $('upi-vpa-input').value.trim();
-      if (vpaVal) $('content').value = vpaVal;
+      if ($('content')) $('content').value = $('upi-vpa-input').value.trim();
       image = null;
     } else if (currentUpiMode === 'URI' && $('upi-uri-input')) {
-      const uriVal = $('upi-uri-input').value.trim();
-      if (uriVal) $('content').value = uriVal;
+      if ($('content')) $('content').value = $('upi-uri-input').value.trim();
       image = null;
     } else if (currentUpiMode === 'RECEIPT') {
       if (!image) {
@@ -2226,14 +2241,11 @@ on('scanform', 'submit', async event => {
       if ($('content')) $('content').value = 'Payment receipt image upload';
     }
   } else if (type === 'URL' && $('url-main-input')) {
-    const urlVal = $('url-main-input').value.trim();
-    if (urlVal) $('content').value = urlVal;
+    if ($('content')) $('content').value = $('url-main-input').value.trim();
   } else if (type === 'MESSAGE' && $('msg-chat-input')) {
-    const msgVal = $('msg-chat-input').value.trim();
-    if (msgVal) $('content').value = msgVal;
+    if ($('content')) $('content').value = $('msg-chat-input').value.trim();
   } else if (type === 'IMAGE' && $('image-context-input')) {
-    const ctxVal = $('image-context-input').value.trim();
-    if (ctxVal) $('content').value = ctxVal;
+    if ($('content')) $('content').value = $('image-context-input').value.trim();
   }
 
   const content = $('content') ? $('content').value.trim() : '';
@@ -3669,6 +3681,11 @@ function initModuleInteractions() {
   });
 
   // 4. Screenshot & Image Module
+  if ($('image-context-input')) {
+    $('image-context-input').oninput = () => {
+      if ($('content')) $('content').value = $('image-context-input').value.trim();
+    };
+  }
   if ($('btn-image-browse') && $('gallery-input')) {
     $('btn-image-browse').onclick = () => $('gallery-input').click();
   }
